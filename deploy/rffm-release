@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Release switching on the rffm.cloud server; installed by setup-server.sh as
+# /usr/local/bin/rffm-release. Used by the Deploy workflow and for rollbacks:
+#
+#   rffm-release list               releases, newest first; * marks the live one
+#   rffm-release activate <name>    make releases/<name> live, keep the 5 newest
+#
+# Switching and pruning hold one lock, and the live release is never pruned.
+set -euo pipefail
+
+ROOT=${RFFM_WEB_ROOT:-/var/www/rffm.cloud}
+KEEP=5
+cd "$ROOT"
+exec 9>"$ROOT/.release.lock"
+flock -w 120 9 || { echo "another deploy or rollback is running" >&2; exit 1; }
+
+active() { basename "$(readlink current 2>/dev/null || true)"; }
+
+case "${1:-}" in
+list)
+	live=$(active)
+	ls -1t releases | while read -r r; do
+		[[ $r == "$live" ]] && echo "* $r" || echo "  $r"
+	done
+	;;
+activate)
+	name=${2:?usage: rffm-release activate <release>}
+	[[ $name =~ ^[A-Za-z0-9._-]+$ && -f releases/$name/index.html ]] ||
+		{ echo "no release '$name' (see: rffm-release list)" >&2; exit 1; }
+	ln -sfn "releases/$name" current.new
+	mv -Tf current.new current
+	live=$(active)
+	ls -1t releases | grep -vx placeholder | tail -n +$((KEEP + 1)) | while read -r r; do
+		[[ $r == "$live" ]] || rm -rf -- "releases/$r"
+	done
+	echo "live: $live"
+	;;
+*)
+	echo "usage: rffm-release list | activate <release>" >&2
+	exit 2
+	;;
+esac

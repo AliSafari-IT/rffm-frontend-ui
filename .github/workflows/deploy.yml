@@ -1,0 +1,103 @@
+name: Deploy
+
+# Builds the site and publishes it to rffm.cloud on the VPS.
+#   - on a version tag (git tag v0.1.0 && git push origin v0.1.0), or
+#   - by hand: Actions -> Deploy -> Run workflow.
+# Each release is uploaded to /var/www/rffm.cloud/releases/<name> and goes live by
+# switching the `current` symlink (rffm-release on the server), so a deploy is atomic and
+# the last 5 releases stay on the server for rollback (docs/deployment.md).
+#
+# Needs the server set up once with deploy/setup-server.sh, and in the repository:
+#   secrets   DEPLOY_SSH_KEY       private key of the rffm-deploy user
+#             DEPLOY_KNOWN_HOSTS   printed by setup-server.sh
+#   variables DEPLOY_HOST (default 82.25.116.73), DEPLOY_PORT (22), DEPLOY_USER (rffm-deploy),
+#             VITE_API_BASE_URL (/api)
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test -- --run
+      - name: Build
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || '/api' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist/
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://rffm.cloud
+    env:
+      D_HOST: ${{ vars.DEPLOY_HOST || '82.25.116.73' }}
+      D_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+      D_USER: ${{ vars.DEPLOY_USER || 'rffm-deploy' }}
+      D_ROOT: /var/www/rffm.cloud
+    steps:
+      - name: Check deploy credentials
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$KNOWN" ]; then
+            echo "::error::Set the DEPLOY_SSH_KEY and DEPLOY_KNOWN_HOSTS secrets first (docs/deployment.md)."
+            exit 1
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist
+      - name: SSH setup
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          echo "SSH=ssh -p $D_PORT -i $HOME/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes" >> "$GITHUB_ENV"
+      - name: Upload release
+        run: |
+          RELEASE="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_REF_NAME//[^A-Za-z0-9._-]/_}-${GITHUB_SHA::7}"
+          echo "RELEASE=$RELEASE" >> "$GITHUB_ENV"
+          rsync -rlz --delete --chmod=D755,F644 -e "$SSH" dist/ "$D_USER@$D_HOST:$D_ROOT/releases/$RELEASE/"
+      - name: Switch to the new release
+        # rffm-release (deploy/rffm-release) switches `current` and prunes old releases
+        # under a lock shared with rollbacks, and never deletes the live release.
+        run: $SSH "$D_USER@$D_HOST" rffm-release activate "$RELEASE"
+      - name: Check the live site
+        run: |
+          for i in 1 2 3 4 5; do
+            if curl -fsS --max-time 10 https://rffm.cloud/ | grep -q '<div id="root">'; then
+              echo "rffm.cloud serves release $RELEASE"; exit 0
+            fi
+            sleep 5
+          done
+          echo "::warning::Uploaded $RELEASE, but https://rffm.cloud/ did not answer as expected (DNS or TLS still settling?)."

@@ -16,13 +16,28 @@ It talks only to [rffm-backend-api](https://github.com/AliSafari-IT/rffm-backend
 
 ## Getting started
 
-The app itself is scaffolded by the first Phase 1 issue. CI already runs lint, type-check, tests
-and build as soon as `package.json` exists:
+Needs Node.js 22.22 or newer.
 
 ```bash
 npm ci
-npm run lint && npm test && npm run build
+npm run dev          # http://localhost:5173, API calls to /api go to RFFM_API_URL (default localhost:8000)
+npm run lint && npm run typecheck && npm test -- --run && npm run build
 ```
+
+| Path | |
+|---|---|
+| `src/pages/` | Home, WetSpa, results explorer, and placeholders for map, scenarios and runs |
+| `src/components/` | Layout and the hydrograph chart |
+| `public/data/sample-runs.json` | Sample WetSpa results on a synthetic catchment, made by `scripts/make_sample_data.py` from [rffm-wetspa](https://github.com/AliSafari-IT/rffm-wetspa) |
+| `deploy/`, [docs/deployment.md](docs/deployment.md) | Server setup and deployment to **rffm.cloud** |
+
+The backend URL comes from `VITE_API_BASE_URL` (see `.env.example`).
+
+## Deployment
+
+The site is deployed to <https://rffm.cloud> by the *Deploy* workflow when a version tag
+(`v*`) is pushed, or by hand from the Actions tab. The one-time server setup and the
+secrets it needs are described in [docs/deployment.md](docs/deployment.md).
 
 ## Platform components
 

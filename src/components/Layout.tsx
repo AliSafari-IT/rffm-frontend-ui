@@ -1,0 +1,62 @@
+import { NavLink, Outlet } from 'react-router'
+import { REPO_URL } from '../config'
+
+const NAV = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/models/wetspa', label: 'WetSpa' },
+  { to: '/explorer', label: 'Results explorer' },
+  { to: '/map', label: 'Map' },
+  { to: '/scenarios', label: 'Scenarios' },
+  { to: '/runs', label: 'Runs' },
+]
+
+export function Layout() {
+  return (
+    <div className="shell">
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <header className="topbar">
+        <NavLink to="/" className="brand" aria-label="RFFM home">
+          <Logo />
+          <span>
+            RFFM <small>River Flow &amp; Flood Modelling</small>
+          </span>
+        </NavLink>
+        <nav aria-label="Main">
+          <ul>
+            {NAV.map((item) => (
+              <li key={item.to}>
+                <NavLink to={item.to} end={item.end}>
+                  {item.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </header>
+      <main id="main">
+        <Outlet />
+      </main>
+      <footer className="footer">
+        <span>RFFM Platform, in development.</span>
+        <a href={REPO_URL}>Code on GitHub</a>
+      </footer>
+    </div>
+  )
+}
+
+function Logo() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="7" fill="var(--accent)" />
+      <path
+        d="M4 19c4 0 4-4 8-4s4 4 8 4 4-4 8-4M4 25c4 0 4-4 8-4s4 4 8 4 4-4 8-4"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
