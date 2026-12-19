@@ -40,7 +40,8 @@ fi
 if [[ -n $busy ]]; then
 	echo "Ports 80/443 are already used by another program:" >&2
 	echo "$busy" >&2
-	echo "Stop it, or keep it and run this script with --no-caddy (docs/deployment.md)." >&2
+	echo "Keep it and run this script with --no-caddy. If that program is a Caddy in Docker" >&2
+	echo "(docker-proxy), then run shared-caddy/install.sh; see docs/deployment.md." >&2
 	exit 1
 fi
 

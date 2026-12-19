@@ -1,0 +1,26 @@
+# The rffm-web container (compose.yml): serves the live release on :8080 to the shared
+# Caddy, which terminates TLS for rffm.cloud (rffm.caddy). Plain HTTP, no admin API.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	# /srv is /var/www/rffm.cloud on the host; the deploy switches `current` between releases.
+	root * /srv/current
+
+	# Content-hashed build assets: cached for good. A missing asset is a 404, never the app page.
+	handle /assets/* {
+		@exists file
+		header @exists Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Everything else: files such as /data/*.json, and the app for its own routes.
+	handle {
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
