@@ -29,7 +29,7 @@ die() { echo "install: $*" >&2; exit 1; }
 live_id=$(docker ps -q --filter label=com.docker.compose.project=asafarim-com \
 	--filter label=com.docker.compose.service=caddy | head -n 1)
 if [[ -z $live_id ]]; then
-	die "no running asafarim-com Caddy. After the shared-edge cutover, publish rffm.caddy with the edge's scripts/edge-deploy-site.sh instead (docs/deployment.md)."
+	die "no running asafarim-com Caddy. After the shared-edge cutover, publish rffm.caddy with the edge's scripts/edge-deploy-site.sh instead (see the private deployment runbook)."
 fi
 grep -q '^import sites.local/\*.caddy' "$LIVE_DIR/Caddyfile" ||
 	die "$LIVE_DIR/Caddyfile does not import sites.local/*.caddy (set LIVE_REPO_DIR to the asafarim-com checkout)"

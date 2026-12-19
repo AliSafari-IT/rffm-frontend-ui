@@ -11,7 +11,7 @@
 # An existing Caddyfile is kept (and backed up): the site is added through
 # `import sites/*`. Only the package's unmodified default (the welcome page on :80) is
 # replaced. --no-caddy skips Caddy, for a server that already runs nginx or similar
-# (docs/deployment.md).
+# (see the private deployment runbook).
 set -euo pipefail
 
 WITH_CADDY=1
@@ -41,7 +41,7 @@ if [[ -n $busy ]]; then
 	echo "Ports 80/443 are already used by another program:" >&2
 	echo "$busy" >&2
 	echo "Keep it and run this script with --no-caddy. If that program is a Caddy in Docker" >&2
-	echo "(docker-proxy), then run shared-caddy/install.sh; see docs/deployment.md." >&2
+	echo "(docker-proxy), then run shared-caddy/install.sh." >&2
 	exit 1
 fi
 
