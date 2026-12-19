@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { linePath, niceTicks } from '../components/chartMath'
 import { Hydrograph } from '../components/Hydrograph'
@@ -40,5 +40,12 @@ describe('Hydrograph', () => {
     expect(screen.getByTestId('line-a').getAttribute('d')).toMatch(/^M.*L.*L/)
     expect(screen.getByTestId('line-b')).toHaveAttribute('stroke-dasharray', '5 4')
     expect(screen.getByText('Run B')).toBeInTheDocument()
+
+    // the day slider reads out the values of a day without a pointer
+    const day = screen.getByRole('slider', { name: 'Day' })
+    fireEvent.change(day, { target: { value: '1' } })
+    expect(day).toHaveAttribute('aria-valuetext', '2001-01-02')
+    expect(screen.getByText(/rain 5\.0 mm/)).toBeInTheDocument()
+    expect(screen.getByText(/Run A 0\.400/)).toBeInTheDocument()
   })
 })

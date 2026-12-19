@@ -514,3 +514,17 @@ tbody th {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+.day {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.day input {
+  flex: 1;
+  accent-color: var(--accent);
+}

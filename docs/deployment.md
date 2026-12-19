@@ -33,12 +33,14 @@ You do these steps yourself: they need your server login and create the deploy k
    the VPS and run the script as root:
 
    ```bash
-   scp deploy/setup-server.sh deploy/rffm.cloud.caddy ~/.ssh/rffm-deploy.pub root@82.25.116.73:/tmp/
+   scp deploy/setup-server.sh deploy/rffm.cloud.caddy deploy/rffm-release ~/.ssh/rffm-deploy.pub root@82.25.116.73:/tmp/
    ssh root@82.25.116.73 'bash /tmp/setup-server.sh /tmp/rffm-deploy.pub'
    ```
 
    The script installs Caddy and rsync, creates `rffm-deploy` and the web root with a
-   placeholder page, installs the Caddy site and opens ports 80 and 443 if `ufw` is active.
+   placeholder page, installs the release helper `rffm-release` and the Caddy site, and
+   opens ports 80 and 443 if `ufw` is active. An existing Caddyfile with other sites is
+   kept: the site is added with `import sites/*`.
    It stops without changing anything if another program (nginx, Apache) already uses
    ports 80/443: see [Another web server on the VPS](#another-web-server-on-the-vps). It is
    safe to run again. At the end it prints the server's SSH host keys.
@@ -71,34 +73,42 @@ git push origin v0.1.0
 ```
 
 or run *Actions → Deploy → Run workflow* for the current `main`. The workflow lints, tests
-and builds, uploads the build to a new release folder, switches `current` to it (atomic: a
-visitor never sees a half-uploaded site), deletes all but the last 5 releases and checks
-that <https://rffm.cloud> answers. Deploys run one at a time.
+and builds, uploads the build to a new release folder and runs `rffm-release activate` on
+the server. That switches `current` to it (atomic: a visitor never sees a half-uploaded
+site) and deletes all but the last 5 releases, under a lock shared with rollbacks, never
+deleting the live one. Then the workflow checks that <https://rffm.cloud> answers.
 
 ## Rollback
 
-Point `current` back at an earlier release:
+List the releases on the server (`*` marks the live one) and make an earlier one live:
 
 ```bash
-ssh rffm-deploy@82.25.116.73 'ls -1t /var/www/rffm.cloud/releases'
-ssh rffm-deploy@82.25.116.73 'cd /var/www/rffm.cloud && ln -sfn releases/<release> current.new && mv -Tf current.new current'
+ssh -i ~/.ssh/rffm-deploy rffm-deploy@82.25.116.73 rffm-release list
+ssh -i ~/.ssh/rffm-deploy rffm-deploy@82.25.116.73 rffm-release activate <release>
 ```
 
-(needs the deploy key; as root, run the same commands with `sudo -u rffm-deploy`). Or
-re-run the Deploy workflow of an earlier tag.
+Add `-p <port>` if sshd does not use port 22 (the `DEPLOY_PORT` variable). As root on the
+server, run `sudo -u rffm-deploy rffm-release ...` instead. Or re-run the Deploy workflow
+of an earlier tag.
 
 ## Another web server on the VPS
 
-If nginx already serves other sites on the VPS, keep it and skip Caddy: serve
-`/var/www/rffm.cloud/current` with a server block like this, get a certificate with
-`certbot --nginx -d rffm.cloud -d www.rffm.cloud`, and create the `rffm-deploy` user and
-web root as the setup script does (its "Deploy user" and "Web root" parts).
+If nginx already serves other sites on the VPS, keep it and skip Caddy. Run the setup
+script with `--no-caddy`: it still installs rsync (the workflow uploads with it), the
+`rffm-deploy` user, the web root and `rffm-release`.
+
+```bash
+ssh root@82.25.116.73 'bash /tmp/setup-server.sh --no-caddy /tmp/rffm-deploy.pub'
+```
+
+Then serve `/var/www/rffm.cloud/current` with a server block like this and get a
+certificate with `certbot --nginx -d rffm.cloud -d www.rffm.cloud`:
 
 ```nginx
 server {
     server_name rffm.cloud;
     root /var/www/rffm.cloud/current;
-    location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable"; }
+    location /assets/ { try_files $uri =404; add_header Cache-Control "public, max-age=31536000, immutable"; }
     location / { try_files $uri /index.html; add_header Cache-Control "no-cache"; }
     # listen 443 ssl; ... (added by certbot)
 }
@@ -110,9 +120,11 @@ server {
 
 ## Later
 
-- **API:** when rffm-backend-api runs on the VPS, enable the `handle /api/*` block in
-  `rffm.cloud.caddy` (reverse proxy to the API), re-run the setup script, and the app's
-  default `VITE_API_BASE_URL=/api` reaches it from the same origin.
+- **API:** when rffm-backend-api runs on the VPS, uncomment the `handle /api/*` block in
+  `rffm.cloud.caddy` (reverse proxy to the API) and re-run the setup script. The site's
+  routes are exclusive `handle` blocks, so `/api/*` requests reach the API, not the app's
+  fallback, and the app's default `VITE_API_BASE_URL=/api` reaches it from the same
+  origin. (With nginx: a `location /api/ { proxy_pass http://127.0.0.1:8000; }` block.)
 - **DNS TTL:** raise the A record's TTL from 60 s to a few hours once the setup is stable.
 - **Email** stays disabled for the domain (null MX, SPF `-all`, DMARC reject) until the
   site needs to send mail.

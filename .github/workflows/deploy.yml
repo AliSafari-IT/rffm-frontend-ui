@@ -4,8 +4,8 @@ name: Deploy
 #   - on a version tag (git tag v0.1.0 && git push origin v0.1.0), or
 #   - by hand: Actions -> Deploy -> Run workflow.
 # Each release is uploaded to /var/www/rffm.cloud/releases/<name> and goes live by
-# switching the `current` symlink, so a deploy is atomic and the last 5 releases stay
-# on the server for rollback (docs/deployment.md).
+# switching the `current` symlink (rffm-release on the server), so a deploy is atomic and
+# the last 5 releases stay on the server for rollback (docs/deployment.md).
 #
 # Needs the server set up once with deploy/setup-server.sh, and in the repository:
 #   secrets   DEPLOY_SSH_KEY       private key of the rffm-deploy user
@@ -89,9 +89,9 @@ jobs:
           echo "RELEASE=$RELEASE" >> "$GITHUB_ENV"
           rsync -rlz --delete --chmod=D755,F644 -e "$SSH" dist/ "$D_USER@$D_HOST:$D_ROOT/releases/$RELEASE/"
       - name: Switch to the new release
-        run: |
-          $SSH "$D_USER@$D_HOST" "cd $D_ROOT && ln -sfn releases/$RELEASE current.new && mv -Tf current.new current \
-            && ls -1dt releases/*/ | grep -v '/placeholder/' | tail -n +6 | xargs -r rm -rf"
+        # rffm-release (deploy/rffm-release) switches `current` and prunes old releases
+        # under a lock shared with rollbacks, and never deletes the live release.
+        run: $SSH "$D_USER@$D_HOST" rffm-release activate "$RELEASE"
       - name: Check the live site
         run: |
           for i in 1 2 3 4 5; do

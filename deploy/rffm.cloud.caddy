@@ -13,20 +13,29 @@ rffm.cloud {
 		Referrer-Policy "strict-origin-when-cross-origin"
 		-Server
 	}
-	# Built assets have content hashes in their names: cache them for good.
-	@assets path /assets/*
-	header @assets Cache-Control "public, max-age=31536000, immutable"
-	@pages not path /assets/*
-	header @pages Cache-Control "no-cache"
 
-	# Later: the platform API (rffm-backend-api) behind the same origin.
+	# `handle` blocks are exclusive: the most specific matcher wins, the bare one is the fallback.
+
+	# Built assets have content hashes in their names: cache them for good. A missing
+	# asset is a 404, never the app page.
+	handle /assets/* {
+		@exists file
+		header @exists Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# Later: the platform API (rffm-backend-api) on the same origin. Uncomment and reload.
 	# handle /api/* {
 	# 	reverse_proxy 127.0.0.1:8000
 	# }
 
-	# Client-side routes (/explorer, /models/wetspa, ...) all serve the app.
-	try_files {path} /index.html
-	file_server
+	# Everything else: files such as /data/*.json, and the app for its own routes
+	# (/explorer, /models/wetspa, ...).
+	handle {
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
 }
 
 www.rffm.cloud {

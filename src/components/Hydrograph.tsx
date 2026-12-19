@@ -26,6 +26,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 export function Hydrograph({ time, rain, lines, title }: Props) {
   const titleId = useId()
+  const sliderId = useId()
   const [hover, setHover] = useState<number | null>(null)
   const n = time.length
   const plotW = W - M.left - M.right
@@ -139,7 +140,6 @@ export function Hydrograph({ time, rain, lines, title }: Props) {
           height={qTop + qH - M.top}
           fill="transparent"
           onPointerMove={onMove}
-          onPointerLeave={() => setHover(null)}
         />
       </svg>
 
@@ -154,9 +154,22 @@ export function Hydrograph({ time, rain, lines, title }: Props) {
             </li>
           ))}
         </ul>
+        <div className="day">
+          {/* Keyboard and touch access to the daily values; the pointer moves it too. */}
+          <label htmlFor={sliderId}>Day</label>
+          <input
+            id={sliderId}
+            type="range"
+            min={0}
+            max={Math.max(0, n - 1)}
+            value={hover ?? 0}
+            aria-valuetext={time[hover ?? 0]}
+            onChange={(e) => setHover(Number(e.target.value))}
+          />
+        </div>
         <p className="readout" aria-live="polite">
           {hover === null ? (
-            'Point at the chart to read values.'
+            'Point at the chart, or use the day slider, to read daily values.'
           ) : (
             <>
               <strong>{time[hover]}</strong> · rain {rain[hover]?.toFixed(1)} mm

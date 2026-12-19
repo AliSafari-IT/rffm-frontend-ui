@@ -52,7 +52,8 @@ export function Explorer() {
       values: r.series.q,
       color: RUN_COLORS[r.id] ?? '#333',
     }))
-  const split = data.runs.find((r) => r.id === components)
+  // Components of a hidden run stay hidden; the choice is kept for when it is shown again.
+  const split = data.runs.find((r) => r.id === components && shown[r.id])
   if (split) {
     for (const c of COMPONENTS) {
       lines.push({

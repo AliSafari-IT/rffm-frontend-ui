@@ -56,6 +56,13 @@ describe('Explorer', () => {
 
     await userEvent.selectOptions(screen.getByRole('combobox'), 'distributed')
     expect(screen.getByTestId('line-distributed-qg')).toBeInTheDocument()
+
+    // hiding a run hides its components too, and showing it brings them back
+    const dist = screen.getByRole('checkbox', { name: /Fully distributed/ })
+    await userEvent.click(dist)
+    expect(screen.queryByTestId('line-distributed-qg')).not.toBeInTheDocument()
+    await userEvent.click(dist)
+    expect(screen.getByTestId('line-distributed-qg')).toBeInTheDocument()
   })
 
   it('reports a failed load', async () => {

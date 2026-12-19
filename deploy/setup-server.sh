@@ -1,16 +1,25 @@
 #!/usr/bin/env bash
 # One-time setup of the rffm.cloud web server, on a Debian or Ubuntu VPS. Run as root:
 #
-#   sudo bash setup-server.sh /path/to/rffm-deploy.pub [public-ip]
+#   sudo bash setup-server.sh [--no-caddy] /path/to/rffm-deploy.pub [public-ip]
 #
-# It installs Caddy (automatic HTTPS) and rsync, creates the user `rffm-deploy` that the
+# It installs rsync and Caddy (automatic HTTPS), creates the user `rffm-deploy` that the
 # GitHub deploy workflow logs in as (with the given public key only), creates
-# /var/www/rffm.cloud, installs the Caddy site and prints the value for the
-# DEPLOY_KNOWN_HOSTS secret. Safe to run again. An existing Caddyfile is backed up and
-# kept; the site is added through `import sites/*`.
+# /var/www/rffm.cloud, installs the release helper `rffm-release` and the Caddy site,
+# and prints the value for the DEPLOY_KNOWN_HOSTS secret. Safe to run again.
+#
+# An existing Caddyfile is kept (and backed up): the site is added through
+# `import sites/*`. Only the package's unmodified default (the welcome page on :80) is
+# replaced. --no-caddy skips Caddy, for a server that already runs nginx or similar
+# (docs/deployment.md).
 set -euo pipefail
 
-PUBKEY_FILE=${1:?usage: setup-server.sh /path/to/rffm-deploy.pub [public-ip]}
+WITH_CADDY=1
+if [[ ${1:-} == --no-caddy ]]; then
+	WITH_CADDY=0
+	shift
+fi
+PUBKEY_FILE=${1:?usage: setup-server.sh [--no-caddy] /path/to/rffm-deploy.pub [public-ip]}
 PUBLIC_IP=${2:-82.25.116.73}
 DEPLOY_USER=rffm-deploy
 WEB_ROOT=/var/www/rffm.cloud
@@ -18,25 +27,28 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 
 [[ $EUID -eq 0 ]] || { echo "run as root (sudo)" >&2; exit 1; }
 command -v apt-get >/dev/null || { echo "this script is for Debian/Ubuntu (apt)" >&2; exit 1; }
-[[ -f $HERE/rffm.cloud.caddy ]] || { echo "rffm.cloud.caddy must be next to this script" >&2; exit 1; }
+for f in rffm.cloud.caddy rffm-release; do
+	[[ -f $HERE/$f ]] || { echo "$f must be next to this script" >&2; exit 1; }
+done
 grep -qE '^(ssh-ed25519|ssh-rsa|ecdsa-sha2-)' "$PUBKEY_FILE" || { echo "$PUBKEY_FILE is not an SSH public key" >&2; exit 1; }
 
 # Something else on ports 80/443 (nginx, Apache, another proxy) would block Caddy.
 busy=""
-if command -v ss >/dev/null; then
+if [[ $WITH_CADDY == 1 ]] && command -v ss >/dev/null; then
 	busy=$(ss -ltnpH '( sport = :80 or sport = :443 )' | grep -v caddy || true)
 fi
 if [[ -n $busy ]]; then
 	echo "Ports 80/443 are already used by another program:" >&2
 	echo "$busy" >&2
-	echo "Stop it, or serve $WEB_ROOT/current from that server instead (docs/deployment.md)." >&2
+	echo "Stop it, or keep it and run this script with --no-caddy (docs/deployment.md)." >&2
 	exit 1
 fi
 
-echo "==> Installing Caddy and rsync"
+if [[ $WITH_CADDY == 1 ]]; then echo "==> Installing rsync and Caddy"; else echo "==> Installing rsync"; fi
 apt-get update -q
-apt-get install -y -q debian-keyring debian-archive-keyring apt-transport-https curl gnupg rsync
-if ! command -v caddy >/dev/null; then
+apt-get install -y -q rsync util-linux
+if [[ $WITH_CADDY == 1 ]] && ! command -v caddy >/dev/null; then
+	apt-get install -y -q debian-keyring debian-archive-keyring apt-transport-https curl gnupg
 	curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' |
 		gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
 	curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' \
@@ -66,23 +78,42 @@ if [[ ! -e $WEB_ROOT/current ]]; then
 	chown -h "$DEPLOY_USER:$DEPLOY_USER" "$WEB_ROOT/current"
 fi
 
-echo "==> Caddy site"
-install -d /etc/caddy/sites
-install -m 644 "$HERE/rffm.cloud.caddy" /etc/caddy/sites/rffm.cloud.caddy
-if ! grep -q '^import sites/\*' /etc/caddy/Caddyfile 2>/dev/null; then
-	[[ -f /etc/caddy/Caddyfile ]] && cp /etc/caddy/Caddyfile "/etc/caddy/Caddyfile.bak.$(date +%Y%m%d%H%M%S)"
-	if grep -q '/usr/share/caddy' /etc/caddy/Caddyfile 2>/dev/null; then
-		# The package's welcome page on :80 would shadow the HTTP->HTTPS redirect.
-		echo 'import sites/*' >/etc/caddy/Caddyfile
-	else
-		printf '\nimport sites/*\n' >>/etc/caddy/Caddyfile
-	fi
-fi
-caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-systemctl enable --now caddy
-systemctl reload caddy
+echo "==> Release helper /usr/local/bin/rffm-release"
+install -m 755 "$HERE/rffm-release" /usr/local/bin/rffm-release
 
-if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q 'Status: active'; then
+# The Caddyfile the caddy package installs, without comments and blank lines.
+is_package_default() {
+	[[ "$(sed -e 's/#.*//' -e 's/[[:space:]]\+/ /g' -e 's/^ //' -e 's/ $//' /etc/caddy/Caddyfile | grep -v '^$')" == \
+		"$(printf ':80 {\nroot * /usr/share/caddy\nfile_server\n}')" ]]
+}
+
+if [[ $WITH_CADDY == 1 ]]; then
+	echo "==> Caddy site"
+	install -d /etc/caddy/sites
+	install -m 644 "$HERE/rffm.cloud.caddy" /etc/caddy/sites/rffm.cloud.caddy
+	if ! grep -q '^import sites/\*' /etc/caddy/Caddyfile 2>/dev/null; then
+		if [[ ! -f /etc/caddy/Caddyfile ]]; then
+			echo 'import sites/*' >/etc/caddy/Caddyfile
+		elif is_package_default; then
+			# The package's welcome page on :80 would shadow the HTTP->HTTPS redirect.
+			cp /etc/caddy/Caddyfile "/etc/caddy/Caddyfile.bak.$(date +%Y%m%d%H%M%S)"
+			echo 'import sites/*' >/etc/caddy/Caddyfile
+		elif grep -q '/usr/share/caddy' /etc/caddy/Caddyfile; then
+			echo "/etc/caddy/Caddyfile is customised but still has the package's welcome site" >&2
+			echo "(root /usr/share/caddy). Remove that site block yourself, add the line" >&2
+			echo "'import sites/*', and run this script again. Nothing in it was changed." >&2
+			exit 1
+		else
+			cp /etc/caddy/Caddyfile "/etc/caddy/Caddyfile.bak.$(date +%Y%m%d%H%M%S)"
+			printf '\nimport sites/*\n' >>/etc/caddy/Caddyfile
+		fi
+	fi
+	caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+	systemctl enable --now caddy
+	systemctl reload caddy
+fi
+
+if [[ $WITH_CADDY == 1 ]] && command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q 'Status: active'; then
 	echo "==> Opening ports 80 and 443 in ufw"
 	ufw allow 80/tcp
 	ufw allow 443/tcp
