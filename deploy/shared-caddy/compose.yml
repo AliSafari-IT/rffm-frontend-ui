@@ -1,4 +1,4 @@
-# rffm.cloud behind the shared Caddy on the VPS (docs/deployment.md, "Shared Caddy").
+# rffm.cloud behind the shared Caddy on the VPS (see the private deployment runbook).
 # Compose project `rffm`; install.sh installs this folder to /opt/rffm/shared-caddy and
 # starts it. One static file server; it joins edge_net only so the shared Caddy can reach
 # it, has no internal endpoints and no other network.
