@@ -1,0 +1,34 @@
+# Caddy site for rffm.cloud. Installed by deploy/setup-server.sh as
+# /etc/caddy/sites/rffm.cloud.caddy; Caddy gets and renews the TLS certificates itself.
+
+rffm.cloud {
+	# The deploy workflow uploads each release to releases/<name> and points `current` at it.
+	root * /var/www/rffm.cloud/current
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	# Built assets have content hashes in their names: cache them for good.
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	@pages not path /assets/*
+	header @pages Cache-Control "no-cache"
+
+	# Later: the platform API (rffm-backend-api) behind the same origin.
+	# handle /api/* {
+	# 	reverse_proxy 127.0.0.1:8000
+	# }
+
+	# Client-side routes (/explorer, /models/wetspa, ...) all serve the app.
+	try_files {path} /index.html
+	file_server
+}
+
+www.rffm.cloud {
+	redir https://rffm.cloud{uri} permanent
+}
