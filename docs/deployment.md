@@ -29,8 +29,10 @@ You do these steps yourself: they need your server login and create the deploy k
    ssh-keygen -t ed25519 -N '' -C rffm-deploy -f ~/.ssh/rffm-deploy
    ```
 
-2. **Set up the server.** Copy the setup script, the Caddy site and the *public* key to
-   the VPS and run the script as root:
+2. **Set up the server.** On the rffm.cloud VPS, where a Caddy in Docker already owns
+   ports 80 and 443, follow [the shared Caddy section](#the-vps-behind-the-shared-caddy-in-docker)
+   instead. On a server of its own: copy the setup script, the Caddy site and the *public*
+   key to the server and run the script as root:
 
    ```bash
    scp deploy/setup-server.sh deploy/rffm.cloud.caddy deploy/rffm-release ~/.ssh/rffm-deploy.pub root@82.25.116.73:/tmp/
@@ -91,7 +93,45 @@ Add `-p <port>` if sshd does not use port 22 (the `DEPLOY_PORT` variable). As ro
 server, run `sudo -u rffm-deploy rffm-release ...` instead. Or re-run the Deploy workflow
 of an earlier tag.
 
-## Another web server on the VPS
+## The VPS: behind the shared Caddy in Docker
+
+On the rffm.cloud VPS, ports 80 and 443 belong to the Caddy of the asafarim-com stack
+(container `asafarim-com-caddy-1`, config in `/var/repos/asafarim-com/infra/caddy`). Its
+Caddyfile imports `sites.local/*.caddy`, where other stacks (igs, asafarim-os) install
+their own site files. RFFM does the same, and nothing in asafarim-com changes:
+
+- `deploy/shared-caddy/compose.yml`: the `rffm-web` container (compose project `rffm`), a
+  small read-only, non-root Caddy that serves `/var/www/rffm.cloud/current` on `:8080` to
+  `edge_net` only. Its routes are in `deploy/shared-caddy/web/Caddyfile`.
+- `deploy/shared-caddy/rffm.caddy`: the site file. The shared Caddy gets the TLS
+  certificates for rffm.cloud and www.rffm.cloud and proxies to `rffm-web:8080`.
+- `deploy/shared-caddy/install.sh`: installs both. It starts the container, validates the
+  whole live config with the site file in, swaps it in, reloads, and checks the running
+  Caddy reads it. On any failure it restores the previous state.
+
+Setup, instead of step 2 above (`--no-caddy` skips Caddy and the port check; the script
+still sets up rsync, the deploy user, the web root and `rffm-release`):
+
+```bash
+ssh root@82.25.116.73 'rm -rf /tmp/rffm && mkdir /tmp/rffm'
+scp -r deploy ~/.ssh/rffm-deploy.pub root@82.25.116.73:/tmp/rffm/
+ssh root@82.25.116.73 'bash /tmp/rffm/deploy/setup-server.sh --no-caddy /tmp/rffm/rffm-deploy.pub && bash /tmp/rffm/deploy/shared-caddy/install.sh'
+```
+
+Then `https://rffm.cloud` shows the placeholder page until the first deploy. Deploys don't
+touch Docker or Caddy: they only change files under `/var/www/rffm.cloud`. Re-run
+`install.sh` after changing a file in `deploy/shared-caddy/`.
+
+When the shared edge replaces the asafarim-com Caddy (asafarim-platform #770), publish
+`rffm.caddy` to the edge as the other stacks do (its `scripts/edge-deploy-site.sh`) before
+the cutover. The edge's cutover check expects an identical copy of every `sites.local/`
+file in the edge's `sites/`.
+
+To remove it: delete `sites.local/rffm.caddy`, reload the shared Caddy
+(`docker exec asafarim-com-caddy-1 caddy reload --config /etc/caddy/Caddyfile`), and
+`docker compose -p rffm -f /opt/rffm/shared-caddy/compose.yml down`.
+
+## Another web server (nginx)
 
 If nginx already serves other sites on the VPS, keep it and skip Caddy. Run the setup
 script with `--no-caddy`: it still installs rsync (the workflow uploads with it), the

@@ -1,0 +1,28 @@
+# rffm.cloud on the shared Caddy (the asafarim-com stack's, which owns ports 80/443).
+# install.sh installs it as <asafarim-com>/infra/caddy/sites.local/rffm.caddy, which that
+# Caddyfile imports. Caddy gets the TLS certificates; rffm-web (compose.yml) serves the files.
+
+rffm.cloud {
+	encode zstd gzip
+	header {
+		defer
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Later: the platform API (rffm-backend-api), before the catch-all.
+	# handle /api/* {
+	# 	reverse_proxy rffm-api:8000
+	# }
+
+	handle {
+		reverse_proxy rffm-web:8080
+	}
+}
+
+www.rffm.cloud {
+	redir https://rffm.cloud{uri} permanent
+}

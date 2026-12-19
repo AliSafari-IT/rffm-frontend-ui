@@ -1,0 +1,31 @@
+# rffm.cloud behind the shared Caddy on the VPS (docs/deployment.md, "Shared Caddy").
+# Compose project `rffm`; install.sh installs this folder to /opt/rffm/shared-caddy and
+# starts it. One static file server; it joins edge_net only so the shared Caddy can reach
+# it, has no internal endpoints and no other network.
+services:
+  rffm-web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: ['caddy', 'run', '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile']
+    user: '65534:65534'
+    read_only: true
+    tmpfs:
+      - /tmp:size=4m,uid=65534,gid=65534
+    environment:
+      XDG_CONFIG_HOME: /tmp/config
+      XDG_DATA_HOME: /tmp/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 64m
+    cpus: 0.25
+    volumes:
+      # A folder, not a single file: a single-file bind mount keeps the old inode on edits.
+      - ./web:/etc/caddy:ro
+      - ${RFFM_WEB_ROOT:-/var/www/rffm.cloud}:/srv:ro
+    networks:
+      - edge_net
+
+networks:
+  edge_net:
+    external: true
