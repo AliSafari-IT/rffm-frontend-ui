@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check for app scaffolding
+        id: app
+        run: |
+          if [ -f package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::No package.json yet; the React app is scaffolded in the Phase 1 setup issue."; fi
+      - uses: actions/setup-node@v4
+        if: steps.app.outputs.present == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        if: steps.app.outputs.present == 'true'
+        run: npm ci
+      - name: Lint
+        if: steps.app.outputs.present == 'true'
+        run: npm run lint
+      - name: Type-check
+        if: steps.app.outputs.present == 'true'
+        run: npm run typecheck --if-present
+      - name: Test
+        if: steps.app.outputs.present == 'true'
+        run: npm test -- --run
+      - name: Build
+        if: steps.app.outputs.present == 'true'
+        run: npm run build

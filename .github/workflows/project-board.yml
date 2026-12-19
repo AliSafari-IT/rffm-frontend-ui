@@ -1,0 +1,59 @@
+name: Roadmap board sync
+
+# Moves the issues a PR closes ("Closes #n") across the RFFM Platform Roadmap board:
+#   draft PR opened / converted to draft -> In Progress
+#   PR opened / ready for review          -> In Review
+#   PR merged                             -> Done
+# Needs a repository secret RFFM_PROJECT_TOKEN: a classic PAT with `repo` and `project`
+# scopes (user-owned Projects cannot be reached with GITHUB_TOKEN). Skips itself if unset.
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review, converted_to_draft, closed]
+
+permissions:
+  contents: read
+
+jobs:
+  move:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Move linked issues
+        env:
+          GH_TOKEN: ${{ secrets.RFFM_PROJECT_TOKEN }}
+          PROJECT_OWNER: AliSafari-IT
+          PROJECT_TITLE: RFFM Platform Roadmap
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          ACTION: ${{ github.event.action }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          MERGED: ${{ github.event.pull_request.merged }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN}" ]; then echo "RFFM_PROJECT_TOKEN not set; skipping."; exit 0; fi
+          if [ "$ACTION" = "closed" ]; then
+            [ "$MERGED" = "true" ] && TARGET="Done" || { echo "Closed without merge; nothing to do."; exit 0; }
+          elif [ "$DRAFT" = "true" ]; then TARGET="In Progress"
+          else TARGET="In Review"; fi
+
+          read -r PROJECT_ID FIELD_ID OPTION_ID < <(gh api graphql -f owner="$PROJECT_OWNER" -f query='
+            query($owner:String!){ user(login:$owner){ projectsV2(first:50){ nodes{ id title
+              field(name:"Status"){ ... on ProjectV2SingleSelectField { id options { id name } } } } } } }' \
+            --jq ".data.user.projectsV2.nodes[] | select(.title==\"$PROJECT_TITLE\")
+                  | [.id, .field.id, (.field.options[] | select(.name==\"$TARGET\") | .id)] | @tsv")
+
+          ISSUES=$(gh api graphql -f owner="${REPO%/*}" -f name="${REPO#*/}" -F pr="$PR" -f query='
+            query($owner:String!,$name:String!,$pr:Int!){ repository(owner:$owner,name:$name){
+              pullRequest(number:$pr){ closingIssuesReferences(first:20){ nodes{ id number } } } } }' \
+            --jq '.data.repository.pullRequest.closingIssuesReferences.nodes[].id')
+
+          [ -z "$ISSUES" ] && { echo "PR #$PR links no issues."; exit 0; }
+          for ISSUE in $ISSUES; do
+            ITEM=$(gh api graphql -f p="$PROJECT_ID" -f c="$ISSUE" -f query='
+              mutation($p:ID!,$c:ID!){ addProjectV2ItemById(input:{projectId:$p,contentId:$c}){ item{ id } } }' \
+              --jq '.data.addProjectV2ItemById.item.id')
+            gh api graphql -f p="$PROJECT_ID" -f i="$ITEM" -f f="$FIELD_ID" -f o="$OPTION_ID" -f query='
+              mutation($p:ID!,$i:ID!,$f:ID!,$o:String!){ updateProjectV2ItemFieldValue(input:{projectId:$p,itemId:$i,fieldId:$f,
+                value:{singleSelectOptionId:$o}}){ projectV2Item{ id } } }' > /dev/null
+            echo "Moved issue $ISSUE to $TARGET"
+          done
