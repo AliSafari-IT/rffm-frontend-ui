@@ -57,91 +57,94 @@ export function Hydrograph({ time, rain, lines, title }: Props) {
 
   return (
     <figure className="chart">
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        role="img"
-        aria-labelledby={titleId}
-        preserveAspectRatio="xMidYMid meet"
-      >
-        <title id={titleId}>{title}</title>
-
-        {/* rainfall, hanging from the top */}
-        {rTicks.map((t) => (
-          <text key={`r${t}`} x={M.left - 8} y={yR(t) + 4} className="tick" textAnchor="end">
-            {t}
-          </text>
-        ))}
-        <text
-          x={M.left - 44}
-          y={M.top + RAIN_H / 2}
-          className="axis-label"
-          textAnchor="middle"
-          transform={`rotate(-90 ${M.left - 44} ${M.top + RAIN_H / 2})`}
+      {/* Scrolls sideways on narrow screens, so the labels stay readable. */}
+      <div className="plot">
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          role="img"
+          aria-labelledby={titleId}
+          preserveAspectRatio="xMidYMid meet"
         >
-          mm
-        </text>
-        {rain.map((r, i) =>
-          r > 0 ? (
-            <rect
-              key={i}
-              x={x(i) - barW / 2}
-              y={M.top}
-              width={barW}
-              height={yR(r) - M.top}
-              className="rain"
-            />
-          ) : null,
-        )}
+          <title id={titleId}>{title}</title>
 
-        {/* discharge */}
-        {qTicks.map((t) => (
-          <g key={`q${t}`}>
-            <line x1={M.left} x2={W - M.right} y1={yQ(t)} y2={yQ(t)} className="grid" />
-            <text x={M.left - 8} y={yQ(t) + 4} className="tick" textAnchor="end">
+          {/* rainfall, hanging from the top */}
+          {rTicks.map((t) => (
+            <text key={`r${t}`} x={M.left - 8} y={yR(t) + 4} className="tick" textAnchor="end">
               {t}
             </text>
-          </g>
-        ))}
-        <text
-          x={M.left - 44}
-          y={qTop + qH / 2}
-          className="axis-label"
-          textAnchor="middle"
-          transform={`rotate(-90 ${M.left - 44} ${qTop + qH / 2})`}
-        >
-          m³/s
-        </text>
-        {monthStarts.map(({ t, i }) => (
-          <text key={t} x={x(i)} y={H - M.bottom + 20} className="tick" textAnchor="start">
-            {MONTHS[Number(t.slice(5, 7)) - 1]}
-            {t.slice(5, 7) === '01' || i === 0 ? ` ${t.slice(0, 4)}` : ''}
+          ))}
+          <text
+            x={M.left - 44}
+            y={M.top + RAIN_H / 2}
+            className="axis-label"
+            textAnchor="middle"
+            transform={`rotate(-90 ${M.left - 44} ${M.top + RAIN_H / 2})`}
+          >
+            mm
           </text>
-        ))}
-        {lines.map((l) => (
-          <path
-            key={l.id}
-            d={linePath(l.values, x, yQ)}
-            fill="none"
-            stroke={l.color}
-            strokeWidth={l.dashed ? 1.6 : 2}
-            strokeDasharray={l.dashed ? '5 4' : undefined}
-            strokeLinejoin="round"
-            data-testid={`line-${l.id}`}
-          />
-        ))}
+          {rain.map((r, i) =>
+            r > 0 ? (
+              <rect
+                key={i}
+                x={x(i) - barW / 2}
+                y={M.top}
+                width={barW}
+                height={yR(r) - M.top}
+                className="rain"
+              />
+            ) : null,
+          )}
 
-        {hover !== null && (
-          <line x1={x(hover)} x2={x(hover)} y1={M.top} y2={qTop + qH} className="cursor" />
-        )}
-        <rect
-          x={M.left}
-          y={M.top}
-          width={plotW}
-          height={qTop + qH - M.top}
-          fill="transparent"
-          onPointerMove={onMove}
-        />
-      </svg>
+          {/* discharge */}
+          {qTicks.map((t) => (
+            <g key={`q${t}`}>
+              <line x1={M.left} x2={W - M.right} y1={yQ(t)} y2={yQ(t)} className="grid" />
+              <text x={M.left - 8} y={yQ(t) + 4} className="tick" textAnchor="end">
+                {t}
+              </text>
+            </g>
+          ))}
+          <text
+            x={M.left - 44}
+            y={qTop + qH / 2}
+            className="axis-label"
+            textAnchor="middle"
+            transform={`rotate(-90 ${M.left - 44} ${qTop + qH / 2})`}
+          >
+            m³/s
+          </text>
+          {monthStarts.map(({ t, i }) => (
+            <text key={t} x={x(i)} y={H - M.bottom + 20} className="tick" textAnchor="start">
+              {MONTHS[Number(t.slice(5, 7)) - 1]}
+              {t.slice(5, 7) === '01' || i === 0 ? ` ${t.slice(0, 4)}` : ''}
+            </text>
+          ))}
+          {lines.map((l) => (
+            <path
+              key={l.id}
+              d={linePath(l.values, x, yQ)}
+              fill="none"
+              stroke={l.color}
+              strokeWidth={l.dashed ? 1.6 : 2}
+              strokeDasharray={l.dashed ? '5 4' : undefined}
+              strokeLinejoin="round"
+              data-testid={`line-${l.id}`}
+            />
+          ))}
+
+          {hover !== null && (
+            <line x1={x(hover)} x2={x(hover)} y1={M.top} y2={qTop + qH} className="cursor" />
+          )}
+          <rect
+            x={M.left}
+            y={M.top}
+            width={plotW}
+            height={qTop + qH - M.top}
+            fill="transparent"
+            onPointerMove={onMove}
+          />
+        </svg>
+      </div>
 
       <figcaption>
         <ul className="legend">

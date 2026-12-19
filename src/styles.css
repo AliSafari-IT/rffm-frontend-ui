@@ -417,11 +417,24 @@ nav a.active {
   border-radius: var(--radius);
 }
 
+.chart .plot {
+  overflow-x: auto;
+}
+
 .chart svg {
   display: block;
   width: 100%;
+  /* 12-unit labels in the 960-unit view box stay at least 9.5px high */
+  min-width: 760px;
   height: auto;
   touch-action: pan-y;
+}
+
+/* When the chart scrolls sideways, a horizontal swipe scrolls it; the day slider reads values. */
+@media (max-width: 820px) {
+  .chart svg {
+    touch-action: pan-x pan-y;
+  }
 }
 
 .chart .tick {
