@@ -33,7 +33,7 @@ npm run lint && npm test && npm run build
 | [rffm-backend-api](https://github.com/AliSafari-IT/rffm-backend-api) | Scenario management, job queuing & result storage |
 | [rffm-frontend-ui](https://github.com/AliSafari-IT/rffm-frontend-ui) | Web-based visualization & user interface |
 
-Planning happens on the [RFFM Platform Roadmap](https://github.com/users/AliSafari-IT/projects) board.
+Planning happens on the [RFFM Platform Roadmap](https://github.com/users/AliSafari-IT/projects/13) board.
 Work is grouped into four milestones: Phase 1 (Prototype & Pilot), Phase 2 (Productionize Core Platform),
 Phase 3 (Expand & Enhance) and Phase 4 (Operationalize & Scale).
 
