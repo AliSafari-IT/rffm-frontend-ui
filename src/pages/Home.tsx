@@ -1,0 +1,108 @@
+import { Link } from 'react-router'
+
+type Status = 'ready' | 'first' | 'planned'
+
+const STAGES: { n: number; title: string; text: string; status: Status }[] = [
+  {
+    n: 1,
+    title: 'Model selection',
+    text: 'Pick a model for the study. WetSpa is the first, fully distributed or semi-distributed.',
+    status: 'ready',
+  },
+  {
+    n: 2,
+    title: 'Data preparation',
+    text: 'Climate series and terrain, soil and land-use rasters, checked and turned into model inputs.',
+    status: 'planned',
+  },
+  {
+    n: 3,
+    title: 'Model setup',
+    text: 'Parameters, time step, routing and calibration ranges for a catchment.',
+    status: 'planned',
+  },
+  {
+    n: 4,
+    title: 'Execution',
+    text: 'Scenario runs on the platform, followed while they run.',
+    status: 'planned',
+  },
+  {
+    n: 5,
+    title: 'Evaluation',
+    text: 'Goodness of fit against observed discharge, at the outlet and at inner gauges.',
+    status: 'planned',
+  },
+  {
+    n: 6,
+    title: 'Visualization',
+    text: 'Hydrographs, water balances and maps of the results.',
+    status: 'first',
+  },
+  {
+    n: 7,
+    title: 'Reporting',
+    text: 'Figures and tables ready for reports and papers.',
+    status: 'planned',
+  },
+  {
+    n: 8,
+    title: 'Sharing',
+    text: 'Results and news published on this site.',
+    status: 'first',
+  },
+]
+
+const STATUS_LABEL: Record<Status, string> = {
+  ready: 'Available',
+  first: 'First version',
+  planned: 'Planned',
+}
+
+export function Home() {
+  return (
+    <>
+      <section className="hero">
+        <div className="page">
+          <p className="eyebrow">River Flow &amp; Flood Modelling</p>
+          <h1>From rain to river flow, one platform for the whole study</h1>
+          <p className="lead">
+            RFFM brings catchment data, hydrological models, evaluation and results together, so a
+            flood or water-balance study can go from raw inputs to shared findings in one place.
+          </p>
+          <div className="actions">
+            <Link to="/explorer" className="button primary">
+              Explore sample results
+            </Link>
+            <Link to="/models/wetspa" className="button">
+              About the WetSpa model
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="page">
+        <h2>How a study moves through the platform</h2>
+        <p className="muted">
+          The platform is built stage by stage, modelling first. This site is its public face and
+          grows with it.
+        </p>
+        <ol className="stages">
+          {STAGES.map((s) => (
+            <li key={s.n} className={`stage ${s.status}`}>
+              <span className="stage-n" aria-hidden="true">
+                {s.n}
+              </span>
+              <div>
+                <h3>
+                  {s.title} <span className={`badge ${s.status}`}>{STATUS_LABEL[s.status]}</span>
+                </h3>
+                <p>{s.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
+  )
+}
