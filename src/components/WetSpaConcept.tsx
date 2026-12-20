@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   GRID,
   buildCatchment,
@@ -101,14 +101,7 @@ const qTotal = storm.rain.map(
 )
 const qMax = Math.max(...qTotal)
 const rMax = Math.max(...storm.rain)
-const tx = (t: number) => f1(PX0 + (t / (HOURS - 1)) * (PX1 - PX0))
 const qy = (q: number) => f1(PY1 - (q / qMax) * 112)
-
-function band(lower: number[], upper: number[]) {
-  const top = upper.map((q, t) => `${tx(t)},${qy(q)}`)
-  const bottom = lower.map((q, t) => `${tx(t)},${qy(q)}`).reverse()
-  return [...top, ...bottom].join(' ')
-}
 
 const zeros = storm.rain.map(() => 0)
 const lvlBase = storm.baseflow
@@ -190,7 +183,7 @@ const STYLE = `
 .wc .river { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0.6); animation: wc-river var(--loop) ease-in-out infinite; }
 @keyframes wc-reveal { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .wc .reveal { transform-box: fill-box; transform-origin: 0 50%; animation: wc-reveal var(--loop) linear infinite; }
-@keyframes wc-cursor { from { transform: translateX(0); } to { transform: translateX(${PX1 - PX0}px); } }
+@keyframes wc-cursor { from { transform: translateX(0); } to { transform: translateX(var(--dx)); } }
 .wc .cursor { animation: wc-cursor var(--loop) linear infinite; }
 @keyframes wc-rise { 0% { transform: translateY(8px); opacity: 0; } 35% { opacity: 1; } 100% { transform: translateY(-22px); opacity: 0; } }
 .wc .rise { animation: wc-rise 2.6s ease-out infinite; }
@@ -198,7 +191,7 @@ const STYLE = `
 .wc .float { animation: wc-float 5s ease-in-out infinite; }
 @keyframes wc-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
 .wc .pulse { animation: wc-pulse 1.8s ease-in-out infinite; }
-.wc.paused, .wc.paused * { animation-play-state: paused !important; }
+.paused .wc, .paused .wc * { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
   .wc, .wc * { animation: none !important; }
   .wc .cursor { display: none; }
@@ -236,7 +229,7 @@ function Arrow({ id, color }: { id: string; color: string }) {
 }
 
 /** The four GIS input layers as a stacked, exploded set of plates (panel 1). */
-function InputLayers() {
+function InputLayers({ layout }: { layout: 'column' | 'grid' }) {
   const step = 2
   const plates: { label: string; colour: (i: number, j: number) => string }[] = [
     {
@@ -272,8 +265,8 @@ function InputLayers() {
   return (
     <g>
       {plates.map((p, k) => {
-        const cx = 102
-        const cy = 104 + k * 98
+        const cx = layout === 'column' ? 102 : 100 + (k % 2) * 190
+        const cy = layout === 'column' ? 104 + k * 98 : 92 + Math.floor(k / 2) * 124
         const cells = []
         for (let i = 0; i < n; i++) {
           for (let j = 0; j < n; j++) {
@@ -819,7 +812,7 @@ function CellColumn({ ids }: { ids: Record<string, string> }) {
       </text>
 
       <path
-        d={`M968,${G + 58} L${bank(G + 58) - 2},${G + 58}`}
+        d={`M1004,${G + 58} L${bank(G + 58) - 2},${G + 58}`}
         fill="none"
         stroke="#d0ebff"
         strokeWidth={3}
@@ -851,7 +844,7 @@ function CellColumn({ ids }: { ids: Record<string, string> }) {
       </text>
 
       <path
-        d={`M980,428 L1131,428 L1131,${366 + 8}`}
+        d={`M968,462 L1131,462 L1131,${366 + 8}`}
         fill="none"
         stroke="#e7f5ff"
         strokeWidth={3}
@@ -877,12 +870,30 @@ function CellColumn({ ids }: { ids: Record<string, string> }) {
   )
 }
 
-function Hydrograph({ ids }: { ids: Record<string, string> }) {
+function Hydrograph({
+  clipId,
+  px0,
+  px1,
+  inset,
+}: {
+  clipId: string
+  px0: number
+  px1: number
+  inset: boolean
+}) {
+  const PX0 = px0
+  const PX1 = px1
+  const tx = (t: number) => f1(PX0 + (t / (HOURS - 1)) * (PX1 - PX0))
+  const band = (lower: number[], upper: number[]) =>
+    [
+      ...upper.map((q, t) => `${tx(t)},${qy(q)}`),
+      ...lower.map((q, t) => `${tx(t)},${qy(q)}`).reverse(),
+    ].join(' ')
   const barW = (PX1 - PX0) / HOURS
   return (
     <g>
       <defs>
-        <clipPath id={ids.reveal}>
+        <clipPath id={clipId}>
           <rect
             x={PX0}
             y={PY0 - 4}
@@ -902,7 +913,7 @@ function Hydrograph({ ids }: { ids: Record<string, string> }) {
           stroke="#eef2f5"
         />
       ))}
-      <g clipPath={`url(#${ids.reveal})`}>
+      <g clipPath={`url(#${clipId})`}>
         {storm.rain.map((r, t) =>
           r > 0 ? (
             <rect
@@ -931,6 +942,7 @@ function Hydrograph({ ids }: { ids: Record<string, string> }) {
         x2={PX0}
         y2={PY1}
         className="cursor"
+        style={{ '--dx': `${PX1 - PX0}px` } as CSSProperties}
         stroke="#e8590c"
         strokeWidth={1.5}
       />
@@ -966,7 +978,9 @@ function Hydrograph({ ids }: { ids: Record<string, string> }) {
       >
         Q at outlet
       </text>
-      <g transform={`translate(${PX1 - 178},${PY0 + 58})`}>
+      <g
+        transform={inset ? `translate(${PX1 - 178},${PY0 + 58})` : `translate(${PX0},${PY1 + 32})`}
+      >
         {[
           { c: '#a9d8f5', l: 'Surface runoff' },
           { c: '#4a9bd1', l: 'Interflow' },
@@ -981,6 +995,14 @@ function Hydrograph({ ids }: { ids: Record<string, string> }) {
         ))}
       </g>
 
+      {inset && <IuhInset />}
+    </g>
+  )
+}
+
+function IuhInset() {
+  return (
+    <g>
       {/* IUH inset */}
       <rect
         x={IX0 - 12}
@@ -1012,7 +1034,7 @@ function Hydrograph({ ids }: { ids: Record<string, string> }) {
   )
 }
 
-function Legend() {
+function Legend({ columns }: { columns: 1 | 2 }) {
   const items: { el: ReactNode; label: string }[] = [
     ...(['forest', 'grass', 'crop', 'urban'] as const).map((k) => ({
       el: <rect width={14} height={14} rx={2} fill={shade(LAND[k].rgb, 1)} />,
@@ -1037,12 +1059,19 @@ function Legend() {
     { el: <path d="M7,13 l-6,-11 h12 z" fill="#0b6e99" />, label: 'Gauge' },
   ]
   return (
-    <g transform="translate(28,548)">
+    <g transform={columns === 1 ? 'translate(28,548)' : 'translate(16,30)'}>
       <text className="t-label" style={{ fontWeight: 700 }}>
         Legend
       </text>
       {items.map((it, k) => (
-        <g key={it.label} transform={`translate(0,${14 + k * 22})`}>
+        <g
+          key={it.label}
+          transform={
+            columns === 1
+              ? `translate(0,${14 + k * 22})`
+              : `translate(${(k % 2) * 186},${14 + Math.floor(k / 2) * 22})`
+          }
+        >
           {it.el}
           <text className="t-small" x={22} y={11} style={{ fill: '#17212b' }}>
             {it.label}
@@ -1071,7 +1100,8 @@ export function WetSpaConcept() {
     'cloud',
     'column',
     'channel',
-    'reveal',
+    'revealWide',
+    'revealNarrow',
     'arrowBlue',
     'arrowLight',
     'arrowOrange',
@@ -1081,28 +1111,37 @@ export function WetSpaConcept() {
     string
   >
 
-  const src = sourceCell
-  const [sx, sy] = centre(src.i, src.j, 0)
-  const [ox, oy] = centre(outletCell.i, outletCell.j)
+  const panel = (key: string, className: string, viewBox: string, children: ReactNode) => (
+    <svg
+      key={key}
+      className={`wc wc-panel ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox={viewBox}
+      aria-hidden="true"
+      focusable="false"
+    >
+      {children}
+    </svg>
+  )
 
   return (
     <figure className="concept">
-      <div className="concept-plot">
-        <svg
-          className={playing ? 'wc' : 'wc paused'}
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 1200 760"
-          role="img"
-          aria-labelledby={`${ids.title} ${ids.desc}`}
-        >
-          <title id={ids.title}>How the fully distributed WetSpa model works</title>
-          <desc id={ids.desc}>
-            Animated concept. Rainfall, land use, soil and elevation maps feed a catchment divided
-            into grid cells. A storm crosses the catchment. Inside every cell, rain is split into
-            interception, surface runoff, infiltration, evapotranspiration, interflow and
-            percolation to groundwater. Runoff from each cell is routed along its flow path to the
-            outlet, where surface runoff, interflow and baseflow add up to the river hydrograph.
-          </desc>
+      <div
+        className={playing ? 'concept-grid' : 'concept-grid paused'}
+        role="img"
+        aria-labelledby={`${ids.title} ${ids.desc}`}
+      >
+        <span id={ids.title} className="sr-only">
+          How the fully distributed WetSpa model works
+        </span>
+        <span id={ids.desc} className="sr-only">
+          Animated concept. Rainfall, land use, soil and elevation maps feed a catchment divided
+          into grid cells. A storm crosses the catchment. Inside every cell, rain is split into
+          interception, surface runoff, infiltration, evapotranspiration, interflow and percolation
+          to groundwater. Runoff from each cell is routed along its flow path to the outlet, where
+          surface runoff, interflow and baseflow add up to the river hydrograph.
+        </span>
+        <svg className="wc wc-defs" aria-hidden="true" focusable="false">
           <style>{STYLE}</style>
           <defs>
             <linearGradient id={ids.sky} x1="0" y1="0" x2="0" y2="1">
@@ -1131,51 +1170,65 @@ export function WetSpaConcept() {
             <Arrow id={ids.arrowLight} color="#d0ebff" />
             <Arrow id={ids.arrowOrange} color="#e8590c" />
           </defs>
-
-          {/* Panels */}
-          <rect className="panel" x={8} y={8} width={188} height={496} rx={10} />
-          <rect className="panel" x={204} y={8} width={524} height={496} rx={10} />
-          <rect className="panel" x={736} y={8} width={456} height={496} rx={10} />
-          <rect className="panel" x={8} y={512} width={188} height={240} rx={10} />
-          <rect className="panel" x={204} y={512} width={988} height={240} rx={10} />
-
-          <Badge x={20} y={36} n={1} title="Input maps" />
-          <Badge x={216} y={36} n={2} title="Grid-cell catchment" />
-          <Badge x={748} y={36} n={3} title="Water balance in each cell" />
-          <Badge x={216} y={540} n={4} title="Routing to the outlet" />
-
-          <InputLayers />
-          <path
-            d="M178,250 L212,250"
-            stroke="#0b6e99"
-            strokeWidth={2}
-            markerEnd={`url(#${ids.arrowBlue})`}
-            className="flow"
-          />
-
-          <Catchment ids={ids} />
-
-          {/* Zoom from the highlighted cell to panel 3 */}
-          <g stroke="#e8590c" strokeWidth={1} strokeDasharray="3 4" opacity={0.7} fill="none">
-            <line x1={sx} y1={sy} x2={740} y2={58} />
-            <line x1={sx} y1={sy} x2={740} y2={496} />
-          </g>
-
-          <CellColumn ids={ids} />
-
-          {/* Outlet to hydrograph */}
-          <path
-            d={`M${ox},${oy + 12} L${ox},${PY0 - 6}`}
-            stroke="#0b6e99"
-            strokeWidth={1.5}
-            strokeDasharray="4 4"
-            fill="none"
-            markerEnd={`url(#${ids.arrowBlue})`}
-          />
-
-          <Hydrograph ids={ids} />
-          <Legend />
         </svg>
+
+        {panel(
+          'inputs-narrow',
+          'p-inputs only-narrow',
+          '0 0 390 300',
+          <>
+            <Badge x={12} y={32} n={1} title="Input maps" />
+            <InputLayers layout="grid" />
+          </>,
+        )}
+        {panel(
+          'inputs-wide',
+          'p-inputs only-wide',
+          '8 8 188 496',
+          <>
+            <Badge x={20} y={36} n={1} title="Input maps" />
+            <InputLayers layout="column" />
+          </>,
+        )}
+        {panel(
+          'catchment',
+          'p-catchment',
+          '204 8 524 496',
+          <>
+            <Badge x={216} y={36} n={2} title="Grid-cell catchment" />
+            <Catchment ids={ids} />
+          </>,
+        )}
+        {panel(
+          'cell',
+          'p-cell',
+          '736 8 456 496',
+          <>
+            <Badge x={748} y={36} n={3} title="Water balance in each cell" />
+            <CellColumn ids={ids} />
+          </>,
+        )}
+        {panel(
+          'hydro-wide',
+          'p-hydro only-wide',
+          '204 512 988 240',
+          <>
+            <Badge x={216} y={540} n={4} title="Routing to the outlet" />
+            <Hydrograph clipId={ids.revealWide} px0={PX0} px1={PX1} inset />
+          </>,
+        )}
+        {panel(
+          'hydro-narrow',
+          'p-hydro only-narrow',
+          '0 516 400 290',
+          <>
+            <Badge x={12} y={540} n={4} title="Routing to the outlet" />
+            <Hydrograph clipId={ids.revealNarrow} px0={58} px1={372} inset={false} />
+          </>,
+        )}
+        {panel('iuh-narrow', 'p-iuh only-narrow', '944 544 248 200', <IuhInset />)}
+        {panel('legend-wide', 'p-legend only-wide', '8 512 188 240', <Legend columns={1} />)}
+        {panel('legend-narrow', 'p-legend only-narrow', '0 0 390 140', <Legend columns={2} />)}
       </div>
       <figcaption>
         <button type="button" className="button small" onClick={() => setPlaying((p) => !p)}>
