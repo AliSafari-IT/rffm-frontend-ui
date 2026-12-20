@@ -541,3 +541,46 @@ tbody th {
   flex: 1;
   accent-color: var(--accent);
 }
+
+/* ---- WetSpa concept figure ---- */
+
+.concept {
+  /* Wider than the narrow text column it sits in */
+  width: min(1120px, calc(100vw - 2rem));
+  margin: 2rem 0 1rem 50%;
+  transform: translateX(-50%);
+}
+
+.concept-plot {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+}
+
+.concept svg {
+  display: block;
+  width: 100%;
+  /* 11-unit labels in the 1200-unit view box stay at least 8.5px high */
+  min-width: 920px;
+  height: auto;
+}
+
+.concept figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.concept figcaption span {
+  flex: 1 1 32ch;
+}
+
+.button.small {
+  padding: 0.35rem 0.75rem;
+  font-size: 0.85rem;
+}

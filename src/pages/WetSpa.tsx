@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { WetSpaConcept } from '../components/WetSpaConcept'
 
 export function WetSpa() {
   return (
@@ -11,6 +12,8 @@ export function WetSpa() {
         It simulates how rainfall becomes river discharge, through interception, snow, infiltration,
         evapotranspiration, soil moisture, interflow and groundwater.
       </p>
+
+      <WetSpaConcept />
 
       <h2>Two variants</h2>
       <div className="cards">
