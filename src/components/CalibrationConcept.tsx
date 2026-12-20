@@ -479,8 +479,8 @@ function ResidualPanel({
     <svg
       className="calib-panel p-resid"
       viewBox="0 0 420 360"
-      role="img"
-      aria-label={`${VIEWS[view]} at the best fit, against flow and in time. Durbin–Watson ${dwv.toFixed(2)}. ${note}`}
+      role="group"
+      aria-label="Residuals: transform, then whiten"
     >
       <text x="16" y="24" className="c-title">
         4 · Residuals: transform, then whiten
@@ -507,38 +507,43 @@ function ResidualPanel({
           </text>
         </g>
       ))}
-      <line x1={L.x0} x2={L.x1} y1={(L.y0 + L.y1) / 2} y2={(L.y0 + L.y1) / 2} stroke="#9aa7b2" />
-      <line x1={T.x0} x2={T.x1} y1={(T.y0 + T.y1) / 2} y2={(T.y0 + T.y1) / 2} stroke="#9aa7b2" />
-      {series.map((v, t) => (
-        <circle
-          key={`s${t}`}
-          cx={f1(L.x0 + (flows[t]! / sMax) * (L.x1 - L.x0))}
-          cy={ry(v, L)}
-          r={2.4}
-          fill={ACCENT}
-          opacity={0.75}
+      <g
+        role="img"
+        aria-label={`${VIEWS[view]} at the best fit, against flow and in time. Durbin–Watson ${dwv.toFixed(2)}. ${note}`}
+      >
+        <line x1={L.x0} x2={L.x1} y1={(L.y0 + L.y1) / 2} y2={(L.y0 + L.y1) / 2} stroke="#9aa7b2" />
+        <line x1={T.x0} x2={T.x1} y1={(T.y0 + T.y1) / 2} y2={(T.y0 + T.y1) / 2} stroke="#9aa7b2" />
+        {series.map((v, t) => (
+          <circle
+            key={`s${t}`}
+            cx={f1(L.x0 + (flows[t]! / sMax) * (L.x1 - L.x0))}
+            cy={ry(v, L)}
+            r={2.4}
+            fill={ACCENT}
+            opacity={0.75}
+          />
+        ))}
+        <polyline
+          points={series
+            .map((v, t) => `${f1(T.x0 + (t / (series.length - 1)) * (T.x1 - T.x0))},${ry(v, T)}`)
+            .join(' ')}
+          fill="none"
+          stroke={ACCENT}
+          strokeWidth={1.5}
         />
-      ))}
-      <polyline
-        points={series
-          .map((v, t) => `${f1(T.x0 + (t / (series.length - 1)) * (T.x1 - T.x0))},${ry(v, T)}`)
-          .join(' ')}
-        fill="none"
-        stroke={ACCENT}
-        strokeWidth={1.5}
-      />
-      <text x={(L.x0 + L.x1) / 2} y={L.y1 + 18} textAnchor="middle" className="c-axis">
-        against simulated flow
-      </text>
-      <text x={(T.x0 + T.x1) / 2} y={T.y1 + 18} textAnchor="middle" className="c-axis">
-        in time
-      </text>
-      <text x="16" y={L.y1 + 38} className="c-note">
-        {note}
-      </text>
-      <text x="16" y={L.y1 + 54} className="c-note">
-        Durbin–Watson {dwv.toFixed(2)} (2 means uncorrelated)
-      </text>
+        <text x={(L.x0 + L.x1) / 2} y={L.y1 + 18} textAnchor="middle" className="c-axis">
+          against simulated flow
+        </text>
+        <text x={(T.x0 + T.x1) / 2} y={T.y1 + 18} textAnchor="middle" className="c-axis">
+          in time
+        </text>
+        <text x="16" y={L.y1 + 38} className="c-note">
+          {note}
+        </text>
+        <text x="16" y={L.y1 + 54} className="c-note">
+          Durbin–Watson {dwv.toFixed(2)} (2 means uncorrelated)
+        </text>
+      </g>
     </svg>
   )
 }

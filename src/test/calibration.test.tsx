@@ -72,7 +72,10 @@ describe('calibration page', () => {
     const still = figure.innerHTML
     await new Promise((r) => setTimeout(r, 150))
     expect(figure.innerHTML).toBe(still)
-    await userEvent.click(screen.getByRole('button', { name: 'ARIMA disturbances' }))
+    const tab = screen.getByRole('button', { name: 'ARIMA disturbances' })
+    // the tabs sit outside any role="img", so screen readers can reach them
+    expect(tab.closest('[role="img"]')).toBeNull()
+    await userEvent.click(tab)
     expect(
       screen.getByRole('img', { name: /ARIMA disturbances at the best fit/ }),
     ).toBeInTheDocument()
