@@ -572,14 +572,9 @@ tbody th {
   border-radius: var(--radius);
 }
 
-.wc-panel.p-inputs,
-.wc-panel.p-legend,
+/* Same width as the other panels; the small cell-response chart stays a readable size inside it */
 .wc-panel.p-iuh {
-  max-width: 440px;
-}
-
-.wc-panel.p-iuh {
-  max-width: 300px;
+  max-height: 280px;
 }
 
 .wc-defs {
@@ -623,9 +618,7 @@ tbody th {
       'legend hydro hydro';
     align-items: stretch;
   }
-  .wc-panel,
-  .wc-panel.p-inputs,
-  .wc-panel.p-legend {
+  .wc-panel {
     max-width: none;
   }
   .concept .only-wide {
