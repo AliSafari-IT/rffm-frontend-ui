@@ -551,19 +551,104 @@ tbody th {
   transform: translateX(-50%);
 }
 
-.concept-plot {
-  overflow-x: auto;
+.concept-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--bg-soft);
 }
 
-.concept svg {
+.wc-panel {
   display: block;
   width: 100%;
-  /* 11-unit labels in the 1200-unit view box stay at least 8.5px high */
-  min-width: 920px;
+  max-width: 640px;
   height: auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.wc-panel.p-inputs,
+.wc-panel.p-legend,
+.wc-panel.p-iuh {
+  max-width: 440px;
+}
+
+.wc-panel.p-iuh {
+  max-width: 300px;
+}
+
+.wc-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* Phones and tablets: panels stack in reading order, with versions laid out for a narrow screen. */
+.concept .only-wide {
+  display: none;
+}
+
+/* Small phones: larger labels in the two dense panels */
+@media (max-width: 560px) {
+  .wc.p-catchment .t-small {
+    font-size: 16px;
+  }
+  .wc.p-catchment .t-label {
+    font-size: 17px;
+  }
+  .wc.p-cell .t-small {
+    font-size: 13.5px;
+  }
+  .wc.p-cell .t-eq {
+    font-size: 12px;
+  }
+  .wc.p-cell .t-sym {
+    font-size: 15px;
+  }
+}
+
+/* Wide screens: the full figure, with panels side by side */
+@media (min-width: 1000px) {
+  .concept-grid {
+    display: grid;
+    grid-template-columns: 188fr 524fr 456fr;
+    grid-template-areas:
+      'inputs catchment cell'
+      'legend hydro hydro';
+    align-items: stretch;
+  }
+  .wc-panel,
+  .wc-panel.p-inputs,
+  .wc-panel.p-legend {
+    max-width: none;
+  }
+  .concept .only-wide {
+    display: block;
+  }
+  .concept .only-narrow {
+    display: none;
+  }
+  .p-inputs {
+    grid-area: inputs;
+  }
+  .p-catchment {
+    grid-area: catchment;
+  }
+  .p-cell {
+    grid-area: cell;
+  }
+  .p-legend {
+    grid-area: legend;
+  }
+  .p-hydro {
+    grid-area: hydro;
+  }
 }
 
 .concept figcaption {
