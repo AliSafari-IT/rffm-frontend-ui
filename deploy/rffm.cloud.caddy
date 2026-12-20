@@ -30,7 +30,7 @@ rffm.cloud {
 	# }
 
 	# Everything else: files such as /data/*.json, and the app for its own routes
-	# (/explorer, /models/wetspa, ...).
+	# (/explorer, /models/rffm, ...).
 	handle {
 		header Cache-Control "no-cache"
 		try_files {path} /index.html

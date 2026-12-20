@@ -26,7 +26,7 @@ npm run lint && npm run typecheck && npm test -- --run && npm run build
 
 | Path | |
 |---|---|
-| `src/pages/` | Home, WetSpa, results explorer, and placeholders for map, scenarios and runs |
+| `src/pages/` | Home, the RFFM model page, results explorer, and placeholders for map, scenarios and runs |
 | `src/components/` | Layout and the hydrograph chart |
 | `public/data/sample-runs.json` | Sample WetSpa results on a synthetic catchment, made by `scripts/make_sample_data.py` from [rffm-wetspa](https://github.com/AliSafari-IT/rffm-wetspa) |
 | `deploy/` | Server setup and deployment to **rffm.cloud** |

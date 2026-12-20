@@ -1,10 +1,10 @@
-import type { RouteObject } from 'react-router'
+import { Navigate, type RouteObject } from 'react-router'
 import { Layout } from './components/Layout'
 import { Explorer } from './pages/Explorer'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
 import { Planned } from './pages/Planned'
-import { WetSpa } from './pages/WetSpa'
+import { RffmModel } from './pages/RffmModel'
 
 export const routes: RouteObject[] = [
   {
@@ -12,7 +12,9 @@ export const routes: RouteObject[] = [
     element: <Layout />,
     children: [
       { index: true, element: <Home /> },
-      { path: 'models/wetspa', element: <WetSpa /> },
+      { path: 'models/rffm', element: <RffmModel /> },
+      // the model page used to be /models/wetspa: keep old links working
+      { path: 'models/wetspa', element: <Navigate to="/models/rffm" replace /> },
       { path: 'explorer', element: <Explorer /> },
       {
         path: 'map',
