@@ -82,7 +82,35 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
-          echo "SSH=ssh -p $D_PORT -i $HOME/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes" >> "$GITHUB_ENV"
+          echo "SSH=ssh -p $D_PORT -i $HOME/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=60" >> "$GITHUB_ENV"
+      # The VPS is sometimes unreachable on SSH for several minutes (2026-12-20: two
+      # deploys timed out on :22). Wait for it with a growing backoff (10s, 20s, 30s,
+      # 45s, then 60s) inside a 10-minute budget instead of failing on the first
+      # timeout, as asafarim-platform does for the same server (its PR 1030). The upload
+      # and switch below are not retried: a release only goes live once it is complete.
+      - name: Wait for the VPS to answer on SSH (retry with backoff)
+        timeout-minutes: 15
+        env:
+          BUDGET_SECONDS: 600
+        run: |
+          start=$SECONDS
+          attempt=0
+          delays=(10 20 30 45)
+          while :; do
+            attempt=$((attempt + 1))
+            if nc -z -w5 "$D_HOST" "$D_PORT" 2>/dev/null; then
+              echo "VPS reachable on :$D_PORT (attempt $attempt, after $((SECONDS - start))s)"
+              exit 0
+            fi
+            elapsed=$((SECONDS - start))
+            if [ "$elapsed" -ge "$BUDGET_SECONDS" ]; then
+              echo "::error::VPS unreachable on :$D_PORT after $attempt attempts over ${elapsed}s"
+              exit 1
+            fi
+            delay=${delays[$((attempt - 1))]:-60}
+            echo "::warning::Attempt $attempt failed (${elapsed}s elapsed), retrying in ${delay}s..."
+            sleep "$delay"
+          done
       - name: Upload release
         run: |
           RELEASE="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_REF_NAME//[^A-Za-z0-9._-]/_}-${GITHUB_SHA::7}"
