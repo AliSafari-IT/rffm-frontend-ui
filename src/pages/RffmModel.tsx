@@ -1,34 +1,6 @@
 import { Link } from 'react-router'
 import { WetSpaConcept } from '../components/WetSpaConcept'
 
-const METHODS: { name: string; search: string; text: string }[] = [
-  {
-    name: 'Gauss–Marquardt–Levenberg (PEST)',
-    search: 'Local',
-    text: 'The least-squares method of PEST, restarted from random points to avoid local minima, like the PD_MS2 driver.',
-  },
-  {
-    name: 'Dynamically Dimensioned Search (DDS)',
-    search: 'Global',
-    text: 'Perturbs fewer parameters as the search goes on. Suits slow models and small budgets.',
-  },
-  {
-    name: 'Shuffled Complex Evolution (SCE-UA)',
-    search: 'Global',
-    text: 'Evolves complexes of parameter sets and shuffles them, a standard method in hydrology.',
-  },
-  {
-    name: 'Differential evolution',
-    search: 'Global',
-    text: 'Evolves a population of parameter sets; each generation runs in parallel.',
-  },
-  {
-    name: 'Latin hypercube sampling',
-    search: 'Global',
-    text: 'The best of an even sample of the parameter space: a baseline for the other methods.',
-  },
-]
-
 export function RffmModel() {
   return (
     <section className="page narrow prose">
@@ -69,38 +41,42 @@ export function RffmModel() {
 
       <h2>Automatic calibration</h2>
       <p>
-        The modeller picks the parameters and their ranges, a goal for the fit and one or more
-        methods. Methods can be compared at the same number of model runs, on the same calibration
-        and validation periods.
+        RFFM calibrates a compact set of global parameters, such as the runoff exponents, the
+        evapotranspiration correction, groundwater storage and the recession coefficients, against
+        observed discharge.
       </p>
-      <ul className="methods" aria-label="Calibration methods">
-        {METHODS.map((m) => (
-          <li key={m.name}>
-            <h3>
-              {m.name} <span className="badge">{m.search} search</span>
-            </h3>
-            <p>{m.text}</p>
-          </li>
-        ))}
+      <ul>
+        <li>
+          <strong>pestpp-glm.</strong> The Gauss–Marquardt–Levenberg solver of PEST++, run from
+          Python with pyEMU, for fast gradient-based convergence.
+        </li>
+        <li>
+          <strong>Multi-start.</strong> GML runs start from a Sobol or Latin hypercube sample of the
+          parameter bounds (<code>scipy.stats.qmc</code>), so a local minimum does not decide the
+          result.
+        </li>
+        <li>
+          <strong>PANTHER.</strong> Model runs and Jacobian columns are spread over workers on a
+          workstation or a cluster.
+        </li>
+        <li>
+          <strong>pestpp-ies.</strong> The iterative ensemble smoother for fully distributed set-ups
+          with many parameters, or when the posterior uncertainty is needed.
+        </li>
+        <li>
+          <strong>Transformed residuals.</strong> Box-Cox or log transforms balance flood peaks and
+          low-flow recessions; an ARIMA error model removes the autocorrelation of hourly residuals
+          (Safari and De Smedt, 2015).
+        </li>
       </ul>
       <p>
-        The fit can be judged by Nash–Sutcliffe efficiency, its log-flow version, Kling–Gupta
-        efficiency, the aggregated measure AM, or least squares with an error model.
-      </p>
-
-      <h3>Least squares with a Box-Cox and ARIMA error model</h3>
-      <p>
-        Discharge residuals grow with the flow and follow each other in time, which plain least
-        squares ignores. Following Safari (2012), the flows are Box-Cox transformed so that the
-        residuals no longer grow with the flow, and an ARIMA model of the transformed residuals
-        turns them into white noise. The ARIMA coefficients are calibrated together with the
-        hydrological parameters, as was done with PEST in that study. Confidence intervals and
-        parameter sensitivities then rest on residuals that meet their assumptions.
+        Built-in optimisers (DDS, SCE-UA, differential evolution and others) remain available to
+        compare methods at the same number of model runs.
       </p>
       <p>
-        Every calibration reports the fitted parameters with confidence intervals and sensitivity
-        ranks, the goodness of fit for the calibration and validation periods, and how many model
-        runs it took.
+        <Link to="/calibration" className="button">
+          How calibration works, step by step
+        </Link>
       </p>
 
       <h2>On the platform</h2>
@@ -118,8 +94,8 @@ export function RffmModel() {
           original WetSpa program exactly, so earlier studies can be repeated.
         </li>
         <li>
-          Calibration runs from the Python interface and the command line for now; running it from
-          this site is planned.
+          Calibration runs from Python and the command line for now; starting it from this site is
+          planned.
         </li>
       </ul>
 

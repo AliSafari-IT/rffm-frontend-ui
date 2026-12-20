@@ -1,5 +1,6 @@
 import { Navigate, type RouteObject } from 'react-router'
 import { Layout } from './components/Layout'
+import { Calibration } from './pages/Calibration'
 import { Explorer } from './pages/Explorer'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
@@ -15,6 +16,7 @@ export const routes: RouteObject[] = [
       { path: 'models/rffm', element: <RffmModel /> },
       // the model page used to be /models/wetspa: keep old links working
       { path: 'models/wetspa', element: <Navigate to="/models/rffm" replace /> },
+      { path: 'calibration', element: <Calibration /> },
       { path: 'explorer', element: <Explorer /> },
       {
         path: 'map',

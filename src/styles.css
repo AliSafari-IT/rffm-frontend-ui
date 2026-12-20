@@ -316,29 +316,6 @@ nav a.active {
   color: var(--first);
 }
 
-/* ---- calibration methods (model page) ---- */
-
-.methods {
-  list-style: none;
-  margin: 1rem 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
-}
-
-.methods li {
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.methods h3 {
-  margin: 0 0 0.25rem;
-  font-size: 1rem;
-}
-
-.methods p {
-  margin: 0;
-}
-
 /* ---- cards ---- */
 
 .cards {
@@ -684,4 +661,179 @@ tbody th {
 .button.small {
   padding: 0.35rem 0.75rem;
   font-size: 0.85rem;
+}
+
+/* ---- calibration concept figure ---- */
+
+.calib {
+  width: min(1120px, calc(100vw - 2rem));
+  margin: 2rem 0 1rem 50%;
+  transform: translateX(-50%);
+}
+
+.calib-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+}
+
+.calib-panel {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.calib .arch-wide {
+  display: none;
+}
+
+@media (min-width: 760px) {
+  .calib-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .p-arch {
+    grid-column: 1 / -1;
+  }
+  .calib .arch-wide {
+    display: block;
+  }
+  .calib .arch-narrow {
+    display: none;
+  }
+}
+
+.calib text {
+  font-family: inherit;
+  fill: var(--ink);
+}
+
+.calib .c-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.calib .c-tick text,
+.calib text.c-tick {
+  font-size: 11px;
+  fill: var(--muted);
+}
+
+.calib .c-axis {
+  font-size: 12px;
+  fill: var(--muted);
+}
+
+.calib .c-legend text {
+  font-size: 12px;
+}
+
+.calib .c-note {
+  font-size: 12px;
+  fill: var(--muted);
+}
+
+.calib .c-tab {
+  cursor: pointer;
+}
+
+.calib .c-tab rect {
+  fill: var(--bg-soft);
+  stroke: var(--line);
+}
+
+.calib .c-tab text {
+  font-size: 12px;
+  fill: var(--muted);
+}
+
+.calib .c-tab.on rect {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.calib .c-tab.on text {
+  fill: #fff;
+  font-weight: 600;
+}
+
+.calib .c-tab:focus-visible rect {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.calib .c-box rect {
+  fill: var(--bg-soft);
+  stroke: #9aa7b2;
+}
+
+.calib .c-box.strong rect {
+  fill: #e3f0f6;
+  stroke: var(--accent);
+  stroke-width: 1.6;
+}
+
+.calib .c-box.alt rect {
+  fill: #fff;
+  stroke-dasharray: 5 4;
+}
+
+.calib .c-box-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.calib .c-box-sub {
+  font-size: 11.5px;
+  fill: var(--muted);
+}
+
+.calib .c-link {
+  fill: none;
+  stroke: #6b7a87;
+  stroke-width: 1.6;
+}
+
+.calib .c-link.dashed {
+  stroke-dasharray: 5 4;
+}
+
+.calib .c-packet {
+  fill: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calib .c-packet {
+    display: none;
+  }
+}
+
+.calib figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.calib figcaption span {
+  flex: 1 1 32ch;
+}
+
+pre.code {
+  overflow-x: auto;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
