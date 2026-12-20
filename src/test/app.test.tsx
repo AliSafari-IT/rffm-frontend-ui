@@ -28,9 +28,7 @@ describe('app', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'RFFM hydrological model' }),
     ).toBeInTheDocument()
-    const methods = screen.getByRole('list', { name: 'Calibration methods' })
-    expect(within(methods).getAllByRole('listitem')).toHaveLength(5)
-    expect(within(methods).getByRole('heading', { name: /PEST/ })).toBeInTheDocument()
+    expect(screen.getByText(/pestpp-glm\./)).toBeInTheDocument()
   })
 
   it('sends the old WetSpa address to the RFFM model page', () => {

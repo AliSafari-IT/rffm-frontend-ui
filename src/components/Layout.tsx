@@ -4,6 +4,7 @@ import { REPO_URL } from '../config'
 const NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/models/rffm', label: 'RFFM model' },
+  { to: '/calibration', label: 'Calibration' },
   { to: '/explorer', label: 'Results explorer' },
   { to: '/map', label: 'Map' },
   { to: '/scenarios', label: 'Scenarios' },
