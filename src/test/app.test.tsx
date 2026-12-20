@@ -20,12 +20,25 @@ describe('app', () => {
     expect(within(stages[0]!).getByText('Available')).toBeInTheDocument()
   })
 
-  it('navigates to the WetSpa page', async () => {
+  it('navigates to the RFFM model page', async () => {
     const router = renderAt('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
-    await userEvent.click(within(nav).getByRole('link', { name: 'WetSpa' }))
-    expect(router.state.location.pathname).toBe('/models/wetspa')
-    expect(screen.getByRole('heading', { level: 1, name: 'WetSpa' })).toBeInTheDocument()
+    await userEvent.click(within(nav).getByRole('link', { name: 'RFFM model' }))
+    expect(router.state.location.pathname).toBe('/models/rffm')
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'RFFM hydrological model' }),
+    ).toBeInTheDocument()
+    const methods = screen.getByRole('list', { name: 'Calibration methods' })
+    expect(within(methods).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(methods).getByRole('heading', { name: /PEST/ })).toBeInTheDocument()
+  })
+
+  it('sends the old WetSpa address to the RFFM model page', () => {
+    const router = renderAt('/models/wetspa')
+    expect(router.state.location.pathname).toBe('/models/rffm')
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'RFFM hydrological model' }),
+    ).toBeInTheDocument()
   })
 
   it('has skeleton routes for the planned views', () => {

@@ -6,7 +6,7 @@ const STAGES: { n: number; title: string; text: string; status: Status }[] = [
   {
     n: 1,
     title: 'Model selection',
-    text: 'Pick a model for the study. WetSpa is the first, fully distributed or semi-distributed.',
+    text: 'Pick a model for the study. The RFFM model, built on WetSpa, runs fully distributed or semi-distributed.',
     status: 'ready',
   },
   {
@@ -74,8 +74,8 @@ export function Home() {
             <Link to="/explorer" className="button primary">
               Explore sample results
             </Link>
-            <Link to="/models/wetspa" className="button">
-              About the WetSpa model
+            <Link to="/models/rffm" className="button">
+              About the RFFM model
             </Link>
           </div>
         </div>
