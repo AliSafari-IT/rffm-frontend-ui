@@ -37,9 +37,10 @@ export function Calibration() {
       <h1>Calibrating the RFFM model</h1>
       <p className="lead">
         Calibration adjusts a compact set of global parameters until simulated discharge matches the
-        observations. RFFM keeps the approach of WetSpa studies, Gauss–Marquardt–Levenberg least
-        squares from several starting points with transformed residuals, and runs it with PEST++
-        through a Python workflow.
+        observations. RFFM, now in development, keeps the approach of WetSpa studies,
+        Gauss–Marquardt–Levenberg least squares from several starting points with transformed
+        residuals, and runs it with PEST++ through a Python workflow. The tools on this page already
+        work on the WetSpa-based prototype.
       </p>
 
       <CalibrationConcept />
@@ -150,10 +151,14 @@ rffm-wetspa pestpp project.json --mode glm \\
         <li>
           Safari, A., De Smedt, F. (2015). Improving the confidence in hydrologic model calibration
           and prediction by transformation of model residuals.{' '}
-          <em>Journal of Hydrologic Engineering</em>.{' '}
+          <em>Journal of Hydrologic Engineering</em> 20(9).{' '}
           <a href="https://doi.org/10.1061/(ASCE)HE.1943-5584.0001141">
             doi:10.1061/(ASCE)HE.1943-5584.0001141
           </a>
+        </li>
+        <li>
+          Safari, A., De Smedt, F. (2014). Improving WetSpa model to predict streamflows for gaged
+          and ungaged catchments. <em>Journal of Hydroinformatics</em> 16(4), 758–771.
         </li>
         <li>
           Safari, A. (2012). Study and development of a distributed hydrologic model, WetSpa,
