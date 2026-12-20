@@ -54,6 +54,15 @@ export function CalibrationConcept() {
   const [playing, setPlaying] = useState(!reduced)
   const [time, setTime] = useState(reduced ? T_DONE + 0.5 : 0)
   const [pinnedView, setPinnedView] = useState<number | null>(null)
+  // a reader who turns reduced motion on while the page is open gets the still figure
+  const [prevReduced, setPrevReduced] = useState(reduced)
+  if (reduced !== prevReduced) {
+    setPrevReduced(reduced)
+    if (reduced) {
+      setPlaying(false)
+      setTime(T_DONE + 0.5)
+    }
+  }
   const last = useRef<number | null>(null)
 
   useEffect(() => {
@@ -485,7 +494,12 @@ function ResidualPanel({
           role="button"
           aria-pressed={pinned === i}
           tabIndex={0}
-          onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(i)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              onPick(i)
+            }
+          }}
         >
           <rect width="126" height="24" rx="12" />
           <text x="63" y="16" textAnchor="middle">
