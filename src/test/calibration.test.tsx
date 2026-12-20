@@ -102,6 +102,16 @@ describe('calibration page', () => {
     }
   })
 
+  it('the model page says RFFM is in development and cites its WetSpa basis', () => {
+    const router = createMemoryRouter(routes, { initialEntries: ['/models/rffm'] })
+    render(<RouterProvider router={router} />)
+    expect(screen.getByText(/Status: under development/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Scientific basis' })).toBeInTheDocument()
+    expect(screen.getByText(/Journal of Hydroinformatics/)).toBeInTheDocument()
+    expect(screen.getByText(/Journal of Hydrologic Engineering/)).toBeInTheDocument()
+    expect(screen.getByText(/DMIP2 basins in Oklahoma/)).toBeInTheDocument()
+  })
+
   it('the model page no longer mentions PD_MS2 and links to the calibration page', () => {
     const router = createMemoryRouter(routes, { initialEntries: ['/models/rffm'] })
     render(<RouterProvider router={router} />)

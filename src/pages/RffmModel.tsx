@@ -7,11 +7,16 @@ export function RffmModel() {
       <p className="eyebrow">Model</p>
       <h1>RFFM hydrological model</h1>
       <p className="lead">
-        The RFFM model is a physically based land surface hydrological model, built on the ideas of
-        WetSpa (Water and Energy Transfer between Soil, Plants and Atmosphere) from the Vrije
-        Universiteit Brussel. It simulates how rainfall becomes river discharge, through
-        interception, snow, infiltration, evapotranspiration, soil moisture, interflow and
+        RFFM is a physically based land surface hydrological model in development, built on the
+        ideas of WetSpa (Water and Energy Transfer between Soil, Plants and Atmosphere) from the
+        Vrije Universiteit Brussel. It is designed to simulate how rainfall becomes river discharge,
+        through interception, snow, infiltration, evapotranspiration, soil moisture, interflow and
         groundwater.
+      </p>
+      <p className="note">
+        <strong>Status: under development.</strong> RFFM is not released yet. The figures and
+        results on this site come from the WetSpa-based prototype it grows from; this page describes
+        what RFFM is being built to do.
       </p>
 
       <WetSpaConcept />
@@ -34,14 +39,14 @@ export function RffmModel() {
         </article>
       </div>
       <p>
-        Both share their inputs, parameters and outputs, so a parameter means the same in each. A
-        common route is to calibrate the semi-distributed model first, narrow the parameter ranges
+        Both will share their inputs, parameters and outputs, so a parameter means the same in each.
+        A common route is to calibrate the semi-distributed model first, narrow the parameter ranges
         around its optimum, then calibrate the fully distributed model within them.
       </p>
 
       <h2>Automatic calibration</h2>
       <p>
-        RFFM calibrates a compact set of global parameters, such as the runoff exponents, the
+        RFFM will calibrate a compact set of global parameters, such as the runoff exponents, the
         evapotranspiration correction, groundwater storage and the recession coefficients, against
         observed discharge.
       </p>
@@ -70,8 +75,9 @@ export function RffmModel() {
         </li>
       </ul>
       <p>
-        Built-in optimisers (DDS, SCE-UA, differential evolution and others) remain available to
-        compare methods at the same number of model runs.
+        Built-in optimisers (DDS, SCE-UA, differential evolution and others) let methods be compared
+        at the same number of model runs. The calibration tools already run on the WetSpa-based
+        prototype.
       </p>
       <p>
         <Link to="/calibration" className="button">
@@ -79,7 +85,7 @@ export function RffmModel() {
         </Link>
       </p>
 
-      <h2>On the platform</h2>
+      <h2>Design goals</h2>
       <ul>
         <li>
           Hourly steps for flood events and small catchments, daily steps for long-term water
@@ -99,9 +105,30 @@ export function RffmModel() {
         </li>
       </ul>
 
+      <h2>Scientific basis</h2>
+      <p>RFFM builds on these studies of the WetSpa model:</p>
+      <ul className="refs">
+        <li>
+          Safari, A., De Smedt, F. (2015). Improving the confidence in hydrologic model calibration
+          and prediction by transformation of model residuals.{' '}
+          <em>Journal of Hydrologic Engineering</em> 20(9).{' '}
+          <a href="https://doi.org/10.1061/(ASCE)HE.1943-5584.0001141">
+            doi:10.1061/(ASCE)HE.1943-5584.0001141
+          </a>
+        </li>
+        <li>
+          Safari, A., De Smedt, F. (2014). Improving WetSpa model to predict streamflows for gaged
+          and ungaged catchments. <em>Journal of Hydroinformatics</em> 16(4), 758–771.
+        </li>
+        <li>
+          Safari, A. (2012). Study and development of a distributed hydrologic model, WetSpa,
+          applied to the DMIP2 basins in Oklahoma, USA. PhD thesis, Vrije Universiteit Brussel.
+        </li>
+      </ul>
+
       <p>
         <Link to="/explorer" className="button primary">
-          See both variants on a sample catchment
+          See the prototype on a sample catchment
         </Link>
       </p>
     </section>
