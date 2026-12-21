@@ -1,10 +1,11 @@
-import { useId, useState, type PointerEvent } from 'react'
-import { linePath, niceTicks } from './chartMath'
+import { useId, useMemo, useState, type PointerEvent } from 'react'
+import { linePath, maxOf, niceTicks, thin, timeTicks } from './chartMath'
 
 export interface Line {
   id: string
   label: string
-  values: number[]
+  /** null where a value is missing */
+  values: (number | null)[]
   color: string
   dashed?: boolean
 }
@@ -14,6 +15,8 @@ interface Props {
   rain: number[]
   lines: Line[]
   title: string
+  /** What one step is called in the controls. */
+  stepName?: string
 }
 
 const W = 960
@@ -21,33 +24,46 @@ const H = 420
 const M = { top: 12, right: 16, bottom: 34, left: 56 }
 const RAIN_H = 90 // height of the hanging rainfall bars
 const GAP = 30
+const PLOT_W = W - M.left - M.right
+const Q_TOP = M.top + RAIN_H + GAP
+const Q_H = H - Q_TOP - M.bottom
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const xAt = (i: number, n: number) => M.left + (n > 1 ? (i / (n - 1)) * PLOT_W : 0)
 
-export function Hydrograph({ time, rain, lines, title }: Props) {
+export function Hydrograph({ time, rain, lines, title, stepName = 'Day' }: Props) {
   const titleId = useId()
   const sliderId = useId()
-  const [hover, setHover] = useState<number | null>(null)
+  const [hoverStep, setHover] = useState<number | null>(null)
   const n = time.length
-  const plotW = W - M.left - M.right
-  const qTop = M.top + RAIN_H + GAP
-  const qH = H - qTop - M.bottom
+  // Another, shorter series may have been loaded since the last hover.
+  const hover = hoverStep !== null && hoverStep < n ? hoverStep : null
+  // Long hourly runs have far more steps than pixels: scale and paths are worked out once per
+  // data set, not on every pointer move.
+  const { qTicks, qScale, rScale, paths, bars, ticks } = useMemo(() => {
+    const qTicks = niceTicks(maxOf(lines.map((l) => l.values)))
+    const qScale = qTicks[qTicks.length - 1] ?? 1
+    const rScale = niceTicks(Math.max(1, maxOf([rain])), 2).at(-1) ?? 1
+    const x = (i: number) => xAt(i, n)
+    const paths = lines.map((l) => {
+      const keep = thin(l.values, PLOT_W)
+      return linePath(
+        keep.map((i) => l.values[i] ?? null),
+        (k) => x(keep[k] ?? 0),
+        (v) => Q_TOP + Q_H - (v / qScale) * Q_H,
+      )
+    })
+    const bars = thin(rain, PLOT_W).flatMap((i) => {
+      const v = rain[i] ?? 0
+      return v > 0 ? [{ i, x: x(i), h: (v / rScale) * RAIN_H }] : []
+    })
+    return { qTicks, qScale, rScale, paths, bars, ticks: timeTicks(time) }
+  }, [time, rain, lines, n])
 
-  const qMax = Math.max(0, ...lines.flatMap((l) => l.values))
-  const qTicks = niceTicks(qMax)
-  const qScale = qTicks[qTicks.length - 1] ?? 1
-  const rMax = Math.max(1, ...rain)
-  const rScale = niceTicks(rMax, 2).at(-1) ?? 1
   const rTicks = [0, rScale] // the rain panel is small: label its ends only
-
-  const x = (i: number) => M.left + (n > 1 ? (i / (n - 1)) * plotW : 0)
-  const yQ = (v: number) => qTop + qH - (v / qScale) * qH
+  const x = (i: number) => xAt(i, n)
+  const yQ = (v: number) => Q_TOP + Q_H - (v / qScale) * Q_H
   const yR = (v: number) => M.top + (v / rScale) * RAIN_H
-  const barW = Math.max(1, plotW / Math.max(n, 1) - 0.5)
-
-  const monthStarts = time
-    .map((t, i) => ({ t, i }))
-    .filter(({ t }, i) => i === 0 || t.slice(8, 10) === '01')
+  const barW = Math.max(1, PLOT_W / Math.max(n, 1) - 0.5)
 
   function onMove(e: PointerEvent<SVGRectElement>) {
     const box = e.currentTarget.getBoundingClientRect()
@@ -82,18 +98,16 @@ export function Hydrograph({ time, rain, lines, title }: Props) {
           >
             mm
           </text>
-          {rain.map((r, i) =>
-            r > 0 ? (
-              <rect
-                key={i}
-                x={x(i) - barW / 2}
-                y={M.top}
-                width={barW}
-                height={yR(r) - M.top}
-                className="rain"
-              />
-            ) : null,
-          )}
+          {bars.map((b) => (
+            <rect
+              key={b.i}
+              x={b.x - barW / 2}
+              y={M.top}
+              width={barW}
+              height={b.h}
+              className="rain"
+            />
+          ))}
 
           {/* discharge */}
           {qTicks.map((t) => (
@@ -106,23 +120,22 @@ export function Hydrograph({ time, rain, lines, title }: Props) {
           ))}
           <text
             x={M.left - 44}
-            y={qTop + qH / 2}
+            y={Q_TOP + Q_H / 2}
             className="axis-label"
             textAnchor="middle"
-            transform={`rotate(-90 ${M.left - 44} ${qTop + qH / 2})`}
+            transform={`rotate(-90 ${M.left - 44} ${Q_TOP + Q_H / 2})`}
           >
             m³/s
           </text>
-          {monthStarts.map(({ t, i }) => (
-            <text key={t} x={x(i)} y={H - M.bottom + 20} className="tick" textAnchor="start">
-              {MONTHS[Number(t.slice(5, 7)) - 1]}
-              {t.slice(5, 7) === '01' || i === 0 ? ` ${t.slice(0, 4)}` : ''}
+          {ticks.map(({ i, label }) => (
+            <text key={i} x={x(i)} y={H - M.bottom + 20} className="tick" textAnchor="start">
+              {label}
             </text>
           ))}
-          {lines.map((l) => (
+          {lines.map((l, k) => (
             <path
               key={l.id}
-              d={linePath(l.values, x, yQ)}
+              d={paths[k]}
               fill="none"
               stroke={l.color}
               strokeWidth={l.dashed ? 1.6 : 2}
@@ -133,13 +146,13 @@ export function Hydrograph({ time, rain, lines, title }: Props) {
           ))}
 
           {hover !== null && (
-            <line x1={x(hover)} x2={x(hover)} y1={M.top} y2={qTop + qH} className="cursor" />
+            <line x1={x(hover)} x2={x(hover)} y1={M.top} y2={Q_TOP + Q_H} className="cursor" />
           )}
           <rect
             x={M.left}
             y={M.top}
-            width={plotW}
-            height={qTop + qH - M.top}
+            width={PLOT_W}
+            height={Q_TOP + Q_H - M.top}
             fill="transparent"
             onPointerMove={onMove}
           />
@@ -158,8 +171,8 @@ export function Hydrograph({ time, rain, lines, title }: Props) {
           ))}
         </ul>
         <div className="day">
-          {/* Keyboard and touch access to the daily values; the pointer moves it too. */}
-          <label htmlFor={sliderId}>Day</label>
+          {/* Keyboard and touch access to the values; the pointer moves it too. */}
+          <label htmlFor={sliderId}>{stepName}</label>
           <input
             id={sliderId}
             type="range"
@@ -172,14 +185,15 @@ export function Hydrograph({ time, rain, lines, title }: Props) {
         </div>
         <p className="readout" aria-live="polite">
           {hover === null ? (
-            'Point at the chart, or use the day slider, to read daily values.'
+            `Point at the chart, or use the ${stepName.toLowerCase()} slider, to read values.`
           ) : (
             <>
               <strong>{time[hover]}</strong> · rain {rain[hover]?.toFixed(1)} mm
               {lines.map((l) => (
                 <span key={l.id}>
                   {' '}
-                  · {l.label} {l.values[hover]?.toFixed(3)} m³/s
+                  · {l.label}{' '}
+                  {l.values[hover] == null ? 'missing' : `${l.values[hover].toFixed(3)} m³/s`}
                 </span>
               ))}
             </>

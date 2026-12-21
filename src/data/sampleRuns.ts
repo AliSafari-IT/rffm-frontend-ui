@@ -21,22 +21,40 @@ export interface Run {
   vs_distributed?: { nse: number; volume_pct: number }
 }
 
-export interface SampleRuns {
+/** Agreement with the observed discharge from `start` to `end`; null where undefined. */
+export interface Scores {
+  start: string
+  end: string
+  nse: number | null
+  log_nse: number | null
+  kge: number | null
+  pbias: number | null
+  rmse: number | null
+  am: number | null
+  am_category: string | null
+}
+
+/** What the results explorer shows: the sample, or a results file the user opened. */
+export interface ModelResults {
   basin: {
     name: string
-    description: string
+    description?: string
     cells: number
     subbasins: number
-    area_km2: number
+    area_km2: number | null
     dt_hours: number
   }
+  /** One label per step: YYYY-MM-DD, or YYYY-MM-DD HH:MM for steps shorter than a day. */
   time: string[]
   rain_mm: number[]
   runs: Run[]
+  /** Observed discharge at the outlet, m³/s; null where missing. */
+  observed?: (number | null)[]
+  scores?: Scores
 }
 
-export async function loadSampleRuns(signal?: AbortSignal): Promise<SampleRuns> {
+export async function loadSampleRuns(signal?: AbortSignal): Promise<ModelResults> {
   const res = await fetch('/data/sample-runs.json', { signal })
   if (!res.ok) throw new Error(`Could not load the sample results (HTTP ${res.status})`)
-  return (await res.json()) as SampleRuns
+  return (await res.json()) as ModelResults
 }

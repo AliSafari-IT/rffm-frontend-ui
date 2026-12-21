@@ -354,6 +354,21 @@ nav a.active {
   font-weight: 600;
 }
 
+.open-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 1.25rem 0;
+}
+
+.open-file p {
+  flex: 1 1 32ch;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -502,6 +517,13 @@ nav a.active {
   overflow-x: auto;
 }
 
+caption {
+  padding-bottom: 0.4rem;
+  text-align: left;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
 table {
   border-collapse: collapse;
   min-width: 420px;
@@ -521,6 +543,17 @@ thead th {
 
 tbody th {
   font-weight: 500;
+}
+
+/* Phones: let the explorer's small tables wrap, so the values stay in view. */
+@media (max-width: 560px) {
+  .results table {
+    min-width: 0;
+  }
+  .results th,
+  .results td {
+    padding-right: 0.75rem;
+  }
 }
 
 .num {
@@ -656,6 +689,12 @@ tbody th {
 
 .concept figcaption span {
   flex: 1 1 32ch;
+}
+
+.open-file .button {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .button.small {
