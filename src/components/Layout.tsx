@@ -1,5 +1,7 @@
 import { NavLink, Outlet } from 'react-router'
 import { REPO_URL } from '../config'
+import { AccountMenu } from './AccountMenu'
+import { SessionProvider } from './SessionProvider'
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
@@ -13,37 +15,40 @@ const NAV = [
 
 export function Layout() {
   return (
-    <div className="shell">
-      <a className="skip" href="#main">
-        Skip to content
-      </a>
-      <header className="topbar">
-        <NavLink to="/" className="brand" aria-label="RFFM home">
-          <Logo />
-          <span>
-            RFFM <small>River Flow &amp; Flood Modelling</small>
-          </span>
-        </NavLink>
-        <nav aria-label="Main">
-          <ul>
-            {NAV.map((item) => (
-              <li key={item.to}>
-                <NavLink to={item.to} end={item.end}>
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </header>
-      <main id="main">
-        <Outlet />
-      </main>
-      <footer className="footer">
-        <span>RFFM Platform, in development.</span>
-        <a href={REPO_URL}>Code on GitHub</a>
-      </footer>
-    </div>
+    <SessionProvider>
+      <div className="shell">
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
+        <header className="topbar">
+          <NavLink to="/" className="brand" aria-label="RFFM home">
+            <Logo />
+            <span>
+              RFFM <small>River Flow &amp; Flood Modelling</small>
+            </span>
+          </NavLink>
+          <nav aria-label="Main">
+            <ul>
+              {NAV.map((item) => (
+                <li key={item.to}>
+                  <NavLink to={item.to} end={item.end}>
+                    {item.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <AccountMenu />
+        </header>
+        <main id="main">
+          <Outlet />
+        </main>
+        <footer className="footer">
+          <span>RFFM Platform, in development.</span>
+          <a href={REPO_URL}>Code on GitHub</a>
+        </footer>
+      </div>
+    </SessionProvider>
   )
 }
 
