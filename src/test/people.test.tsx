@@ -1,9 +1,7 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { createMemoryRouter } from 'react-router'
-import { RouterProvider } from 'react-router/dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { routes } from '../routes'
+import { fakeApi, open } from './fakeApi'
 
 const ada = { id: 'a', email: 'ada@example.com', roles: ['modeler'] }
 const eve = { id: 'e', email: 'eve@example.com', roles: [] as string[] }
@@ -13,28 +11,6 @@ const laptop = {
   name: 'Laptop',
   created_at: '2026-12-21T10:00:00Z',
   last_seen_at: null,
-}
-
-type Answer = [status: number, body?: unknown]
-
-/** Answers "METHOD /path" with a status and JSON. Everything else is signed out or empty. */
-function fakeApi(answers: Record<string, Answer | ((body: unknown) => Answer)>) {
-  const calls: string[] = []
-  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
-    const key = `${init.method ?? 'GET'} ${url.replace('/api', '')}`
-    calls.push(key)
-    const answer = answers[key] ?? (key.includes('/passkeys') ? [200, { passkeys: [] }] : [401, {}])
-    const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
-    const [status, data] = typeof answer === 'function' ? answer(body) : answer
-    return new Response(status === 204 ? null : JSON.stringify(data), { status })
-  })
-  return calls
-}
-
-function open(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] })
-  render(<RouterProvider router={router} />)
-  return router
 }
 
 afterEach(() => vi.unstubAllGlobals())

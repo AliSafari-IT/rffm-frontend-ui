@@ -13,6 +13,29 @@ export interface Computer {
   last_seen_at: string | null
 }
 
+export type RunStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'
+
+export interface ModelRun {
+  id: string
+  owner_id: string | null
+  config_path: string
+  status: RunStatus
+  attempts: number
+  /** The computer that runs it, or ran it last. */
+  runner: string | null
+  error: string | null
+  created_at: string
+  started_at: string | null
+  finished_at: string | null
+}
+
+export interface ModelRunDetail extends ModelRun {
+  /** The last lines of the log. */
+  log: string[]
+}
+
+export const RUNS_PER_PAGE = 50
+
 export const OFFLINE = 'The RFFM server is not available right now. Please try again later.'
 
 export class ApiError extends Error {
@@ -23,6 +46,17 @@ export class ApiError extends Error {
     super(message)
     this.status = status
   }
+}
+
+/** The text of an error answer of the API. */
+function reason(data: unknown): string {
+  const detail = (data as { detail?: unknown } | null)?.detail
+  if (typeof detail === 'string') return detail
+  // A field that was not accepted: [{ msg: "Value error, the path must be relative…" }]
+  const text = Array.isArray(detail) ? (detail[0] as { msg?: unknown } | undefined)?.msg : undefined
+  if (typeof text !== 'string') return 'That did not work. Please try again.'
+  const plain = text.replace(/^Value error, /, '')
+  return `${plain.charAt(0).toUpperCase()}${plain.slice(1)}.`
 }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -41,9 +75,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     throw new ApiError(OFFLINE, 0)
   }
   if (!response.ok) {
-    const detail = (data as { detail?: unknown } | null)?.detail
-    const message = typeof detail === 'string' ? detail : 'That did not work. Please try again.'
-    throw new ApiError(response.status >= 500 ? OFFLINE : message, response.status)
+    throw new ApiError(response.status >= 500 ? OFFLINE : reason(data), response.status)
   }
   return data as T
 }
@@ -55,8 +87,23 @@ export const api = {
     call<User>('PUT', `/users/${id}/modeler`, { modeler }),
   computers: () => call<Computer[]>('GET', '/runners'),
   linkComputer: (name: string) => call<Computer & { token: string }>('POST', '/runners', { name }),
+  runs: (page: number) =>
+    call<ModelRun[]>('GET', `/jobs?limit=${RUNS_PER_PAGE}&offset=${page * RUNS_PER_PAGE}`),
+  run: (id: string) => call<ModelRunDetail>('GET', `/jobs/${encodeURIComponent(id)}`),
+  startRun: (configPath: string) =>
+    call<ModelRunDetail>('POST', '/jobs', { type: 'run_package', config_path: configPath }),
+  cancelRun: (id: string) => call<ModelRunDetail>('POST', `/jobs/${encodeURIComponent(id)}/cancel`),
+  runResults: (id: string) => call<unknown>('GET', `/jobs/${encodeURIComponent(id)}/results`),
   unlinkComputer: (id: string) => call<void>('DELETE', `/runners/${id}`),
 }
 
 export const isAdmin = (user: User) => user.roles.includes('admin')
 export const isModeler = (user: User) => isAdmin(user) || user.roles.includes('modeler')
+
+export const resultsUrl = (id: string) => `${API_BASE_URL}/jobs/${encodeURIComponent(id)}/results`
+
+export const isActive = (run: ModelRun) => run.status === 'queued' || run.status === 'running'
+
+/** The folder of the model, which people know better than the name of its settings file. */
+export const modelFolder = (run: ModelRun) =>
+  run.config_path.split('/').slice(0, -1).join('/') || run.config_path

@@ -9,8 +9,8 @@ export function Planned({ title, children }: { title: string; children: ReactNod
       <h1>{title}</h1>
       <p className="lead">{children}</p>
       <p>
-        This view comes once the platform can run models on request. Until then, the{' '}
-        <Link to="/explorer">results explorer</Link> shows what a finished run looks like.
+        This view is not built yet. The <Link to="/explorer">results explorer</Link> shows what a
+        finished run looks like.
       </p>
     </section>
   )

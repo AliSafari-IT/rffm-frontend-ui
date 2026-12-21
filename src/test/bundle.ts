@@ -1,0 +1,42 @@
+/** As written by `rffm-wetspa bundle` (rffm-wetspa docs/io-spec.md). */
+export const bundle = () => ({
+  format: 'rffm-results',
+  schema: 1,
+  created: '2026-12-21T20:00:00Z',
+  generator: 'rffm-wetspa 2.0.0',
+  basin: { name: 'My basin', cells: 1998167, subbasins: 14, area_km2: 1798.35 as number | null },
+  model: { name: 'wetspa', version: '2.0.0', variant: 'semi', routing: 'river' },
+  dt_hours: 24,
+  parameters: { ki: 1 },
+  time: ['2001-01-01T00:00', '2001-01-02T00:00', '2001-01-03T00:00'],
+  rain_mm: [3, 0, 1],
+  discharge: {
+    q_m3s: [1, 2, 1.5],
+    qs_m3s: [0.5, 1, 0.5],
+    qi_m3s: [0, 0, 0],
+    qg_m3s: [0.5, 1, 1],
+  } as Record<string, (number | null)[]>,
+  balance_mm: {
+    rain_mm: 4,
+    et_mm: 1,
+    surface_runoff_mm: 1,
+    interflow_mm: 0,
+    groundwater_flow_mm: 1.5,
+  },
+  metrics: {
+    start: '2001-01-02T00:00',
+    end: '2001-01-03T00:00',
+    warmup_days: 1,
+    scores: {
+      nse: 0.71,
+      nse_high: 0.77,
+      rmod: 0.582,
+      log_nse: null,
+      kge: 0.8,
+      pbias: 4.2,
+      rmse: 0.2,
+      am: 0.75,
+      am_category: 'very good',
+    },
+  } as object | null,
+})

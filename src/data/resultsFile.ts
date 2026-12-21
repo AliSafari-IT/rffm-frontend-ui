@@ -89,6 +89,11 @@ export function parseResults(text: string): ModelResults {
   } catch {
     throw new ResultsFileError('This is not a results file: it is not valid JSON.')
   }
+  return readBundle(data)
+}
+
+/** The results in a bundle that is already read as JSON, such as one from the API. */
+export function readBundle(data: unknown): ModelResults {
   if (!isObject(data) || data.format !== FORMAT) {
     throw new ResultsFileError(
       'This is not a results file. Make one with “rffm-wetspa bundle” from a finished run.',

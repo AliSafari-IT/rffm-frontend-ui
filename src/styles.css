@@ -1170,3 +1170,34 @@ button:disabled {
     flex-basis: 100%;
   }
 }
+
+/* ---- runs ---- */
+
+.facts dd {
+  overflow-wrap: anywhere;
+}
+
+.run-status {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.run-status.running {
+  background: #e4f1f7;
+  color: var(--accent-dark);
+}
+
+.run-status.succeeded {
+  background: #e3f3ea;
+  color: var(--ready);
+}
+
+.run-status.failed {
+  background: #fbe9ea;
+  color: #a4161a;
+}

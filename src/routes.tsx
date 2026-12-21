@@ -8,6 +8,8 @@ import { NotFound } from './pages/NotFound'
 import { People } from './pages/People'
 import { Planned } from './pages/Planned'
 import { RffmModel } from './pages/RffmModel'
+import { RunPage } from './pages/RunPage'
+import { Runs } from './pages/Runs'
 import { RegisterPage, SignInPage } from './pages/SignIn'
 
 export const routes: RouteObject[] = [
@@ -37,12 +39,8 @@ export const routes: RouteObject[] = [
           </Planned>
         ),
       },
-      {
-        path: 'runs',
-        element: (
-          <Planned title="Runs">Submit runs, follow their progress and open their results.</Planned>
-        ),
-      },
+      { path: 'runs', element: <Runs /> },
+      { path: 'runs/:id', element: <RunPage /> },
       { path: 'sign-in', element: <SignInPage /> },
       { path: 'register', element: <RegisterPage /> },
       { path: 'account', element: <Account /> },

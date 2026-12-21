@@ -5,7 +5,7 @@ import { AUTH_BASE_URL } from '../config'
 import { OFFLINE } from '../data/api'
 import { useSession } from '../data/session'
 
-const PAGES_AFTER_SIGN_IN = ['/account', '/people']
+const PAGES_AFTER_SIGN_IN = /^\/(account|people|runs(\/[\w-]+)?)$/
 
 export function SignInPage() {
   const { refresh } = useSession()
@@ -42,7 +42,7 @@ function Form({ title, intro, children }: { title: string; intro: string; childr
   const { status, user } = useSession()
   const [search] = useSearchParams()
   const next = search.get('next') ?? ''
-  if (user) return <Navigate to={PAGES_AFTER_SIGN_IN.includes(next) ? next : '/account'} replace />
+  if (user) return <Navigate to={PAGES_AFTER_SIGN_IN.test(next) ? next : '/account'} replace />
   return (
     <section className="page form-page">
       <h1>{title}</h1>

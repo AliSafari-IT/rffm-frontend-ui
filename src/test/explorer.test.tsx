@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ModelResults } from '../data/sampleRuns'
 import { Explorer } from '../pages/Explorer'
@@ -53,7 +54,7 @@ describe('Explorer', () => {
       'fetch',
       vi.fn(async () => new Response(JSON.stringify(SAMPLE), { status: 200 })),
     )
-    render(<Explorer />)
+    render(<Explorer />, { wrapper: MemoryRouter })
     expect(await screen.findByRole('heading', { name: 'Test catchment' })).toBeInTheDocument()
     expect(screen.getByTestId('line-distributed')).toBeInTheDocument()
     expect(screen.getByTestId('line-semi')).toBeInTheDocument()
@@ -84,7 +85,7 @@ describe('Explorer', () => {
       'fetch',
       vi.fn(async () => new Response('', { status: 404 })),
     )
-    render(<Explorer />)
+    render(<Explorer />, { wrapper: MemoryRouter })
     expect(await screen.findByRole('alert')).toHaveTextContent('HTTP 404')
   })
 })
