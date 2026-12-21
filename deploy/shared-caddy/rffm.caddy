@@ -13,10 +13,14 @@ rffm.cloud {
 		-Server
 	}
 
-	# Later: the platform API (rffm-backend-api), before the catch-all.
-	# handle /api/* {
-	# 	reverse_proxy rffm-api:8000
-	# }
+	# The platform API and its sign-in service (rffm-backend-api, deploy/server). Without them
+	# these addresses answer 502, and the website itself keeps working.
+	handle /api/auth/* {
+		reverse_proxy rffm-auth:3000
+	}
+	handle /api/* {
+		reverse_proxy rffm-api:8000
+	}
 
 	handle {
 		reverse_proxy rffm-web:8080

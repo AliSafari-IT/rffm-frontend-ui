@@ -24,10 +24,8 @@ rffm.cloud {
 		file_server
 	}
 
-	# Later: the platform API (rffm-backend-api) on the same origin. Uncomment and reload.
-	# handle /api/* {
-	# 	reverse_proxy 127.0.0.1:8000
-	# }
+	# The platform API (rffm-backend-api) runs only behind the shared Caddy in Docker: see
+	# shared-caddy/rffm.caddy.
 
 	# Everything else: files such as /data/*.json, and the app for its own routes
 	# (/explorer, /models/rffm, ...).
