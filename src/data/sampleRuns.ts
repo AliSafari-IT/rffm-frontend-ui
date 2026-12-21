@@ -26,10 +26,12 @@ export interface Scores {
   start: string
   end: string
   nse: number | null
+  nse_high: number | null
   log_nse: number | null
   kge: number | null
   pbias: number | null
   rmse: number | null
+  rmod: number | null
   am: number | null
   am_category: string | null
 }

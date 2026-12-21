@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MAX_FILE_BYTES, parseResults, readResultsFile } from '../data/resultsFile'
@@ -35,12 +35,14 @@ const bundle = () => ({
     warmup_days: 1,
     scores: {
       nse: 0.71,
+      nse_high: 0.77,
+      rmod: 0.582,
       log_nse: null,
       kge: 0.8,
       pbias: 4.2,
       rmse: 0.2,
       am: 0.75,
-      am_category: 'good',
+      am_category: 'very good',
     },
   } as object | null,
 })
@@ -118,7 +120,13 @@ describe('Explorer with a results file', () => {
     expect(screen.getByTestId('line-semi')).toBeInTheDocument()
     expect(screen.getByRole('row', { name: /Nash/ })).toHaveTextContent('0.71')
     expect(screen.getByRole('row', { name: /PBIAS/ })).toHaveTextContent('+4.2 %')
-    expect(screen.getByRole('row', { name: /log flows/ })).toHaveTextContent('–')
+    expect(screen.getByRole('row', { name: /NSL/ })).toHaveTextContent('–')
+    expect(screen.getByRole('row', { name: /NSH/ })).toHaveTextContent('0.77')
+
+    const am = within(screen.getByRole('region', { name: 'Aggregated measure' }))
+    expect(am.getByText('0.75')).toBeInTheDocument()
+    expect(am.getByText('0.96')).toBeInTheDocument() // 1 − |MB|, from a bias of 4.2 %
+    expect(am.getByRole('listitem', { current: true })).toHaveTextContent('very good')
     expect(fetch).toHaveBeenCalledTimes(1) // the sample only: the file is not sent anywhere
 
     fireEvent.change(screen.getByRole('slider'), { target: { value: '1' } })

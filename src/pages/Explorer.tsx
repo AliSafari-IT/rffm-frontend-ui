@@ -236,6 +236,7 @@ function Results({ data }: { data: ModelResults }) {
       {data.scores && (
         <>
           <h2>Agreement with observed discharge</h2>
+          <AggregatedMeasure scores={data.scores} />
           <ScoresTable scores={data.scores} />
         </>
       )}
@@ -246,20 +247,77 @@ function Results({ data }: { data: ModelResults }) {
   )
 }
 
+const fixed = (v: number | null, digits: number) =>
+  v === null ? '–' : v.toFixed(digits).replace('-', '−')
+
+/** Classes of the aggregated measure (Safari et al. 2012; Safari & De Smedt 2015, Table 5). */
+const AM_CLASSES = [
+  { name: 'excellent', range: 'above 0.85' },
+  { name: 'very good', range: '0.70–0.85' },
+  { name: 'good', range: '0.55–0.70' },
+  { name: 'poor', range: '0.40–0.55' },
+  { name: 'very poor', range: 'below 0.40' },
+]
+
+/** The headline score: AM = (rmod + NS + (1 − |MB|)) / 3. */
+function AggregatedMeasure({ scores }: { scores: Scores }) {
+  if (scores.am === null) return null
+  const parts = [
+    { label: 'Shape and size, rmod', value: scores.rmod },
+    { label: 'Nash–Sutcliffe efficiency, NS', value: scores.nse },
+    {
+      label: 'Volume, 1 − |MB|',
+      value: scores.pbias === null ? null : 1 - Math.abs(scores.pbias) / 100,
+    },
+  ]
+  return (
+    <section className="am" aria-label="Aggregated measure">
+      <p className="am-value">
+        <span>Aggregated measure (AM)</span>
+        <strong>{fixed(scores.am, 2)}</strong>
+        {scores.am_category && <em>{scores.am_category}</em>}
+      </p>
+      <ol className="am-classes" aria-label="Classes of AM">
+        {AM_CLASSES.map((c) => (
+          <li key={c.name} aria-current={c.name === scores.am_category || undefined}>
+            <span>{c.name}</span> <small>{c.range}</small>
+          </li>
+        ))}
+      </ol>
+      <dl className="am-parts">
+        {parts.map((p) => (
+          <div key={p.label}>
+            <dt>{p.label}</dt>
+            <dd>{fixed(p.value, 2)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="am-note">
+        AM is the mean of these three parts, and 1 is a perfect fit. It was introduced in{' '}
+        <a href="https://doi.org/10.1016/j.jhydrol.2009.04.001">Safari et al. (2012)</a>; the
+        classes are also in{' '}
+        <a href="https://doi.org/10.1061/(ASCE)HE.1943-5584.0001141">
+          Safari &amp; De Smedt (2015)
+        </a>
+        .
+      </p>
+    </section>
+  )
+}
+
 function ScoresTable({ scores }: { scores: Scores }) {
-  const fixed = (v: number | null, digits: number) => (v === null ? '–' : v.toFixed(digits))
   const bias = scores.pbias
   const rows = [
-    ['Nash–Sutcliffe efficiency (NSE)', fixed(scores.nse, 2), '1 is perfect'],
-    ['NSE of log flows', fixed(scores.log_nse, 2), 'low flows; 1 is perfect'],
+    ['Nash–Sutcliffe efficiency (NS)', fixed(scores.nse, 2), '1 is perfect'],
+    ['NS for high flows (NSH)', fixed(scores.nse_high, 2), 'floods; 1 is perfect'],
+    ['NS for low flows (NSL)', fixed(scores.log_nse, 2), 'log flows; 1 is perfect'],
     ['Kling–Gupta efficiency (KGE)', fixed(scores.kge, 2), '1 is perfect'],
     [
       'Volume bias (PBIAS)',
-      bias === null ? '–' : `${bias > 0 ? '+' : ''}${bias.toFixed(1)} %`,
+      bias === null ? '–' : `${bias > 0 ? '+' : ''}${fixed(bias, 1)} %`,
       'above 0: too much simulated water',
     ],
     ['Root mean square error', `${fixed(scores.rmse, 3)} m³/s`, '0 is perfect'],
-    ['Aggregated measure (AM)', fixed(scores.am, 2), scores.am_category ?? '1 is perfect'],
   ]
   return (
     <div className="table-wrap results">

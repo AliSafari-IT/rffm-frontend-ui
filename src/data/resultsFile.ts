@@ -70,10 +70,12 @@ function scores(data: Json): Scores | undefined {
     start: m.start.slice(0, 10),
     end: m.end.slice(0, 10),
     nse: value('nse'),
+    nse_high: value('nse_high'),
     log_nse: value('log_nse'),
     kge: value('kge'),
     pbias: value('pbias'),
     rmse: value('rmse'),
+    rmod: value('rmod'),
     am: value('am'),
     am_category: typeof s.am_category === 'string' ? s.am_category : null,
   }
