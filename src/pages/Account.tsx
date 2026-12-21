@@ -1,5 +1,6 @@
 import { Passkeys, SignOut } from '@asafarim/app-auth/react'
 import { useEffect, useState, type FormEvent } from 'react'
+import { ConfirmButton } from '../components/ConfirmButton'
 import { SignedIn } from '../components/SignedIn'
 import { AUTH_BASE_URL } from '../config'
 import { api, isAdmin, isModeler, type Computer } from '../data/api'
@@ -114,7 +115,6 @@ function ComputerRow(props: {
   onUnlink: (id: string) => Promise<void>
 }) {
   const { computer, busy, onUnlink } = props
-  const [asking, setAsking] = useState(false)
   const seen = computer.last_seen_at
   return (
     <li>
@@ -124,31 +124,15 @@ function ComputerRow(props: {
           {seen ? `Last contact: ${new Date(seen).toLocaleString()}` : 'Not connected yet'}
         </small>
       </span>
-      {asking ? (
-        <span className="row-actions" role="group" aria-label={`Unlink ${computer.name}?`}>
-          <span>Its token stops working.</span>
-          <button
-            type="button"
-            className="button small danger"
-            disabled={busy}
-            onClick={() => void onUnlink(computer.id)}
-          >
-            Yes, unlink
-          </button>
-          <button type="button" className="button small" onClick={() => setAsking(false)}>
-            Keep
-          </button>
-        </span>
-      ) : (
-        <button
-          type="button"
-          className="button small"
-          aria-label={`Unlink ${computer.name}`}
-          onClick={() => setAsking(true)}
-        >
-          Unlink
-        </button>
-      )}
+      <ConfirmButton
+        label="Unlink"
+        name={`Unlink ${computer.name}`}
+        question="Its token stops working."
+        yes="Yes, unlink"
+        no="Keep"
+        busy={busy}
+        onConfirm={() => void onUnlink(computer.id)}
+      />
     </li>
   )
 }

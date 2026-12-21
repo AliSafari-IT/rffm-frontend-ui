@@ -1,0 +1,192 @@
+import { act, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ModelRunDetail } from '../data/api'
+import { POLL_MS } from '../data/usePolling'
+import { bundle } from './bundle'
+import { fakeApi, open } from './fakeApi'
+
+const ada = { id: 'a', email: 'ada@example.com', roles: ['modeler'] }
+const eve = { id: 'e', email: 'eve@example.com', roles: [] }
+const root = { id: 'r', email: 'root@example.com', roles: ['admin'] }
+const laptop = { id: 'c1', name: 'Laptop', created_at: '2026-12-21T10:00:00Z', last_seen_at: null }
+
+const run = (change: Partial<ModelRunDetail> = {}): ModelRunDetail => ({
+  id: 'run-1',
+  owner_id: ada.id,
+  config_path: 'basins/oder/config.json',
+  status: 'queued',
+  attempts: 0,
+  runner: null,
+  error: null,
+  created_at: '2026-12-21T10:00:00Z',
+  started_at: null,
+  finished_at: null,
+  log: [],
+  ...change,
+})
+
+const LIST = 'GET /jobs?limit=50&offset=0'
+const nextPoll = () => act(() => vi.advanceTimersByTimeAsync(POLL_MS))
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+describe('list of runs', () => {
+  it('starts a run and opens its page', async () => {
+    fakeApi({
+      'GET /me': [200, ada],
+      'GET /runners': [200, [laptop]],
+      [LIST]: [200, []],
+      'POST /jobs': (body) => {
+        expect(body).toEqual({ type: 'run_package', config_path: 'basins/oder/config.json' })
+        return [201, run()]
+      },
+      'GET /jobs/run-1': [200, run()],
+    })
+    const router = open('/runs')
+    await userEvent.type(await screen.findByLabelText(/Settings file/), 'basins/oder/config.json ')
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    expect(await screen.findByText('Waiting')).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/runs/run-1')
+  })
+
+  it('says what is wrong with a path', async () => {
+    fakeApi({
+      'GET /me': [200, ada],
+      'GET /runners': [200, [laptop]],
+      [LIST]: [200, []],
+      'POST /jobs': [422, { detail: [{ msg: 'Value error, the path must be relative' }] }],
+    })
+    open('/runs')
+    await userEvent.type(await screen.findByLabelText(/Settings file/), '/etc')
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('The path must be relative.')
+  })
+
+  it('asks for a computer first', async () => {
+    fakeApi({ 'GET /me': [200, ada], 'GET /runners': [200, []], [LIST]: [200, []] })
+    open('/runs')
+    expect(await screen.findByRole('link', { name: 'Link a computer' })).toHaveAttribute(
+      'href',
+      '/account',
+    )
+    expect(screen.queryByRole('button', { name: 'Start' })).not.toBeInTheDocument()
+  })
+
+  it('shows an admin whose run it is, and pages through many runs', async () => {
+    const many = Array.from({ length: 50 }, (_, i) => run({ id: `run-${i}`, status: 'failed' }))
+    fakeApi({
+      'GET /me': [200, root],
+      'GET /users': [200, [ada, root]],
+      'GET /runners': [200, [laptop]],
+      [LIST]: [200, many],
+      'GET /jobs?limit=50&offset=50': [200, [run({ config_path: 'config.json' })]],
+    })
+    open('/runs')
+    expect(await screen.findAllByText(/ada@example.com/)).toHaveLength(50)
+    expect(screen.getAllByRole('link', { name: 'basins/oder' })).toHaveLength(50)
+    await userEvent.click(screen.getByRole('button', { name: 'Older runs' }))
+    expect(await screen.findByRole('link', { name: 'config.json' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Older runs' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Newer runs' })).toBeInTheDocument()
+  })
+
+  it('is closed to people without the role', async () => {
+    const calls = fakeApi({ 'GET /me': [200, eve] })
+    open('/runs')
+    expect(await screen.findByText(/an admin must first give you the role/)).toBeInTheDocument()
+    expect(calls).not.toContain(LIST)
+  })
+})
+
+describe('one run', () => {
+  it('follows the run until it is finished, also through a lost connection', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    let answer: [number, unknown] = [200, run()]
+    const calls = fakeApi({ 'GET /me': [200, ada], 'GET /jobs/run-1': () => answer })
+    open('/runs/run-1')
+    expect(await screen.findByText('Waiting')).toBeInTheDocument()
+
+    answer = [200, run({ status: 'running', runner: 'Laptop', log: ['day 1', 'day 2'] })]
+    await nextPoll()
+    expect(await screen.findByText('Running')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Last lines of the log' })).toHaveTextContent('day 2')
+
+    answer = [503, {}]
+    await nextPoll()
+    expect(await screen.findByRole('alert')).toHaveTextContent('not available right now')
+    expect(screen.getByText('Running')).toBeInTheDocument()
+
+    answer = [200, run({ status: 'succeeded', runner: 'Laptop' })]
+    await nextPoll()
+    expect(await screen.findByText('Finished')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancel the run' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Download the results file' })).toHaveAttribute(
+      'href',
+      '/api/jobs/run-1/results',
+    )
+
+    const before = calls.length
+    await nextPoll()
+    await nextPoll()
+    expect(calls).toHaveLength(before)
+  })
+
+  it('asks before it cancels', async () => {
+    let status: ModelRunDetail['status'] = 'running'
+    const calls = fakeApi({
+      'GET /me': [200, ada],
+      'GET /jobs/run-1': () => [200, run({ status })],
+      'POST /jobs/run-1/cancel': () => {
+        status = 'cancelled'
+        return [200, run({ status })]
+      },
+    })
+    open('/runs/run-1')
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel the run' }))
+    expect(calls).not.toContain('POST /jobs/run-1/cancel')
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, cancel' }))
+    expect(await screen.findByText('Cancelled')).toBeInTheDocument()
+  })
+
+  it('shows why a run failed, or that there is no such run', async () => {
+    fakeApi({
+      'GET /me': [200, ada],
+      'GET /jobs/run-1': [200, run({ status: 'failed', error: 'P.txt is missing' })],
+      'GET /jobs/other': [404, { detail: 'There is no job with this id.' }],
+    })
+    const router = open('/runs/run-1')
+    expect(await screen.findByText('P.txt is missing')).toBeInTheDocument()
+    await act(() => router.navigate('/runs/other'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('There is no job with this id.')
+    expect(screen.queryByText('P.txt is missing')).not.toBeInTheDocument()
+  })
+})
+
+describe('results of a run in the explorer', () => {
+  it('shows AM before the hydrograph, and leads back to the run', async () => {
+    fakeApi({ 'GET /me': [200, ada], 'GET /jobs/run-1/results': [200, bundle()] })
+    open('/explorer?run=run-1')
+    expect(await screen.findByRole('heading', { level: 1, name: 'My basin' })).toBeInTheDocument()
+    const am = screen.getByRole('region', { name: 'Aggregated measure' })
+    const chart = screen.getByRole('figure')
+    expect(am.compareDocumentPosition(chart)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(screen.getByRole('link', { name: 'Back to the run' })).toHaveAttribute(
+      'href',
+      '/runs/run-1',
+    )
+  })
+
+  it('says why results cannot be shown, and offers the sample', async () => {
+    fakeApi({ 'GET /me': [200, ada], 'GET /jobs/run-1/results': [404, { detail: 'No results.' }] })
+    const router = open('/explorer?run=run-1')
+    expect(await screen.findByText('No results.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Back to the sample' }))
+    await waitFor(() => expect(router.state.location.search).toBe(''))
+    expect(screen.queryByText('No results.')).not.toBeInTheDocument()
+  })
+})

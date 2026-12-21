@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { Hydrograph, type Line } from '../components/Hydrograph'
-import { readResultsFile, ResultsFileError } from '../data/resultsFile'
+import { api } from '../data/api'
+import { readBundle, readResultsFile, ResultsFileError } from '../data/resultsFile'
 import { loadSampleRuns, type ModelResults, type Run, type Scores } from '../data/sampleRuns'
 
 const RUN_COLORS: Record<string, string> = { distributed: '#0b6e99', semi: '#d9822b' }
@@ -19,6 +21,10 @@ export function Explorer() {
     null,
   )
   const [fileError, setFileError] = useState<string | null>(null)
+  // /explorer?run=<id> shows the results of a run from the Runs page.
+  const [search, setSearch] = useSearchParams()
+  const runId = search.get('run')
+  const [fromRun, setFromRun] = useState<{ id: string; results?: ModelResults; error?: string }>()
   const input = useRef<HTMLInputElement>(null)
   const latestPick = useRef(0)
 
@@ -31,6 +37,21 @@ export function Explorer() {
       })
     return () => ctl.abort()
   }, [])
+
+  useEffect(() => {
+    if (!runId) return
+    let left = false
+    api
+      .runResults(runId)
+      .then((bundle) => ({ id: runId, results: readBundle(bundle) }))
+      .catch((e: unknown) => ({ id: runId, error: e instanceof Error ? e.message : String(e) }))
+      .then((answer) => {
+        if (!left) setFromRun(answer)
+      })
+    return () => {
+      left = true
+    }
+  }, [runId])
 
   async function openFile(file: File) {
     const pick = ++latestPick.current
@@ -52,9 +73,13 @@ export function Explorer() {
     latestPick.current++
     setOpened(null)
     setFileError(null)
+    setSearch({})
   }
 
-  const results = opened?.results ?? sample
+  const ofRun = runId !== null && !opened
+  const run = ofRun && fromRun?.id === runId ? fromRun : undefined
+  const results = opened?.results ?? (ofRun ? run?.results : sample)
+  const error = opened ? null : ofRun ? run?.error : sampleError
 
   return (
     <section className="page">
@@ -62,11 +87,15 @@ export function Explorer() {
       {results ? (
         <h1>{results.basin.name}</h1>
       ) : (
-        <h1>{sampleError ? 'Results explorer' : 'Loading results…'}</h1>
+        <h1>{error ? 'Results explorer' : 'Loading results…'}</h1>
       )}
       {opened ? (
         <p className="lead" role="status">
           Your results from {opened.name}.
+        </p>
+      ) : ofRun ? (
+        <p className="lead">
+          <Link to={`/runs/${encodeURIComponent(runId)}`}>Back to the run</Link>
         </p>
       ) : (
         sample?.basin.description && <p className="lead">{sample.basin.description}</p>
@@ -88,7 +117,7 @@ export function Explorer() {
         <button type="button" className="button small" onClick={pickFile}>
           Open results file
         </button>
-        {opened && (
+        {(opened || ofRun) && (
           <button type="button" className="button small" onClick={backToSample}>
             Back to the sample
           </button>
@@ -104,16 +133,16 @@ export function Explorer() {
         </p>
       )}
 
-      {!opened && sampleError && (
+      {error && (
         <p role="alert" className="error">
-          {sampleError}
+          {error}
         </p>
       )}
       {results && (
         <Results
-          key={opened?.id ?? 'sample'}
+          key={opened?.id ?? runId ?? 'sample'}
           data={results}
-          onOpenFile={opened ? undefined : pickFile}
+          onOpenFile={opened || ofRun ? undefined : pickFile}
         />
       )}
     </section>
@@ -174,6 +203,19 @@ function Results({ data, onOpenFile }: { data: ModelResults; onOpenFile?: () => 
 
   return (
     <>
+      {data.scores && (
+        <>
+          <h2>Agreement with observed discharge</h2>
+          <AggregatedMeasure
+            am={data.scores.am}
+            category={data.scores.am_category}
+            rmod={data.scores.rmod}
+            nse={data.scores.nse}
+            pbias={data.scores.pbias}
+          />
+        </>
+      )}
+
       <dl className="facts">
         {data.basin.area_km2 !== null && (
           <div>
@@ -268,14 +310,7 @@ function Results({ data, onOpenFile }: { data: ModelResults; onOpenFile?: () => 
 
       {data.scores && (
         <>
-          <h2>Agreement with observed discharge</h2>
-          <AggregatedMeasure
-            am={data.scores.am}
-            category={data.scores.am_category}
-            rmod={data.scores.rmod}
-            nse={data.scores.nse}
-            pbias={data.scores.pbias}
-          />
+          <h2>Other measures of the agreement</h2>
           <ScoresTable scores={data.scores} />
         </>
       )}
