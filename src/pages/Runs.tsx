@@ -87,7 +87,8 @@ function StartRun() {
         </p>
       )}
       <p className="muted">
-        The model files stay on your computer. Only the results are sent to this website.
+        The model files stay on your computer. Only the results and the last lines of the log are
+        sent to this website.
       </p>
     </section>
   )
