@@ -32,7 +32,16 @@ const SAMPLE: ModelResults = {
   rain_mm: [3, 0],
   runs: [
     run('distributed', [0.1, 0.2]),
-    { ...run('semi', [0.1, 0.19]), vs_distributed: { nse: 0.98, volume_pct: -2.3 } },
+    {
+      ...run('semi', [0.1, 0.19]),
+      vs_distributed: {
+        nse: 0.98,
+        volume_pct: -2.3,
+        rmod: 0.96,
+        am: 0.97,
+        am_category: 'excellent',
+      },
+    },
   ],
 }
 
@@ -49,6 +58,11 @@ describe('Explorer', () => {
     expect(screen.getByTestId('line-distributed')).toBeInTheDocument()
     expect(screen.getByTestId('line-semi')).toBeInTheDocument()
     expect(screen.getByText(/2\.3 % less water/)).toBeInTheDocument()
+    const am = screen.getByRole('region', { name: 'Aggregated measure' })
+    expect(am).toHaveTextContent('0.97')
+    expect(screen.getByText(/The sample has no observed discharge/)).toBeInTheDocument()
+    // offered at the top and again where the scores would be
+    expect(screen.getAllByRole('button', { name: 'Open results file' })).toHaveLength(2)
     expect(screen.getByRole('row', { name: /Groundwater flow/ })).toHaveTextContent('29.5')
 
     await userEvent.click(screen.getByRole('checkbox', { name: /Semi-distributed/ }))

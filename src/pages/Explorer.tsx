@@ -46,6 +46,8 @@ export function Explorer() {
     if (results) setOpened({ id: pick, name: file.name, results })
   }
 
+  const pickFile = () => input.current?.click()
+
   function backToSample() {
     latestPick.current++
     setOpened(null)
@@ -83,7 +85,7 @@ export function Explorer() {
             if (file) void openFile(file)
           }}
         />
-        <button type="button" className="button small" onClick={() => input.current?.click()}>
+        <button type="button" className="button small" onClick={pickFile}>
           Open results file
         </button>
         {opened && (
@@ -107,7 +109,13 @@ export function Explorer() {
           {sampleError}
         </p>
       )}
-      {results && <Results key={opened?.id ?? 'sample'} data={results} />}
+      {results && (
+        <Results
+          key={opened?.id ?? 'sample'}
+          data={results}
+          onOpenFile={opened ? undefined : pickFile}
+        />
+      )}
     </section>
   )
 }
@@ -118,7 +126,7 @@ function stepText(hours: number): string {
   return `${hours}-hour steps`
 }
 
-function Results({ data }: { data: ModelResults }) {
+function Results({ data, onOpenFile }: { data: ModelResults; onOpenFile?: () => void }) {
   const [hidden, setHidden] = useState<Record<string, boolean>>({})
   const [components, setComponents] = useState<string>('')
 
@@ -225,18 +233,49 @@ function Results({ data }: { data: ModelResults }) {
       />
 
       {semi?.vs_distributed && (
-        <p className="note">
-          The semi-distributed run follows the fully distributed one closely: Nash–Sutcliffe
-          efficiency {semi.vs_distributed.nse.toFixed(2)} against it, and{' '}
-          {Math.abs(semi.vs_distributed.volume_pct).toFixed(1)} %{' '}
-          {semi.vs_distributed.volume_pct < 0 ? 'less' : 'more'} water over the year.
-        </p>
+        <>
+          <h2>Agreement between the two runs</h2>
+          <p>
+            The semi-distributed run follows the fully distributed one closely, with{' '}
+            {Math.abs(semi.vs_distributed.volume_pct).toFixed(1)} %{' '}
+            {semi.vs_distributed.volume_pct < 0 ? 'less' : 'more'} water over the year. The fully
+            distributed run takes the place of observations here.
+          </p>
+          <AggregatedMeasure
+            am={semi.vs_distributed.am}
+            category={semi.vs_distributed.am_category}
+            rmod={semi.vs_distributed.rmod}
+            nse={semi.vs_distributed.nse}
+            pbias={semi.vs_distributed.volume_pct}
+          />
+        </>
+      )}
+
+      {onOpenFile && (
+        <>
+          <h2>Agreement with observed discharge</h2>
+          <div className="open-file">
+            <button type="button" className="button small" onClick={onOpenFile}>
+              Open results file
+            </button>
+            <p>
+              The sample has no observed discharge. Open the results of your own run to see its AM
+              and other scores here.
+            </p>
+          </div>
+        </>
       )}
 
       {data.scores && (
         <>
           <h2>Agreement with observed discharge</h2>
-          <AggregatedMeasure scores={data.scores} />
+          <AggregatedMeasure
+            am={data.scores.am}
+            category={data.scores.am_category}
+            rmod={data.scores.rmod}
+            nse={data.scores.nse}
+            pbias={data.scores.pbias}
+          />
           <ScoresTable scores={data.scores} />
         </>
       )}
@@ -260,26 +299,38 @@ const AM_CLASSES = [
 ]
 
 /** The headline score: AM = (rmod + NS + (1 − |MB|)) / 3. */
-function AggregatedMeasure({ scores }: { scores: Scores }) {
-  if (scores.am === null) return null
+function AggregatedMeasure({
+  am,
+  category,
+  rmod,
+  nse,
+  pbias,
+}: {
+  am: number | null
+  category: string | null
+  rmod: number | null
+  nse: number | null
+  pbias: number | null
+}) {
+  if (am === null) return null
   const parts = [
-    { label: 'Shape and size, rmod', value: scores.rmod },
-    { label: 'Nash–Sutcliffe efficiency, NS', value: scores.nse },
+    { label: 'Shape and size, rmod', value: rmod },
+    { label: 'Nash–Sutcliffe efficiency, NS', value: nse },
     {
       label: 'Volume, 1 − |MB|',
-      value: scores.pbias === null ? null : 1 - Math.abs(scores.pbias) / 100,
+      value: pbias === null ? null : 1 - Math.abs(pbias) / 100,
     },
   ]
   return (
     <section className="am" aria-label="Aggregated measure">
       <p className="am-value">
         <span>Aggregated measure (AM)</span>
-        <strong>{fixed(scores.am, 2)}</strong>
-        {scores.am_category && <em>{scores.am_category}</em>}
+        <strong>{fixed(am, 2)}</strong>
+        {category && <em>{category}</em>}
       </p>
       <ol className="am-classes" aria-label="Classes of AM">
         {AM_CLASSES.map((c) => (
-          <li key={c.name} aria-current={c.name === scores.am_category || undefined}>
+          <li key={c.name} aria-current={c.name === category || undefined}>
             <span>{c.name}</span> <small>{c.range}</small>
           </li>
         ))}

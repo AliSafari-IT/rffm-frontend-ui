@@ -18,7 +18,13 @@ export interface Run {
     groundwater_flow: number
   }
   /** For the semi-distributed run: agreement with the distributed run. */
-  vs_distributed?: { nse: number; volume_pct: number }
+  vs_distributed?: {
+    nse: number
+    volume_pct: number
+    rmod: number
+    am: number
+    am_category: string
+  }
 }
 
 /** Agreement with the observed discharge from `start` to `end`; null where undefined. */
