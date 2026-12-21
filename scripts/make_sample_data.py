@@ -59,9 +59,13 @@ def main() -> None:
             )
         # How closely the fast semi-distributed model follows the distributed one.
         ref, semi = runs[0]["series"]["q"], runs[1]["series"]["q"]
+        scores = metrics.summary(semi, ref)
         runs[1]["vs_distributed"] = {
-            "nse": round(metrics.nse(semi, ref), 3),
-            "volume_pct": round(metrics.pbias(semi, ref), 1),
+            "nse": round(scores["nse"], 3),
+            "rmod": round(scores["rmod"], 3),
+            "am": round(scores["am"], 3),
+            "am_category": scores["am_category"],
+            "volume_pct": round(scores["pbias"], 1),
         }
         summary = res.summary
         data = {
