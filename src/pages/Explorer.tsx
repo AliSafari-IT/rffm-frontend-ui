@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Hydrograph, type Line } from '../components/Hydrograph'
-import { loadSampleRuns, type Run, type SampleRuns } from '../data/sampleRuns'
+import { readResultsFile, ResultsFileError } from '../data/resultsFile'
+import { loadSampleRuns, type ModelResults, type Run, type Scores } from '../data/sampleRuns'
 
 const RUN_COLORS: Record<string, string> = { distributed: '#0b6e99', semi: '#d9822b' }
 const COMPONENTS = [
@@ -9,77 +10,172 @@ const COMPONENTS = [
   { key: 'qg', label: 'groundwater', color: '#6c757d' },
 ] as const
 
+const OBSERVED_COLOR = '#17212b'
+
 export function Explorer() {
-  const [data, setData] = useState<SampleRuns | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [shown, setShown] = useState<Record<string, boolean>>({ distributed: true, semi: true })
-  const [components, setComponents] = useState<string>('')
+  const [sample, setSample] = useState<ModelResults | null>(null)
+  const [sampleError, setSampleError] = useState<string | null>(null)
+  const [opened, setOpened] = useState<{ id: number; name: string; results: ModelResults } | null>(
+    null,
+  )
+  const [fileError, setFileError] = useState<string | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const latestPick = useRef(0)
 
   useEffect(() => {
     const ctl = new AbortController()
     loadSampleRuns(ctl.signal)
-      .then(setData)
+      .then(setSample)
       .catch((e: unknown) => {
-        if (!ctl.signal.aborted) setError(e instanceof Error ? e.message : String(e))
+        if (!ctl.signal.aborted) setSampleError(e instanceof Error ? e.message : String(e))
       })
     return () => ctl.abort()
   }, [])
 
-  if (error) {
-    return (
-      <section className="page narrow">
-        <h1>Results explorer</h1>
-        <p role="alert" className="error">
-          {error}
-        </p>
-      </section>
-    )
-  }
-  if (!data) {
-    return (
-      <section className="page narrow">
-        <h1>Results explorer</h1>
-        <p aria-busy="true">Loading results…</p>
-      </section>
-    )
+  async function openFile(file: File) {
+    const pick = ++latestPick.current
+    let results: ModelResults | null = null
+    let problem: string | null = null
+    try {
+      results = await readResultsFile(file)
+    } catch (e) {
+      problem = e instanceof ResultsFileError ? e.message : 'The file could not be read.'
+    }
+    if (pick !== latestPick.current) return // another file was picked meanwhile
+    setFileError(problem && `${file.name}: ${problem}`)
+    if (results) setOpened({ id: pick, name: file.name, results })
   }
 
-  const lines: Line[] = data.runs
-    .filter((r) => shown[r.id])
-    .map((r) => ({
-      id: r.id,
-      label: r.label,
-      values: r.series.q,
-      color: RUN_COLORS[r.id] ?? '#333',
-    }))
-  // Components of a hidden run stay hidden; the choice is kept for when it is shown again.
-  const split = data.runs.find((r) => r.id === components && shown[r.id])
-  if (split) {
-    for (const c of COMPONENTS) {
-      lines.push({
-        id: `${split.id}-${c.key}`,
-        label: `${split.label}: ${c.label}`,
-        values: split.series[c.key],
-        color: c.color,
-        dashed: true,
-      })
-    }
+  function backToSample() {
+    latestPick.current++
+    setOpened(null)
+    setFileError(null)
   }
-  const semi = data.runs.find((r) => r.vs_distributed)
+
+  const results = opened?.results ?? sample
 
   return (
     <section className="page">
       <p className="eyebrow">Results explorer</p>
-      <h1>{data.basin.name}</h1>
-      <p className="lead">{data.basin.description}</p>
+      {results ? (
+        <h1>{results.basin.name}</h1>
+      ) : (
+        <h1>{sampleError ? 'Results explorer' : 'Loading results…'}</h1>
+      )}
+      {opened ? (
+        <p className="lead" role="status">
+          Your results from {opened.name}.
+        </p>
+      ) : (
+        sample?.basin.description && <p className="lead">{sample.basin.description}</p>
+      )}
+
+      <div className="open-file">
+        <input
+          ref={input}
+          type="file"
+          accept=".json,application/json"
+          hidden
+          aria-label="Results file"
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            e.target.value = '' // so that picking the same file again is noticed
+            if (file) void openFile(file)
+          }}
+        />
+        <button type="button" className="button small" onClick={() => input.current?.click()}>
+          Open results file
+        </button>
+        {opened && (
+          <button type="button" className="button small" onClick={backToSample}>
+            Back to the sample
+          </button>
+        )}
+        <p>
+          View your own run, packed with <code>rffm-wetspa bundle</code>. The file is read in your
+          browser and is not uploaded.
+        </p>
+      </div>
+      {fileError && (
+        <p role="alert" className="error">
+          {fileError}
+        </p>
+      )}
+
+      {!opened && sampleError && (
+        <p role="alert" className="error">
+          {sampleError}
+        </p>
+      )}
+      {results && <Results key={opened?.id ?? 'sample'} data={results} />}
+    </section>
+  )
+}
+
+function stepText(hours: number): string {
+  if (hours === 24) return 'daily'
+  if (hours === 1) return 'hourly'
+  return `${hours}-hour steps`
+}
+
+function Results({ data }: { data: ModelResults }) {
+  const [hidden, setHidden] = useState<Record<string, boolean>>({})
+  const [components, setComponents] = useState<string>('')
+
+  const lines = useMemo(() => {
+    const out: Line[] = []
+    if (data.observed && !hidden.observed) {
+      out.push({
+        id: 'observed',
+        label: 'Observed',
+        values: data.observed,
+        color: OBSERVED_COLOR,
+      })
+    }
+    for (const r of data.runs) {
+      if (hidden[r.id]) continue
+      out.push({
+        id: r.id,
+        label: r.label,
+        values: r.series.q,
+        color: RUN_COLORS[r.id] ?? '#333',
+      })
+    }
+    // Components of a hidden run stay hidden; the choice is kept for when it is shown again.
+    const split = data.runs.find((r) => r.id === components && !hidden[r.id])
+    if (split) {
+      for (const c of COMPONENTS) {
+        out.push({
+          id: `${split.id}-${c.key}`,
+          label: `${split.label}: ${c.label}`,
+          values: split.series[c.key],
+          color: c.color,
+          dashed: true,
+        })
+      }
+    }
+    return out
+  }, [data, hidden, components])
+
+  const semi = data.runs.find((r) => r.vs_distributed)
+  const step = stepText(data.basin.dt_hours)
+  const toggles = [
+    ...(data.observed ? [{ id: 'observed', label: 'Observed', color: OBSERVED_COLOR }] : []),
+    ...data.runs.map((r) => ({ id: r.id, label: r.label, color: RUN_COLORS[r.id] })),
+  ]
+
+  return (
+    <>
       <dl className="facts">
-        <div>
-          <dt>Area</dt>
-          <dd>{data.basin.area_km2} km²</dd>
-        </div>
+        {data.basin.area_km2 !== null && (
+          <div>
+            <dt>Area</dt>
+            <dd>{data.basin.area_km2.toLocaleString('en')} km²</dd>
+          </div>
+        )}
         <div>
           <dt>Grid cells</dt>
-          <dd>{data.basin.cells}</dd>
+          <dd>{data.basin.cells.toLocaleString('en')}</dd>
         </div>
         <div>
           <dt>Subbasins</dt>
@@ -88,22 +184,22 @@ export function Explorer() {
         <div>
           <dt>Period</dt>
           <dd>
-            {data.time[0]} to {data.time[data.time.length - 1]}, daily
+            {data.time[0]} to {data.time[data.time.length - 1]}, {step}
           </dd>
         </div>
       </dl>
 
       <div className="controls" role="group" aria-label="Chart options">
         <fieldset>
-          <legend>Runs</legend>
-          {data.runs.map((r) => (
-            <label key={r.id}>
+          <legend>Discharge</legend>
+          {toggles.map((t) => (
+            <label key={t.id}>
               <input
                 type="checkbox"
-                checked={!!shown[r.id]}
-                onChange={(e) => setShown({ ...shown, [r.id]: e.target.checked })}
+                checked={!hidden[t.id]}
+                onChange={(e) => setHidden({ ...hidden, [t.id]: !e.target.checked })}
               />
-              <span className="swatch" style={{ background: RUN_COLORS[r.id] }} /> {r.label}
+              <span className="swatch" style={{ background: t.color }} /> {t.label}
             </label>
           ))}
         </fieldset>
@@ -124,7 +220,8 @@ export function Explorer() {
         time={data.time}
         rain={data.rain_mm}
         lines={lines}
-        title={`Daily rainfall and simulated discharge at the outlet of the ${data.basin.name.toLowerCase()}`}
+        stepName={data.basin.dt_hours === 24 ? 'Day' : 'Time'}
+        title={`Rainfall and discharge (${step}) at the outlet of ${data.basin.name}`}
       />
 
       {semi?.vs_distributed && (
@@ -136,9 +233,118 @@ export function Explorer() {
         </p>
       )}
 
+      {data.scores && (
+        <>
+          <h2>Agreement with observed discharge</h2>
+          <AggregatedMeasure scores={data.scores} />
+          <ScoresTable scores={data.scores} />
+        </>
+      )}
+
       <h2>Water balance over the period</h2>
       <BalanceTable runs={data.runs} />
+    </>
+  )
+}
+
+const fixed = (v: number | null, digits: number) =>
+  v === null ? '–' : v.toFixed(digits).replace('-', '−')
+
+/** Classes of the aggregated measure (Safari et al. 2012; Safari & De Smedt 2015, Table 5). */
+const AM_CLASSES = [
+  { name: 'excellent', range: 'above 0.85' },
+  { name: 'very good', range: '0.70–0.85' },
+  { name: 'good', range: '0.55–0.70' },
+  { name: 'poor', range: '0.40–0.55' },
+  { name: 'very poor', range: 'below 0.40' },
+]
+
+/** The headline score: AM = (rmod + NS + (1 − |MB|)) / 3. */
+function AggregatedMeasure({ scores }: { scores: Scores }) {
+  if (scores.am === null) return null
+  const parts = [
+    { label: 'Shape and size, rmod', value: scores.rmod },
+    { label: 'Nash–Sutcliffe efficiency, NS', value: scores.nse },
+    {
+      label: 'Volume, 1 − |MB|',
+      value: scores.pbias === null ? null : 1 - Math.abs(scores.pbias) / 100,
+    },
+  ]
+  return (
+    <section className="am" aria-label="Aggregated measure">
+      <p className="am-value">
+        <span>Aggregated measure (AM)</span>
+        <strong>{fixed(scores.am, 2)}</strong>
+        {scores.am_category && <em>{scores.am_category}</em>}
+      </p>
+      <ol className="am-classes" aria-label="Classes of AM">
+        {AM_CLASSES.map((c) => (
+          <li key={c.name} aria-current={c.name === scores.am_category || undefined}>
+            <span>{c.name}</span> <small>{c.range}</small>
+          </li>
+        ))}
+      </ol>
+      <dl className="am-parts">
+        {parts.map((p) => (
+          <div key={p.label}>
+            <dt>{p.label}</dt>
+            <dd>{fixed(p.value, 2)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="am-note">
+        AM is the mean of these three parts, and 1 is a perfect fit. It was introduced in{' '}
+        <a href="https://doi.org/10.1016/j.jhydrol.2009.04.001">Safari et al. (2012)</a>; the
+        classes are also in{' '}
+        <a href="https://doi.org/10.1061/(ASCE)HE.1943-5584.0001141">
+          Safari &amp; De Smedt (2015)
+        </a>
+        .
+      </p>
     </section>
+  )
+}
+
+function ScoresTable({ scores }: { scores: Scores }) {
+  const bias = scores.pbias
+  const rows = [
+    ['Nash–Sutcliffe efficiency (NS)', fixed(scores.nse, 2), '1 is perfect'],
+    ['NS for high flows (NSH)', fixed(scores.nse_high, 2), 'floods; 1 is perfect'],
+    ['NS for low flows (NSL)', fixed(scores.log_nse, 2), 'log flows; 1 is perfect'],
+    ['Kling–Gupta efficiency (KGE)', fixed(scores.kge, 2), '1 is perfect'],
+    [
+      'Volume bias (PBIAS)',
+      bias === null ? '–' : `${bias > 0 ? '+' : ''}${fixed(bias, 1)} %`,
+      'above 0: too much simulated water',
+    ],
+    ['Root mean square error', `${fixed(scores.rmse, 3)} m³/s`, '0 is perfect'],
+  ]
+  return (
+    <div className="table-wrap results">
+      <table>
+        <caption>
+          Simulated against observed, {scores.start} to {scores.end}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Measure</th>
+            <th scope="col" className="num">
+              Value
+            </th>
+            <th scope="col">Reading</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([name, value, reading]) => (
+            <tr key={name}>
+              <th scope="row">{name}</th>
+              <td className="num">{value}</td>
+              <td className="muted">{reading}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 
@@ -152,7 +358,7 @@ const BALANCE_ROWS: { key: keyof Run['balance_mm']; label: string }[] = [
 
 export function BalanceTable({ runs }: { runs: Run[] }) {
   return (
-    <div className="table-wrap">
+    <div className="table-wrap results">
       <table>
         <caption className="sr-only">Water balance in mm over the catchment</caption>
         <thead>

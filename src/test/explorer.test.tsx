@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { SampleRuns } from '../data/sampleRuns'
+import type { ModelResults } from '../data/sampleRuns'
 import { Explorer } from '../pages/Explorer'
 
 const run = (id: 'distributed' | 'semi', q: number[]) => ({
@@ -19,7 +19,7 @@ const run = (id: 'distributed' | 'semi', q: number[]) => ({
   },
 })
 
-const SAMPLE: SampleRuns = {
+const SAMPLE: ModelResults = {
   basin: {
     name: 'Test catchment',
     description: 'A test.',
