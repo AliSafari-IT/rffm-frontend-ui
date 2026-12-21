@@ -30,7 +30,11 @@ npm run lint && npm run typecheck && npm test -- --run && npm run build
 | `src/components/` | Layout and the hydrograph chart |
 | `public/data/sample-runs.json` | Sample WetSpa results on a synthetic catchment, made by `scripts/make_sample_data.py` from [rffm-wetspa](https://github.com/AliSafari-IT/rffm-wetspa) |
 | `src/data/resultsFile.ts` | Reads a results file (`rffm-wetspa bundle`) opened in the results explorer; nothing is uploaded |
+| `src/pages/SignIn.tsx`, `Account.tsx`, `People.tsx` | Sign-in with [`@asafarim/app-auth`](vendor/README.md), linked computers, and the role `modeler`. Only these pages need the API |
 | `deploy/` | Server setup and deployment to **rffm.cloud** |
+
+To try the sign-in pages, start [rffm-backend-api](https://github.com/AliSafari-IT/rffm-backend-api) with
+`docker compose up`. The sign-in codes are in its log: `docker compose logs auth`.
 
 The backend URL comes from `VITE_API_BASE_URL` (see `.env.example`).
 

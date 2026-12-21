@@ -1,11 +1,14 @@
 import { Navigate, type RouteObject } from 'react-router'
 import { Layout } from './components/Layout'
+import { Account } from './pages/Account'
 import { Calibration } from './pages/Calibration'
 import { Explorer } from './pages/Explorer'
 import { Home } from './pages/Home'
 import { NotFound } from './pages/NotFound'
+import { People } from './pages/People'
 import { Planned } from './pages/Planned'
 import { RffmModel } from './pages/RffmModel'
+import { RegisterPage, SignInPage } from './pages/SignIn'
 
 export const routes: RouteObject[] = [
   {
@@ -40,6 +43,10 @@ export const routes: RouteObject[] = [
           <Planned title="Runs">Submit runs, follow their progress and open their results.</Planned>
         ),
       },
+      { path: 'sign-in', element: <SignInPage /> },
+      { path: 'register', element: <RegisterPage /> },
+      { path: 'account', element: <Account /> },
+      { path: 'people', element: <People /> },
       { path: '*', element: <NotFound /> },
     ],
   },

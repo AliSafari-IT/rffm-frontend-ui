@@ -987,3 +987,186 @@ pre.code {
   font-size: 0.85rem;
   line-height: 1.5;
 }
+
+/* ---- sign-in, account and people ---- */
+
+button.button,
+.app-auth-button {
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.button.small {
+  font-size: 0.85rem;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.form-page {
+  max-width: 460px;
+}
+
+.app-auth-form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.app-auth-label,
+.link-form label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.app-auth-input {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #8595a3;
+  border-radius: 8px;
+  font: inherit;
+  /* 16px or more, or phones zoom in on the field */
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.app-auth-code {
+  font-size: 1.4rem;
+  letter-spacing: 0.25em;
+}
+
+.app-auth-button {
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.app-auth-button:hover {
+  border-color: var(--accent);
+}
+
+.app-auth-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.app-auth-link {
+  border-color: transparent;
+  padding: 0.3rem;
+  color: var(--accent);
+}
+
+.app-auth-danger,
+.button.danger {
+  border-color: #a4161a;
+  color: #a4161a;
+}
+
+.app-auth-message {
+  margin: 0 0 0.75rem;
+}
+
+.app-auth-error {
+  color: #a4161a;
+}
+
+.account-menu .app-auth-signout {
+  padding: 0.4rem 0.7rem;
+  border-color: transparent;
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.rows,
+.app-auth-list {
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows li,
+.app-auth-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rows strong,
+.app-auth-item-name {
+  overflow-wrap: anywhere;
+}
+
+.app-auth-item-name {
+  flex: 1;
+}
+
+.rows small {
+  display: block;
+  color: var(--muted);
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.link-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.link-form label {
+  flex: 1 1 16rem;
+}
+
+.token {
+  display: block;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.switch input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--accent);
+}
+
+.lead {
+  overflow-wrap: anywhere;
+}
+
+/* The account menu stays beside the name of the site; the main menu gets its own row. */
+@media (max-width: 1320px) {
+  .topbar:has(.account-menu) nav[aria-label='Main'] {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
