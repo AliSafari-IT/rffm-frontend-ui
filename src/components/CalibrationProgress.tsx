@@ -1,4 +1,4 @@
-import type { ModelRunDetail } from '../data/api'
+import { calibrationOptions, type ModelRunDetail } from '../data/api'
 import { OBJECTIVES } from '../data/calibration'
 import { amClass, fixed } from '../data/scores'
 
@@ -11,7 +11,8 @@ const STEPS = {
 
 /** How far a running calibration is. */
 export function CalibrationProgress({ run }: { run: ModelRunDetail }) {
-  const { progress, options } = run
+  const { progress } = run
+  const options = calibrationOptions(run)
   if (!progress) return <p className="muted">The calibration is getting ready.</p>
 
   const steps = Object.keys(STEPS).slice(0, options?.budget === 0 ? 2 : 4)

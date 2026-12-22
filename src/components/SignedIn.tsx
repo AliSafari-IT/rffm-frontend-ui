@@ -6,15 +6,18 @@ import { useSession } from '../data/session'
 /** Shows a page to signed-in people only, and says why when it cannot. */
 export function SignedIn({
   title,
+  wide = false,
   children,
 }: {
   title: string
+  /** For a page with charts and tables. */
+  wide?: boolean
   children: (user: User) => ReactNode
 }) {
   const { status, user } = useSession()
   const { pathname } = useLocation()
   return (
-    <section className="page narrow">
+    <section className={wide ? 'page wide' : 'page narrow'}>
       <h1>{title}</h1>
       {user ? (
         children(user)

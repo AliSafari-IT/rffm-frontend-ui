@@ -28,6 +28,7 @@ npm run lint && npm run typecheck && npm test -- --run && npm run build
 |---|---|
 | `src/pages/` | Home, the RFFM model page, results explorer, and placeholders for map and scenarios |
 | `src/pages/Runs.tsx`, `RunPage.tsx` | Start a model run, follow it, and open its results. The model runs on the modeler's computer, by the runner from [rffm-simulation-engine](https://github.com/AliSafari-IT/rffm-simulation-engine) |
+| `src/pages/NewCalibration.tsx`, `src/components/setup/` | Set up a calibration step by step. So far: the basin, the model and the check of the input data. Not linked from the Runs page yet |
 | `src/components/Calibration*.tsx`, `src/data/calibration.ts` | Start a calibration, follow its progress, and show its result |
 | `src/components/` | Layout and the hydrograph chart |
 | `public/data/sample-runs.json` | Sample WetSpa results on a synthetic catchment, made by `scripts/make_sample_data.py` from [rffm-wetspa](https://github.com/AliSafari-IT/rffm-wetspa) |
