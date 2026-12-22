@@ -1,7 +1,9 @@
 import { act, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ModelRunDetail } from '../data/api'
+import type { CalibrationOptions, ModelRunDetail } from '../data/api'
 import { readCalibration } from '../data/calibration'
+import { validationVerdict } from '../data/scores'
+import { secondsLeft } from '../data/search'
 import { POLL_MS } from '../data/usePolling'
 import { bundle } from './bundle'
 import { fakeApi, open } from './fakeApi'
@@ -107,9 +109,9 @@ describe('a running calibration', () => {
     const step = { model: 'semi', objective_value: null, am: null } as const
     current = job({ progress: { ...step, step: 'sensitivity', done: 7, total: 70 } })
     await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
-    const name = 'Step 2 of 4: Sensitivity analysis'
-    expect(await screen.findByRole('heading', { name })).toBeInTheDocument()
-    expect(screen.getByRole('progressbar', { name })).toHaveAttribute('value', '7')
+    expect(await screen.findByRole('heading', { name: 'Step 2 of 4: Sensitivity' })).toBeVisible()
+    expect(screen.getByRole('progressbar', { name: 'Sensitivity' })).toHaveAttribute('value', '7')
+    expect(screen.getByRole('progressbar', { name: 'Search' })).toHaveAttribute('value', '0')
     expect(screen.queryByText(/best run so far/)).not.toBeInTheDocument()
 
     const best = { objective_value: 0.31, am: 0.72, done: 40, total: 307 }
@@ -127,6 +129,116 @@ describe('a running calibration', () => {
     fakeApi({ 'GET /me': [200, ada], 'GET /jobs/cal-1': [200, run] })
     open('/runs/cal-1')
     expect(await screen.findByRole('heading', { name: /^Step 1 of 2/ })).toBeInTheDocument()
+  })
+})
+
+describe('the live page', () => {
+  const searching = (change: Partial<NonNullable<ModelRunDetail['progress']>> = {}) => ({
+    step: 'calibration' as const,
+    model: 'semi' as const,
+    done: 4,
+    total: 307,
+    objective_value: 0.3,
+    am: 0.7,
+    ...change,
+  })
+  const live = (change: Partial<ModelRunDetail>, runners: unknown[] = []) => {
+    fakeApi({
+      'GET /me': [200, ada],
+      'GET /runners': [200, runners],
+      'GET /jobs/cal-1': [200, job(change)],
+    })
+    open('/runs/cal-1')
+  }
+  const scores: ModelRunDetail['scores'] = [
+    [0.6, 0.4],
+    [null, null],
+    [0.3, 0.7],
+    [0.5, 0.5],
+  ]
+
+  it('draws every run of the search and names the best one', async () => {
+    live({ progress: searching(), scores })
+    expect(await screen.findByText('Best: run 3, 0.3')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: /from 1 to 4\. The best is run 3/ })).toBeVisible()
+    expect(screen.getByText(/1 run gave no result/)).toBeInTheDocument()
+  })
+
+  it('leaves out the scores that do not compare with the later ones', async () => {
+    live({ progress: searching({ scores_from: 3 }), scores })
+    expect(await screen.findByText('Best: run 4, 0.5')).toBeInTheDocument()
+    expect(screen.getByText(/The first 3 runs are not drawn/)).toBeInTheDocument()
+  })
+
+  it('marks a best value at the end of its range', async () => {
+    const ranges = { kg: { lower: 0.001, upper: 0.1 }, k_run: { lower: 1, upper: 25 } }
+    live({
+      options: { ...DEFAULT_OPTIONS, params: ['kg', 'k_run'], ranges },
+      progress: searching({ best_parameters: { kg: 0.0999, k_run: 5 } }),
+    })
+    const mark = await screen.findByText('At the highest value that you allowed')
+    expect(mark.closest('li')).toHaveTextContent('kg')
+    expect(screen.getAllByText(/value that you allowed/)).toHaveLength(1)
+  })
+
+  it('shows the measured flow and the sensitivity when they are there', async () => {
+    live({
+      progress: searching({
+        sensitivity: [
+          { name: 'k_run', am: 0.02 },
+          { name: 'kg', am: 0.3 },
+        ],
+        monthly: {
+          months: ['2002-01', '2002-02'],
+          observed_m3s: [3, null],
+          simulated_m3s: [2, 4],
+        },
+      }),
+    })
+    expect(await screen.findByText('Simulated, best run')).toBeInTheDocument()
+    const heading = screen.getByRole('heading', { name: 'Which parameters matter most?' })
+    expect(heading.parentElement?.querySelector('li')).toHaveTextContent('kg')
+  })
+
+  it('says that the computer is not connected while the calibration waits', async () => {
+    live({ status: 'queued', attempts: 0, runner: null, started_at: null })
+    expect(await screen.findByText(/Your computer is not connected/)).toBeInTheDocument()
+  })
+
+  it('says that the connection was lost', async () => {
+    live({ status: 'queued', attempts: 1, progress: searching(), scores })
+    expect(await screen.findByText(/connection with your computer was lost/)).toBeInTheDocument()
+  })
+
+  it.each(['failed', 'cancelled'] as const)('keeps the charts of a %s one', async (status) => {
+    const error = status === 'failed' ? 'The model stopped.' : null
+    live({ status, error, progress: searching(), scores, finished_at: '2026-12-22T09:30:05Z' })
+    expect(await screen.findByRole('heading', { name: 'How far it came' })).toBeInTheDocument()
+    expect(screen.getByText('Best: run 3, 0.3')).toBeInTheDocument()
+    expect(screen.queryByText('Time left, about')).not.toBeInTheDocument()
+    if (error) expect(screen.getByText(error)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Set up another calibration' })).toHaveAttribute(
+      'href',
+      '/runs/new-calibration?settings=basins%2Foder%2Fconfig.json',
+    )
+  })
+
+  it('tells the time left from the speed so far', () => {
+    const run = job({ progress: searching({ done: 29, total: 307 }) })
+    const options = { ...DEFAULT_OPTIONS, params: null } as unknown as CalibrationOptions
+    // 1 + 70 + 29 runs of 379 are done after 100 seconds.
+    const now = Date.parse('2026-12-22T08:01:45Z')
+    expect(secondsLeft(options, run, now)).toBeCloseTo(279)
+    expect(secondsLeft({ ...options, distributed: true }, run, now)).toBeNull()
+  })
+})
+
+describe('the validation', () => {
+  it('is called clearly worse only when it is', () => {
+    expect(validationVerdict(0.8, 0.7, 0.4)).toBe('')
+    expect(validationVerdict(0.8, 0.6, 0.4)).toMatch(/clearly worse/)
+    expect(validationVerdict(0.8, 0.4, 0.4)).toMatch(/not better than those before/)
+    expect(validationVerdict(0.8, null, null)).toBe('')
   })
 })
 

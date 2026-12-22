@@ -27,3 +27,5 @@ export const PARAMETERS: { name: string; thesis: string; meaning: string; range:
     range: '0.0001 – 0.05, log',
   },
 ]
+
+export const meaning = (name: string) => PARAMETERS.find((p) => p.name === name)?.meaning

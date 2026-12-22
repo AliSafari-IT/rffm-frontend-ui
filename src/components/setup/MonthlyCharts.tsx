@@ -1,4 +1,5 @@
 import { useId, useState, type PointerEvent } from 'react'
+import type { MonthlyFlow } from '../../data/api'
 import type { Finding, MonthlyValues, Table } from '../../data/inspection'
 import { linePath, maxOf, niceTicks, timeTicks } from '../chartMath'
 
@@ -111,6 +112,33 @@ export function FlowWithPeriods({ values, bands }: { values: MonthlyValues; band
   )
 }
 
+/** Measured flow and that of the best run so far. */
+export function FlowOfBestRun({ flow }: { flow: MonthlyFlow }) {
+  const { months, observed_m3s: observed, simulated_m3s: simulated } = flow
+  if (!months.length) return null
+  return (
+    <figure className="monthly tall">
+      <ul className="legend">
+        <li>
+          <span className="swatch line-observed" /> Measured
+        </li>
+        <li>
+          <span className="swatch line-simulated" /> Simulated, best run
+        </li>
+      </ul>
+      <Chart
+        {...FLOW}
+        name="Flow"
+        series={observed}
+        simulated={simulated}
+        months={months}
+        at={null}
+      />
+      <Ticks months={months} />
+    </figure>
+  )
+}
+
 function Ticks({ months }: { months: string[] }) {
   return (
     <div className="monthly-ticks" aria-hidden="true">
@@ -128,12 +156,14 @@ function Chart(props: {
   unit: string
   digits: number
   series: (number | null)[] | null
+  /** A second line, in another colour. */
+  simulated?: (number | null)[]
   months: string[]
   at: number | null
   spans?: { first: number; count: number }[]
   bands?: Band[]
 }) {
-  const { name, unit, digits, series, months, at, spans = [], bands = [] } = props
+  const { name, unit, digits, series, simulated, months, at, spans = [], bands = [] } = props
   const n = months.length
   if (!series) {
     return (
@@ -143,7 +173,7 @@ function Chart(props: {
       </p>
     )
   }
-  const top = niceTicks(maxOf([series]), 2).at(-1) ?? 1
+  const top = niceTicks(maxOf([series, simulated ?? []]), 2).at(-1) ?? 1
   const x = (i: number) => (i / n) * W
   const y = (v: number) => H - (v / top) * H
   return (
@@ -194,6 +224,9 @@ function Chart(props: {
             )
           ) : (
             <path d={linePath(series, (i) => x(i + 0.5), y)} className="line" />
+          )}
+          {simulated && (
+            <path d={linePath(simulated, (i) => x(i + 0.5), y)} className="line simulated" />
           )}
           {at !== null && (
             <line x1={x(at + 0.5)} x2={x(at + 0.5)} y1={0} y2={H} className="cursor" />

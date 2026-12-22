@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { Link, useParams } from 'react-router'
-import { CalibrationProgress } from '../components/CalibrationProgress'
+import { CalibrationProgress, SearchCharts } from '../components/CalibrationProgress'
 import { CalibrationResult } from '../components/CalibrationResult'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { ModelersOnly } from '../components/ModelersOnly'
@@ -8,6 +8,7 @@ import { RunStatusBadge } from '../components/RunStatusBadge'
 import {
   api,
   calibrationOptions,
+  folderOf,
   isActive,
   resultsUrl,
   RUN_TYPES,
@@ -17,12 +18,13 @@ import {
 import { METHODS, OBJECTIVES } from '../data/calibration'
 import { periodText } from '../data/dates'
 import { useAction } from '../data/useAction'
+import { useConnection } from '../data/useBasins'
 import { usePolling } from '../data/usePolling'
 
 export function RunPage() {
   const { id = '' } = useParams()
   return (
-    <ModelersOnly title="Run">
+    <ModelersOnly title="Run" wide>
       {() => (
         <>
           <p>
@@ -51,8 +53,9 @@ function Run({ id }: { id: string }) {
       )}
       {run ? (
         <>
-          <Facts run={run} />
-          {calibration && run.status === 'running' && <CalibrationProgress run={run} />}
+          <Status run={run} />
+          {!calibration && <Facts run={run} />}
+          {calibration && <CalibrationProgress run={run} />}
           {isActive(run) && (
             <ConfirmButton
               label="Cancel the run"
@@ -69,6 +72,23 @@ function Run({ id }: { id: string }) {
             />
           )}
           {calibration && run.status === 'succeeded' && <CalibrationResult id={id} />}
+          {calibration && <SearchCharts run={run} />}
+          {calibration && (
+            <details className="all-settings" open={run.status === 'queued'}>
+              <summary>All settings of this calibration</summary>
+              <Facts run={run} />
+            </details>
+          )}
+          {calibration && !isActive(run) && (
+            <p>
+              <Link
+                className="button"
+                to={`/runs/new-calibration?settings=${encodeURIComponent(run.config_path)}`}
+              >
+                Set up another calibration
+              </Link>
+            </p>
+          )}
           {run.status === 'succeeded' && (
             <div className="actions">
               {run.type === 'run_package' && (
@@ -119,25 +139,43 @@ function Facts({ run }: { run: ModelRunDetail }) {
     ['Ended', time(run.finished_at)],
   ].filter((fact): fact is [string, string | number] => Boolean(fact[1]))
   return (
+    <dl className="facts">
+      {facts.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function Status({ run }: { run: ModelRunDetail }) {
+  return (
     <>
       <p role="status">
         <RunStatusBadge status={run.status} />{' '}
-        {run.status === 'queued' &&
-          (run.needs_newer_runner
-            ? 'It waits for a newer runner. Update the runner on your computer.'
-            : 'It starts when the runner on your computer is on and free.')}
+        {run.type === 'calibrate_basin' &&
+          `${RUN_TYPES[run.type]} of ${folderOf(run.config_path)}${run.runner ? ` on ${run.runner}` : ''}. `}
+        {run.status === 'queued' && <Waiting run={run} />}
       </p>
       {run.error && <p className="note error">{run.error}</p>}
-      <dl className="facts">
-        {facts.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
     </>
   )
+}
+
+function Waiting({ run }: { run: ModelRunDetail }) {
+  const computer = useConnection()
+  if (run.needs_newer_runner) {
+    return 'It waits for a newer runner. Update the runner on your computer.'
+  }
+  if (run.attempts > 0) {
+    return 'The connection with your computer was lost. The run goes on when it is back. If the runner was stopped, the run starts again from the beginning.'
+  }
+  if (computer === 'away' || computer === null) {
+    return 'Your computer is not connected. The run starts when the runner on it is on.'
+  }
+  return 'It starts when the runner on your computer is on and free.'
 }
 
 const period = (value: DatePeriod | null | undefined) =>

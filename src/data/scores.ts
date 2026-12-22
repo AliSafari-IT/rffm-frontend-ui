@@ -17,3 +17,21 @@ export function amClass(am: number): string {
   if (am > 0.55) return 'good'
   return am > 0.4 ? 'poor' : 'very poor'
 }
+
+const CLEARLY = 0.15
+
+/** What the validation says about the calibrated values, or '' when it says nothing special. */
+export function validationVerdict(
+  calibration: number | null,
+  validation: number | null,
+  before: number | null,
+): string {
+  if (calibration === null || validation === null) return ''
+  if (before !== null && validation <= before) {
+    return 'In the validation years, the calibrated values are not better than those before the calibration. Do not use them without looking at the data of both periods.'
+  }
+  if (calibration - validation >= CLEARLY) {
+    return 'The fit is clearly worse in the validation years than in the calibration years. The values may follow the calibration years too closely, or the data of the two periods differ.'
+  }
+  return ''
+}
