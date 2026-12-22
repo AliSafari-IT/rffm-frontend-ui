@@ -1,7 +1,7 @@
 /** Where a parameter value lies in its range. */
 
 // Searched on a log scale (rffm_wetspa.parameters).
-const LOG = new Set(['ki', 'kg', 'p_max', 'k_rough'])
+const LOG = new Set(['ki', 'kg', 'p_max', 'm8'])
 
 export const isLog = (name: string) => LOG.has(name)
 

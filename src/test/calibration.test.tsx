@@ -12,6 +12,7 @@ import {
   sse,
   trajectories,
 } from '../components/calibrationConceptModel'
+import { PARAMETERS } from '../data/parameters'
 import { routes } from '../routes'
 
 describe('calibration concept model', () => {
@@ -60,6 +61,22 @@ describe('calibration page', () => {
     expect(screen.getByRole('heading', { name: /pestpp-ies/ })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /objective surface/i })).toBeInTheDocument()
     expect(screen.queryByText(/PD_MS2/)).toBeNull()
+    expect(screen.getByText(/must be checked for each calibration/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Set up a calibration' })).toHaveAttribute(
+      'href',
+      '/runs/new-calibration',
+    )
+  })
+
+  it('gives the parameters the ranges of rffm_wetspa.parameters', () => {
+    expect(Object.fromEntries(PARAMETERS.map(({ name, range }) => [name, range]))).toEqual({
+      k_run: '1 – 25',
+      p_max: '10 – 500, log',
+      k_ep: '0.75 – 1.5',
+      g_max: '50 – 500',
+      ki: '0.5 – 20, log',
+      kg: '0.0001 – 0.2 per day, log',
+    })
   })
 
   it('lets the reader pause the animation and pick a residual view', async () => {
