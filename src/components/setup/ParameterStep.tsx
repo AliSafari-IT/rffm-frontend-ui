@@ -1,5 +1,5 @@
-import type { InputParameter } from '../../data/inspection'
 import type { Change, ParameterChoice, ParameterRow, Setup } from '../../data/setup'
+import { RangeDot } from '../RangeDot'
 
 export function ParameterStep(props: { setup: Setup; change: Change; rows: ParameterRow[] }) {
   const { setup, change, rows } = props
@@ -92,7 +92,7 @@ function ParameterTable(props: {
             {field('Highest', upper, 'upper')}
             <div className="parameter-now">
               <span>Now {value}</span>
-              {on && range && !error && <RangeDot parameter={parameter} range={range} />}
+              {on && range && !error && <RangeDot value={value} range={range} log={log} />}
             </div>
             {error && (
               <p id={errorId} className="error" role="alert">
@@ -103,19 +103,5 @@ function ParameterTable(props: {
         )
       })}
     </ul>
-  )
-}
-
-function RangeDot({ parameter, range }: { parameter: InputParameter; range: [number, number] }) {
-  const scale = parameter.log ? Math.log : (v: number) => v
-  const share = (scale(parameter.value) - scale(range[0])) / (scale(range[1]) - scale(range[0]))
-  return (
-    <span
-      className="range-dot"
-      role="img"
-      aria-label={`${parameter.value} between ${range[0]} and ${range[1]}`}
-    >
-      <span style={{ left: `${share * 100}%` }} />
-    </span>
   )
 }

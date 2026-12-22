@@ -57,6 +57,19 @@ export interface CalibrationProgress {
   /** Of the best run so far; the value is minimised. */
   objective_value: number | null
   am: number | null
+  /* The following is only there when the runner is new enough and has something to tell. */
+  /** With a Box-Cox objective: earlier scores do not compare with those from here on. */
+  scores_from?: number | null
+  best_parameters?: Record<string, number> | null
+  sensitivity?: { name: string; am: number | null }[] | null
+  /** Only when the modeler shares monthly values; for the calibration years. */
+  monthly?: MonthlyFlow | null
+}
+
+export interface MonthlyFlow {
+  months: string[]
+  observed_m3s: (number | null)[]
+  simulated_m3s: (number | null)[]
 }
 
 export interface ModelRun {
@@ -82,6 +95,11 @@ export interface ModelRunDetail extends ModelRun {
   /** Only for a calibration. A check of the input data has other options. */
   options: CalibrationOptions | InspectionOptions | null
   progress: CalibrationProgress | null
+  /** Of every run of the search: the minimised value and AM. null: it could not be computed. */
+  scores?: [value: number | null, am: number | null][]
+  /** The search can be ended now, with its best values. */
+  can_stop?: boolean
+  stop_requested?: boolean
 }
 
 export const RUNS_PER_PAGE = 50
@@ -168,6 +186,7 @@ export const api = {
       config_path: configPath,
       options,
     }),
+  stopSearch: (id: string) => call<ModelRunDetail>('POST', `/jobs/${encodeURIComponent(id)}/stop`),
   cancelRun: (id: string) => call<ModelRunDetail>('POST', `/jobs/${encodeURIComponent(id)}/cancel`),
   runResults: (id: string) => call<unknown>('GET', `/jobs/${encodeURIComponent(id)}/results`),
   unlinkComputer: (id: string) => call<void>('DELETE', `/runners/${id}`),

@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { api } from '../data/api'
 import { readCalibration, type CalibrationResults, type Measures } from '../data/calibration'
-import { PARAMETERS } from '../data/parameters'
+import { meaning } from '../data/parameters'
 import type { Variant } from '../data/sampleRuns'
-import { amClass, fixed } from '../data/scores'
+import { amClass, fixed, validationVerdict } from '../data/scores'
 import { Hydrograph, type Line } from './Hydrograph'
+import { ParameterRanges } from './ParameterRanges'
+import { SensitivityBars } from './SensitivityBars'
 
 const MODELS: Record<Variant, string> = {
   semi: 'Semi-distributed model',
@@ -20,11 +22,10 @@ const MEASURES: { key: keyof Measures; label: string }[] = [
   { key: 'pbias', label: 'Volume bias (%)' },
 ]
 
-const meaning = (name: string) => PARAMETERS.find((p) => p.name === name)?.meaning
 const short = (value: number) => String(Number(value.toPrecision(3)))
 
 /** Loads the result of a finished calibration and shows it. */
-export function CalibrationResult({ id }: { id: string }) {
+export function CalibrationResult({ id, stopAsked }: { id: string; stopAsked?: boolean }) {
   const [answer, setAnswer] = useState<{ results?: CalibrationResults; error?: string }>({})
 
   useEffect(() => {
@@ -49,14 +50,14 @@ export function CalibrationResult({ id }: { id: string }) {
     )
   }
   return answer.results ? (
-    <Result data={answer.results} />
+    <Result data={answer.results} stopAsked={stopAsked} />
   ) : (
     <p role="status">Loading the results…</p>
   )
 }
 
-function Result({ data }: { data: CalibrationResults }) {
-  const { results, periods, calibrated } = data
+function Result({ data, stopAsked }: { data: CalibrationResults; stopAsked?: boolean }) {
+  const { results, periods, calibrated, stoppedAfter } = data
   // Reference and calibrated run of each model.
   const pairs = [...new Set(data.runs.map((r) => r.model))].map((model) => ({
     model,
@@ -85,8 +86,34 @@ function Result({ data }: { data: CalibrationResults }) {
     { key: 'validation', label: 'Validation period', dates: periods.validation },
   ] as const
 
+  const last = pairs[0]
+  const verdict =
+    calibrated && last
+      ? validationVerdict(
+          last.after?.calibration.am ?? null,
+          last.after?.validation?.am ?? null,
+          last.before?.validation?.am ?? null,
+        )
+      : ''
+  const found = data.parameters.flatMap(({ name, calibrated: value, lower, upper }) =>
+    value === null ? [] : [{ name, value, range: [lower, upper] as [number, number] }],
+  )
+
   return (
     <>
+      {stoppedAfter !== null ? (
+        <p className="note">
+          <strong>The search was stopped early, after {stoppedAfter} runs.</strong> The calibrated
+          values are the best of those runs.
+        </p>
+      ) : (
+        stopAsked && (
+          <p className="note">
+            The search had already ended when your computer heard that it should stop. This is the
+            result of the whole search.
+          </p>
+        )
+      )}
       <h2>Aggregated measure (AM)</h2>
       {pairs.map(({ model, before, after }) => (
         <section key={model} aria-label={`AM, ${MODELS[model].toLowerCase()}`}>
@@ -108,6 +135,11 @@ function Result({ data }: { data: CalibrationResults }) {
           </div>
         </section>
       ))}
+      {verdict && (
+        <p className="note">
+          <strong>{verdict}</strong>
+        </p>
+      )}
       <p className="muted">
         1 is a perfect fit. Above 0.70 is very good, and above 0.85 excellent.
       </p>
@@ -166,7 +198,18 @@ function Result({ data }: { data: CalibrationResults }) {
         </table>
       </div>
 
-      <Sensitivity data={data.sensitivity} />
+      {found.length > 0 && (
+        <>
+          <p>
+            Where the calibrated values lie in their ranges. A value at an end can mean that the
+            range is too narrow.
+          </p>
+          <ParameterRanges values={found} />
+        </>
+      )}
+
+      <h2>Sensitivity</h2>
+      <SensitivityBars data={data.sensitivity} />
 
       <h2>Other measures</h2>
       {pairs.map(({ model, before, after }) => (
@@ -259,32 +302,5 @@ function SettingsFile({ path }: { path: string }) {
         <Link to={`/runs?settings=${encodeURIComponent(path)}`}>Start a model run with it</Link>
       </p>
     </div>
-  )
-}
-
-function Sensitivity({ data }: { data: CalibrationResults['sensitivity'] }) {
-  const largest = Math.max(...data.map((p) => p.effect ?? 0), 0)
-  return (
-    <>
-      <h2>Sensitivity</h2>
-      <p>
-        How much AM changes, on average, when a parameter moves through its range. The most
-        important parameter is first.
-      </p>
-      <ol className="ranking">
-        {data.map((p) => (
-          <li key={p.name}>
-            <span>
-              <code>{p.name}</code>
-              <small className="meaning">{meaning(p.name)}</small>
-            </span>
-            <span className="bar" aria-hidden="true">
-              <span style={{ width: `${largest ? ((p.effect ?? 0) / largest) * 100 : 0}%` }} />
-            </span>
-            <span className="num">{p.effect === null ? '–' : short(p.effect)}</span>
-          </li>
-        ))}
-      </ol>
-    </>
   )
 }

@@ -136,6 +136,16 @@ export function fewestRuns(method: string, objective: string, parameters = 6): n
   return runs
 }
 
+/** The runs that still follow when the search is stopped: the best one again, and those after it. */
+export function runsAfterStop(
+  options: Pick<CalibrationOptions, 'distributed' | 'objective'>,
+  parameters: number,
+): number {
+  const arima = options.objective === 'boxcox_arima' ? ARIMA_COEFFICIENTS : 0
+  const statistics = LEAST_SQUARES.includes(options.objective) ? parameters + arima : 0
+  return 1 + statistics + (options.distributed ? 2 : 1)
+}
+
 /** What the model runs are for, in the order of the calibration. */
 export type RunPlan = { name: string; runs: number }[]
 
@@ -195,6 +205,8 @@ export interface CalibrationResults {
   /** Where the calibration is, inside the runner's folder. */
   folder: string | null
   calibrated: boolean
+  /** How many runs the search did before it was asked to stop. null: it was not stopped. */
+  stoppedAfter: number | null
   periods: { calibration: [string, string]; validation: [string, string] | null }
   runs: CalibrationRun[]
   parameters: CalibratedParameter[]
@@ -264,6 +276,7 @@ export function readCalibration(data: unknown): CalibrationResults {
   return {
     folder: typeof data.folder === 'string' ? data.folder : null,
     calibrated: runs.some((r) => r.name === 'calibrated'),
+    stoppedAfter: data.stopped_early === true ? number(data, 'search_runs') : null,
     periods: {
       calibration: period(periods.calibration),
       validation: periods.validation ? period(periods.validation) : null,

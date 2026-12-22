@@ -100,8 +100,8 @@ export function RffmModel() {
           original WetSpa program exactly, so earlier studies can be repeated.
         </li>
         <li>
-          Calibration runs from Python and the command line for now; starting it from this site is
-          planned.
+          Calibration can be set up and followed on this website, while your own computer runs the
+          model. It also runs from Python and the command line.
         </li>
       </ul>
 

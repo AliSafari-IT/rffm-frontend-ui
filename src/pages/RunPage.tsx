@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { Link, useParams } from 'react-router'
-import { CalibrationProgress } from '../components/CalibrationProgress'
+import { CalibrationProgress, SearchCharts } from '../components/CalibrationProgress'
 import { CalibrationResult } from '../components/CalibrationResult'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { ModelersOnly } from '../components/ModelersOnly'
@@ -8,21 +8,23 @@ import { RunStatusBadge } from '../components/RunStatusBadge'
 import {
   api,
   calibrationOptions,
+  folderOf,
   isActive,
   resultsUrl,
   RUN_TYPES,
   type DatePeriod,
   type ModelRunDetail,
 } from '../data/api'
-import { METHODS, OBJECTIVES } from '../data/calibration'
+import { METHODS, OBJECTIVES, runsAfterStop } from '../data/calibration'
 import { periodText } from '../data/dates'
 import { useAction } from '../data/useAction'
+import { useConnection } from '../data/useBasins'
 import { usePolling } from '../data/usePolling'
 
 export function RunPage() {
   const { id = '' } = useParams()
   return (
-    <ModelersOnly title="Run">
+    <ModelersOnly title="Run" wide>
       {() => (
         <>
           <p>
@@ -38,37 +40,41 @@ export function RunPage() {
 function Run({ id }: { id: string }) {
   const load = useCallback(() => api.run(id), [id])
   const { data: run, error, reload } = usePolling(load, isActive)
-  const cancel = useAction()
-  const problem = cancel.error || error
   const calibration = run?.type === 'calibrate_basin'
 
   return (
     <>
-      {problem && (
+      {error && (
         <p role="alert" className="error">
-          {problem}
+          {error}
         </p>
       )}
       {run ? (
         <>
-          <Facts run={run} />
-          {calibration && run.status === 'running' && <CalibrationProgress run={run} />}
-          {isActive(run) && (
-            <ConfirmButton
-              label="Cancel the run"
-              question="The model stops within half a minute, without results."
-              yes="Yes, cancel"
-              no="Keep it running"
-              busy={cancel.busy}
-              onConfirm={() =>
-                void cancel.run(async () => {
-                  await api.cancelRun(id)
-                  reload()
-                })
-              }
-            />
+          <Status run={run} />
+          {!calibration && <Facts run={run} />}
+          {calibration && <CalibrationProgress run={run} />}
+          {isActive(run) && <EndRun run={run} reload={reload} />}
+          {calibration && run.status === 'succeeded' && (
+            <CalibrationResult id={id} stopAsked={run.stop_requested} />
           )}
-          {calibration && run.status === 'succeeded' && <CalibrationResult id={id} />}
+          {calibration && <SearchCharts run={run} />}
+          {calibration && (
+            <details className="all-settings" open={run.status === 'queued'}>
+              <summary>All settings of this calibration</summary>
+              <Facts run={run} />
+            </details>
+          )}
+          {calibration && !isActive(run) && (
+            <p>
+              <Link
+                className="button"
+                to={`/runs/new-calibration?settings=${encodeURIComponent(run.config_path)}`}
+              >
+                Set up another calibration
+              </Link>
+            </p>
+          )}
           {run.status === 'succeeded' && (
             <div className="actions">
               {run.type === 'run_package' && (
@@ -119,25 +125,91 @@ function Facts({ run }: { run: ModelRunDetail }) {
     ['Ended', time(run.finished_at)],
   ].filter((fact): fact is [string, string | number] => Boolean(fact[1]))
   return (
+    <dl className="facts">
+      {facts.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/** Both ways to end a run before its time. Only the first one gives a result. */
+function EndRun({ run, reload }: { run: ModelRunDetail; reload: () => void }) {
+  const action = useAction()
+  const options = calibrationOptions(run)
+  const left = options && runsAfterStop(options, options.params?.length ?? 6)
+  const send = (request: (id: string) => Promise<unknown>) => () =>
+    void action.run(async () => {
+      await request(run.id)
+      reload()
+    })
+  return (
+    <>
+      {run.stop_requested && run.progress?.step === 'calibration' && (
+        <p className="note" role="status">
+          <strong>The search stops and keeps its best values.</strong> Your computer hears it within
+          half a minute and lets the run that is going on end. About {left} final runs follow, and
+          then you get the result.
+        </p>
+      )}
+      {action.error && (
+        <p role="alert" className="error">
+          {action.error}
+        </p>
+      )}
+      <div className="actions">
+        {run.can_stop && (
+          <ConfirmButton
+            label="Stop and keep the best values"
+            question={`The search ends after the run that is going on. About ${left} final runs follow, and then you get a normal result.`}
+            yes="Yes, stop and keep"
+            no="Continue the search"
+            busy={action.busy}
+            onConfirm={send(api.stopSearch)}
+          />
+        )}
+        <ConfirmButton
+          label="Cancel the run"
+          question="The model stops within half a minute, without results."
+          yes="Yes, cancel"
+          no="Keep it running"
+          busy={action.busy}
+          onConfirm={send(api.cancelRun)}
+        />
+      </div>
+    </>
+  )
+}
+
+function Status({ run }: { run: ModelRunDetail }) {
+  return (
     <>
       <p role="status">
         <RunStatusBadge status={run.status} />{' '}
-        {run.status === 'queued' &&
-          (run.needs_newer_runner
-            ? 'It waits for a newer runner. Update the runner on your computer.'
-            : 'It starts when the runner on your computer is on and free.')}
+        {run.type === 'calibrate_basin' &&
+          `${RUN_TYPES[run.type]} of ${folderOf(run.config_path)}${run.runner ? ` on ${run.runner}` : ''}. `}
+        {run.status === 'queued' && <Waiting run={run} />}
       </p>
       {run.error && <p className="note error">{run.error}</p>}
-      <dl className="facts">
-        {facts.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
     </>
   )
+}
+
+function Waiting({ run }: { run: ModelRunDetail }) {
+  const computer = useConnection()
+  if (run.needs_newer_runner) {
+    return 'It waits for a newer runner. Update the runner on your computer.'
+  }
+  if (run.attempts > 0) {
+    return 'The connection with your computer was lost. The run goes on when it is back. If the runner was stopped, the run starts again from the beginning.'
+  }
+  if (computer === 'away' || computer === null) {
+    return 'Your computer is not connected. The run starts when the runner on it is on.'
+  }
+  return 'It starts when the runner on your computer is on and free.'
 }
 
 const period = (value: DatePeriod | null | undefined) =>

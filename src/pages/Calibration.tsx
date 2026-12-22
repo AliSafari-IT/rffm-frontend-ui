@@ -14,6 +14,12 @@ export function Calibration() {
         residuals, and runs it with PEST++ through a Python workflow. The tools on this page already
         work on the WetSpa-based prototype.
       </p>
+      <p className="note">
+        There are two separate routes. A calibration that you{' '}
+        <Link to="/runs/new-calibration">set up on this website</Link> uses the search methods
+        inside rffm-wetspa (section 7). PEST++ (sections 3 to 5) is started from Python or the
+        command line.
+      </p>
 
       <CalibrationConcept />
 
@@ -49,9 +55,9 @@ export function Calibration() {
 
       <h2>2. Residuals and the objective</h2>
       <p>
-        PEST++ minimises a sum of squared residuals. Discharge residuals break the assumptions of
-        least squares in two ways: they grow with the flow, and at hourly steps each one follows the
-        previous. RFFM offers residuals of
+        Least-squares methods, such as those of PEST++, minimise a sum of squared residuals.
+        Discharge residuals break the assumptions of least squares in two ways: they grow with the
+        flow, and at hourly steps each one follows the previous. RFFM offers residuals of
       </p>
       <ul>
         <li>discharge itself, which weights the flood peaks;</li>
@@ -59,8 +65,10 @@ export function Calibration() {
         <li>Box-Cox transformed discharge, with λ estimated by maximum likelihood;</li>
         <li>
           the ARIMA disturbances of Box-Cox residuals, with the ARIMA coefficients calibrated as
-          extra parameters (Safari and De Smedt, 2015). The remaining errors are white noise, so
-          confidence intervals and prediction uncertainty can be trusted.
+          extra parameters (Safari and De Smedt, 2015). The aim is that the remaining errors are
+          independent. This must be checked for each calibration, for example with the
+          autocorrelation of the errors and the Durbin–Watson statistic. Only then can confidence
+          intervals and prediction uncertainty be trusted.
         </li>
       </ul>
 
@@ -95,15 +103,20 @@ export function Calibration() {
         calibrated within them.
       </p>
 
-      <h2>7. Other methods for comparison</h2>
+      <h2>7. The search methods inside rffm-wetspa</h2>
       <p>
-        The Python package also has built-in optimisers that need no PEST++: its own
+        The Python package has built-in optimisers that need no PEST++: its own
         Gauss–Marquardt–Levenberg, Dynamically Dimensioned Search, SCE-UA, differential evolution
         and Latin hypercube sampling. They can be compared at the same number of model runs, with
-        objectives such as NSE, KGE or the aggregated measure AM.
+        objectives such as NSE, KGE or the aggregated measure AM. A calibration from this website
+        uses one of them, with the semi-distributed model.
       </p>
 
       <h2>Running a calibration</h2>
+      <p>
+        On this website you choose the basin, the periods, the objective and the search step by
+        step, and your own computer runs the model. With PEST++, from the command line:
+      </p>
       <pre className="code">
         <code>{`pip install "rffm-wetspa[pestpp]"
 get-pestpp :python
@@ -114,8 +127,9 @@ rffm-wetspa pestpp project.json --mode glm \\
   --save-config calibrated.json`}</code>
       </pre>
       <p>
-        Calibration runs from Python and the command line for now; starting it from this site is
-        planned.
+        <Link to="/runs/new-calibration" className="button">
+          Set up a calibration
+        </Link>
       </p>
 
       <h2>Further reading</h2>
