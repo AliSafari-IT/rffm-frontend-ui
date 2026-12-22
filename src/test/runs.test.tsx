@@ -51,7 +51,7 @@ describe('list of runs', () => {
     })
     const router = open('/runs')
     await userEvent.type(await screen.findByLabelText(/Settings file/), 'basins/oder/config.json ')
-    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Start the run' }))
     expect(await screen.findByText('Waiting')).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/runs/run-1')
   })
@@ -65,7 +65,7 @@ describe('list of runs', () => {
     })
     open('/runs')
     await userEvent.type(await screen.findByLabelText(/Settings file/), '/etc')
-    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Start the run' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('The path must be relative.')
   })
 
@@ -76,7 +76,7 @@ describe('list of runs', () => {
       'href',
       '/account',
     )
-    expect(screen.queryByRole('button', { name: 'Start' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Start the run' })).not.toBeInTheDocument()
   })
 
   it('shows an admin whose run it is, and pages through many runs', async () => {

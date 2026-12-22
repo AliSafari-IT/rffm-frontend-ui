@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { CalibrationFields } from '../components/CalibrationFields'
 import { ModelersOnly } from '../components/ModelersOnly'
 import { RunStatusBadge } from '../components/RunStatusBadge'
 import {
@@ -13,7 +12,6 @@ import {
   type ModelRun,
   type User,
 } from '../data/api'
-import { DEFAULT_OPTIONS, toChoice, toOptions } from '../data/calibration'
 import { useAction } from '../data/useAction'
 import { usePolling } from '../data/usePolling'
 
@@ -37,8 +35,6 @@ function StartRun() {
   // /runs?settings=<path> comes from a finished calibration.
   const [search] = useSearchParams()
   const [path, setPath] = useState(search.get('settings') ?? '')
-  const [calibrate, setCalibrate] = useState(false)
-  const [choice, setChoice] = useState(() => toChoice(DEFAULT_OPTIONS))
   const [linked, setLinked] = useState(true)
   const { busy, error, run } = useAction()
 
@@ -53,13 +49,13 @@ function StartRun() {
   const start = (event: FormEvent) => {
     event.preventDefault()
     void run(async () => {
-      const file = path.trim()
-      const started = calibrate
-        ? await api.startCalibration(file, toOptions(choice))
-        : await api.startRun(file)
+      const started = await api.startRun(path.trim())
       await navigate(`/runs/${started.id}`)
     })
   }
+
+  const file = path.trim()
+  const calibration = `/runs/new-calibration${file && `?settings=${encodeURIComponent(file)}`}`
 
   if (!linked) {
     return (
@@ -71,29 +67,16 @@ function StartRun() {
   }
   return (
     <section aria-labelledby="start">
-      <h2 id="start">Start a run</h2>
+      <h2 id="start">Calibrate a model</h2>
+      <p>
+        Choose the basin, the periods, what to minimise and the parameters, and see your input data
+        before anything starts.
+      </p>
+      <Link className="button primary" to={calibration}>
+        Set up a calibration
+      </Link>
+      <h2>Run a model once</h2>
       <form className="start-form" onSubmit={start}>
-        <fieldset className="choice">
-          <legend>What should the runner do?</legend>
-          <label>
-            <input
-              type="radio"
-              name="type"
-              checked={!calibrate}
-              onChange={() => setCalibrate(false)}
-            />
-            Model run
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="type"
-              checked={calibrate}
-              onChange={() => setCalibrate(true)}
-            />
-            Calibration
-          </label>
-        </fieldset>
         <label>
           Settings file of the model, in the runner's folder
           <input
@@ -108,18 +91,9 @@ function StartRun() {
             required
           />
         </label>
-        {calibrate && (
-          <>
-            <CalibrationFields choice={choice} onChange={setChoice} />
-            <p className="note">
-              A calibration can take hours, and other runs on that computer wait until it is
-              finished. Leave the computer on. The runner continues after the computer has slept.
-            </p>
-          </>
-        )}
         <div>
           <button className="button primary" disabled={busy}>
-            Start
+            Start the run
           </button>
         </div>
       </form>

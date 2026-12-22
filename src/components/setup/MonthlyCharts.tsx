@@ -5,11 +5,20 @@ import { linePath, maxOf, niceTicks, timeTicks } from '../chartMath'
 const W = 1000
 const H = 100
 
+const FLOW = { name: 'Measured flow', unit: 'm³/s', digits: 2 }
 const CHARTS: { key: keyof MonthlyValues & Table; name: string; unit: string; digits: number }[] = [
   { key: 'precipitation', name: 'Rainfall', unit: 'mm per month', digits: 0 },
   { key: 'evaporation', name: 'Evaporation', unit: 'mm per month', digits: 0 },
-  { key: 'flow', name: 'Measured flow', unit: 'm³/s', digits: 2 },
+  { key: 'flow', ...FLOW },
 ]
+
+/** A part of the record, as shares of its whole length. */
+export interface Band {
+  name: string
+  from: number
+  to: number
+  kind: 'warmup' | 'calibration' | 'validation'
+}
 
 /** Rainfall, evaporation and flow below each other, read at the same month. */
 export function MonthlyCharts({
@@ -54,13 +63,7 @@ export function MonthlyCharts({
             )}
           />
         ))}
-        <div className="monthly-ticks" aria-hidden="true">
-          {timeTicks(months, 8).map(({ i, label }) => (
-            <span key={i} style={{ left: `${(i / n) * 100}%` }}>
-              {label}
-            </span>
-          ))}
-        </div>
+        <Ticks months={months} />
       </div>
       <div className="day">
         <label htmlFor={sliderId}>Month</label>
@@ -96,6 +99,30 @@ function monthSpan(finding: Finding, months: string[]) {
   return first === undefined ? null : { first, count: inside.length }
 }
 
+/** The measured flow with the chosen periods behind it. */
+export function FlowWithPeriods({ values, bands }: { values: MonthlyValues; bands: Band[] }) {
+  const { flow, months } = values
+  if (!flow || !months.length) return null
+  return (
+    <figure className="monthly">
+      <Chart {...FLOW} series={flow} months={months} at={null} bands={bands} />
+      <Ticks months={months} />
+    </figure>
+  )
+}
+
+function Ticks({ months }: { months: string[] }) {
+  return (
+    <div className="monthly-ticks" aria-hidden="true">
+      {timeTicks(months, 8).map(({ i, label }) => (
+        <span key={i} style={{ left: `${(i / months.length) * 100}%` }}>
+          {label}
+        </span>
+      ))}
+    </div>
+  )
+}
+
 function Chart(props: {
   name: string
   unit: string
@@ -103,9 +130,10 @@ function Chart(props: {
   series: (number | null)[] | null
   months: string[]
   at: number | null
-  spans: { first: number; count: number }[]
+  spans?: { first: number; count: number }[]
+  bands?: Band[]
 }) {
-  const { name, unit, digits, series, months, at, spans } = props
+  const { name, unit, digits, series, months, at, spans = [], bands = [] } = props
   const n = months.length
   if (!series) {
     return (
@@ -131,6 +159,16 @@ function Chart(props: {
           role="img"
           aria-label={`${name} in ${unit}, highest month ${maxOf([series]).toFixed(digits)}`}
         >
+          {bands.map((band) => (
+            <rect
+              key={band.kind}
+              x={band.from * W}
+              y={0}
+              width={(band.to - band.from) * W}
+              height={H}
+              className={`band ${band.kind}`}
+            />
+          ))}
           {spans.map(({ first, count }, k) => (
             <rect
               key={k}
