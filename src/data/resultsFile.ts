@@ -12,15 +12,16 @@ export const MAX_FILE_BYTES = 50 * 1024 * 1024
 /** A problem with the file, worded for the person who opened it. */
 export class ResultsFileError extends Error {}
 
-type Json = Record<string, unknown>
+export type Json = Record<string, unknown>
 
-const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
-const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+export const isObject = (v: unknown): v is Json =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+export const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
-const damaged = (what: string) =>
+export const damaged = (what: string) =>
   new ResultsFileError(`This results file is incomplete or damaged: ${what}.`)
 
-function object(parent: Json, key: string): Json {
+export function object(parent: Json, key: string): Json {
   const v = parent[key]
   if (!isObject(v)) throw damaged(`“${key}” is missing`)
   return v
@@ -94,6 +95,11 @@ export function parseResults(text: string): ModelResults {
 
 /** The results in a bundle that is already read as JSON, such as one from the API. */
 export function readBundle(data: unknown): ModelResults {
+  if (isObject(data) && data.format === 'rffm-calibration') {
+    throw new ResultsFileError(
+      'This is the result of a calibration. See it on the page of that calibration, under Runs.',
+    )
+  }
   if (!isObject(data) || data.format !== FORMAT) {
     throw new ResultsFileError(
       'This is not a results file. Make one with “rffm-wetspa bundle” from a finished run.',

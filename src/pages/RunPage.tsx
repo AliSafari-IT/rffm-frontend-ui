@@ -1,16 +1,19 @@
 import { useCallback } from 'react'
 import { Link, useParams } from 'react-router'
+import { CalibrationProgress } from '../components/CalibrationProgress'
+import { CalibrationResult } from '../components/CalibrationResult'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { ModelersOnly } from '../components/ModelersOnly'
 import { RunStatusBadge } from '../components/RunStatusBadge'
 import { api, isActive, resultsUrl, type ModelRunDetail } from '../data/api'
+import { METHODS, OBJECTIVES } from '../data/calibration'
 import { useAction } from '../data/useAction'
 import { usePolling } from '../data/usePolling'
 
 export function RunPage() {
   const { id = '' } = useParams()
   return (
-    <ModelersOnly title="Model run">
+    <ModelersOnly title="Run">
       {() => (
         <>
           <p>
@@ -28,6 +31,7 @@ function Run({ id }: { id: string }) {
   const { data: run, error, reload } = usePolling(load, isActive)
   const cancel = useAction()
   const problem = cancel.error || error
+  const calibration = run?.type === 'calibrate_basin'
 
   return (
     <>
@@ -39,6 +43,7 @@ function Run({ id }: { id: string }) {
       {run ? (
         <>
           <Facts run={run} />
+          {calibration && run.status === 'running' && <CalibrationProgress run={run} />}
           {isActive(run) && (
             <ConfirmButton
               label="Cancel the run"
@@ -54,11 +59,14 @@ function Run({ id }: { id: string }) {
               }
             />
           )}
+          {calibration && run.status === 'succeeded' && <CalibrationResult id={id} />}
           {run.status === 'succeeded' && (
             <div className="actions">
-              <Link className="button primary" to={`/explorer?run=${encodeURIComponent(id)}`}>
-                Open the results
-              </Link>
+              {!calibration && (
+                <Link className="button primary" to={`/explorer?run=${encodeURIComponent(id)}`}>
+                  Open the results
+                </Link>
+              )}
               <a className="button" href={resultsUrl(id)} download>
                 Download the results file
               </a>
@@ -81,13 +89,19 @@ function Run({ id }: { id: string }) {
 }
 
 function Facts({ run }: { run: ModelRunDetail }) {
+  const options = run.options
+  const calibrates = options !== null && options.budget > 0
   const facts = [
+    ['Type', run.type === 'calibrate_basin' ? 'Calibration' : 'Model run'],
     ['Settings file', run.config_path],
     ['Computer', run.runner],
+    ['Objective', calibrates && OBJECTIVES[options.objective]],
+    ['Method', calibrates && METHODS[options.method]],
+    ['Model runs', options && (options.budget || 'Sensitivity analysis only')],
     ['Requested', time(run.created_at)],
     ['Started', time(run.started_at)],
     ['Ended', time(run.finished_at)],
-  ].filter(([, value]) => value)
+  ].filter((fact): fact is [string, string | number] => Boolean(fact[1]))
   return (
     <>
       <p role="status">

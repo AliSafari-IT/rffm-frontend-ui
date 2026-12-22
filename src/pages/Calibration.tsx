@@ -1,34 +1,6 @@
 import { Link } from 'react-router'
 import { CalibrationConcept } from '../components/CalibrationConcept'
-
-const PARAMETERS: { name: string; thesis: string; meaning: string; range: string }[] = [
-  {
-    name: 'k_run',
-    thesis: 'm1',
-    meaning: 'Surface runoff exponent at low rainfall intensity',
-    range: '1 – 5',
-  },
-  {
-    name: 'p_max',
-    thesis: 'm2',
-    meaning: 'Rainfall intensity where the exponent reaches 1 (mm/step)',
-    range: '10 – 500, log',
-  },
-  {
-    name: 'k_ep',
-    thesis: 'm3',
-    meaning: 'Correction factor for potential evapotranspiration',
-    range: '0.8 – 1.5',
-  },
-  { name: 'g_max', thesis: 'm4', meaning: 'Maximum groundwater storage (mm)', range: '50 – 500' },
-  { name: 'ki', thesis: 'm5', meaning: 'Interflow scaling factor', range: '0.5 – 10, log' },
-  {
-    name: 'kg',
-    thesis: 'm6',
-    meaning: 'Baseflow recession coefficient (1/step)',
-    range: '0.0001 – 0.05, log',
-  },
-]
+import { PARAMETERS } from '../data/parameters'
 
 export function Calibration() {
   return (

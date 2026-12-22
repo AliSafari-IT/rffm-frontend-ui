@@ -15,8 +15,34 @@ export interface Computer {
 
 export type RunStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'
 
+export type JobType = 'run_package' | 'calibrate_basin'
+
+/** What a modeler chooses for a calibration. The names are those of the API. */
+export interface CalibrationOptions {
+  method: string
+  objective: string
+  /** Model runs for the calibration; 0 for a sensitivity analysis only. */
+  budget: number
+  trajectories: number
+  warmup_days: number
+  validation_suffix: string | null
+  distributed: boolean
+}
+
+export interface CalibrationProgress {
+  step: 'reference' | 'sensitivity' | 'calibration' | 'validation'
+  model: 'semi' | 'distributed' | null
+  /** Model runs of this step. */
+  done: number
+  total: number
+  /** Of the best run so far; the value is minimised. */
+  objective_value: number | null
+  am: number | null
+}
+
 export interface ModelRun {
   id: string
+  type: JobType
   owner_id: string | null
   config_path: string
   status: RunStatus
@@ -32,6 +58,9 @@ export interface ModelRun {
 export interface ModelRunDetail extends ModelRun {
   /** The last lines of the log. */
   log: string[]
+  /** Only for a calibration. */
+  options: CalibrationOptions | null
+  progress: CalibrationProgress | null
 }
 
 export const RUNS_PER_PAGE = 50
@@ -92,6 +121,12 @@ export const api = {
   run: (id: string) => call<ModelRunDetail>('GET', `/jobs/${encodeURIComponent(id)}`),
   startRun: (configPath: string) =>
     call<ModelRunDetail>('POST', '/jobs', { type: 'run_package', config_path: configPath }),
+  startCalibration: (configPath: string, options: CalibrationOptions) =>
+    call<ModelRunDetail>('POST', '/jobs', {
+      type: 'calibrate_basin',
+      config_path: configPath,
+      options,
+    }),
   cancelRun: (id: string) => call<ModelRunDetail>('POST', `/jobs/${encodeURIComponent(id)}/cancel`),
   runResults: (id: string) => call<unknown>('GET', `/jobs/${encodeURIComponent(id)}/results`),
   unlinkComputer: (id: string) => call<void>('DELETE', `/runners/${id}`),

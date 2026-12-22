@@ -1201,3 +1201,136 @@ button:disabled {
   background: #fbe9ea;
   color: #a4161a;
 }
+
+/* ---- start a run or a calibration ---- */
+
+.start-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 720px;
+}
+
+.start-form label:not(.switch, .choice label) {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice legend {
+  margin-bottom: 0.25rem;
+  padding: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.choice label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  cursor: pointer;
+}
+
+.choice input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--accent);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  align-items: end;
+  gap: 1rem;
+}
+
+.start-form .app-auth-input {
+  height: 2.9rem;
+}
+
+.start-form summary {
+  padding: 0.3rem 0;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.start-form details .fields {
+  margin: 0.5rem 0 1rem;
+}
+
+.start-form .note {
+  margin: 0;
+}
+
+/* ---- progress and result of a calibration ---- */
+
+.progress progress {
+  width: 100%;
+  max-width: 640px;
+  height: 0.9rem;
+  accent-color: var(--accent);
+}
+
+.progress p {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.note p {
+  margin: 0;
+}
+
+.note .token {
+  margin: 0.5rem 0;
+}
+
+.meaning {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.ranking {
+  max-width: 720px;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ranking li {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 4.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.bar {
+  height: 0.7rem;
+  border-radius: 4px;
+  background: var(--bg-soft);
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.cards + h3,
+section + section > h3,
+.table-wrap + .table-wrap {
+  margin-top: 1.25rem;
+}

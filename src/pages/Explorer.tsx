@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Hydrograph, type Line } from '../components/Hydrograph'
 import { api } from '../data/api'
 import { readBundle, readResultsFile, ResultsFileError } from '../data/resultsFile'
+import { AM_CLASSES, fixed } from '../data/scores'
 import { loadSampleRuns, type ModelResults, type Run, type Scores } from '../data/sampleRuns'
 
 const RUN_COLORS: Record<string, string> = { distributed: '#0b6e99', semi: '#d9822b' }
@@ -320,18 +321,6 @@ function Results({ data, onOpenFile }: { data: ModelResults; onOpenFile?: () => 
     </>
   )
 }
-
-const fixed = (v: number | null, digits: number) =>
-  v === null ? '–' : v.toFixed(digits).replace('-', '−')
-
-/** Classes of the aggregated measure (Safari et al. 2012; Safari & De Smedt 2015, Table 5). */
-const AM_CLASSES = [
-  { name: 'excellent', range: 'above 0.85' },
-  { name: 'very good', range: '0.70–0.85' },
-  { name: 'good', range: '0.55–0.70' },
-  { name: 'poor', range: '0.40–0.55' },
-  { name: 'very poor', range: 'below 0.40' },
-]
 
 /** The headline score: AM = (rmod + NS + (1 − |MB|)) / 3. */
 function AggregatedMeasure({
