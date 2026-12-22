@@ -193,3 +193,34 @@ describe('results of a run in the explorer', () => {
     expect(screen.queryByText('No results.')).not.toBeInTheDocument()
   })
 })
+
+describe('a check of the input data among the runs', () => {
+  it('is named, and does not offer the explorer', async () => {
+    const check = run({
+      type: 'inspection',
+      status: 'succeeded',
+      options: { validation_suffix: null },
+    })
+    fakeApi({
+      'GET /me': [200, ada],
+      'GET /runners': [200, [laptop]],
+      [LIST]: [200, [check]],
+      'GET /jobs/run-1': [200, check],
+    })
+    const router = open('/runs')
+    expect(await screen.findByText(/^Check of the input data/)).toBeInTheDocument()
+    await act(() => router.navigate('/runs/run-1'))
+    expect(await screen.findByText('Check of the input data')).toBeInTheDocument()
+    expect(screen.queryByText(/Sensitivity analysis only/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open the results' })).not.toBeInTheDocument()
+  })
+
+  it('says that it waits for a newer runner', async () => {
+    fakeApi({
+      'GET /me': [200, ada],
+      'GET /jobs/run-1': [200, run({ type: 'inspection', needs_newer_runner: true })],
+    })
+    open('/runs/run-1')
+    expect(await screen.findByText(/waits for a newer runner/)).toBeInTheDocument()
+  })
+})

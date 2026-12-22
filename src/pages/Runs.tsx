@@ -8,6 +8,7 @@ import {
   isActive,
   isAdmin,
   modelFolder,
+  RUN_TYPES,
   RUNS_PER_PAGE,
   type ModelRun,
   type User,
@@ -160,7 +161,7 @@ function RunList({ user }: { user: User }) {
               </Link>
               <small>
                 {[
-                  run.type === 'calibrate_basin' && 'Calibration',
+                  run.type !== 'run_package' && RUN_TYPES[run.type],
                   new Date(run.created_at).toLocaleString(),
                   run.runner,
                   run.owner_id && run.owner_id !== user.id && owners?.get(run.owner_id),

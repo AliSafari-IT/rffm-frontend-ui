@@ -11,11 +11,13 @@ export interface Computer {
   name: string
   created_at: string
   last_seen_at: string | null
+  /** Of the runner. Older runners do not tell it. */
+  version?: string | null
 }
 
 export type RunStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'
 
-export type JobType = 'run_package' | 'calibrate_basin'
+export type JobType = 'run_package' | 'calibrate_basin' | 'inspection'
 
 /** What a modeler chooses for a calibration. The names are those of the API. */
 export interface CalibrationOptions {
@@ -27,6 +29,10 @@ export interface CalibrationOptions {
   warmup_days: number
   validation_suffix: string | null
   distributed: boolean
+}
+
+export interface InspectionOptions {
+  validation_suffix: string | null
 }
 
 export interface CalibrationProgress {
@@ -53,13 +59,15 @@ export interface ModelRun {
   created_at: string
   started_at: string | null
   finished_at: string | null
+  /** It waits, because the runner on every linked computer is too old for it. */
+  needs_newer_runner?: boolean
 }
 
 export interface ModelRunDetail extends ModelRun {
   /** The last lines of the log. */
   log: string[]
-  /** Only for a calibration. */
-  options: CalibrationOptions | null
+  /** Only for a calibration. A check of the input data has other options. */
+  options: CalibrationOptions | InspectionOptions | null
   progress: CalibrationProgress | null
 }
 
@@ -127,6 +135,14 @@ export const api = {
       config_path: configPath,
       options,
     }),
+  /** The checks of the input data of this person, the newest first. */
+  checks: () => call<ModelRun[]>('GET', '/jobs?type=inspection&mine=true&limit=100'),
+  startCheck: (configPath: string, options: InspectionOptions) =>
+    call<ModelRunDetail>('POST', '/jobs', {
+      type: 'inspection',
+      config_path: configPath,
+      options,
+    }),
   cancelRun: (id: string) => call<ModelRunDetail>('POST', `/jobs/${encodeURIComponent(id)}/cancel`),
   runResults: (id: string) => call<unknown>('GET', `/jobs/${encodeURIComponent(id)}/results`),
   unlinkComputer: (id: string) => call<void>('DELETE', `/runners/${id}`),
@@ -137,8 +153,17 @@ export const isModeler = (user: User) => isAdmin(user) || user.roles.includes('m
 
 export const resultsUrl = (id: string) => `${API_BASE_URL}/jobs/${encodeURIComponent(id)}/results`
 
+export const RUN_TYPES: Record<JobType, string> = {
+  run_package: 'Model run',
+  calibrate_basin: 'Calibration',
+  inspection: 'Check of the input data',
+}
+
+export const calibrationOptions = (run: ModelRunDetail) =>
+  run.type === 'calibrate_basin' ? (run.options as CalibrationOptions | null) : null
+
 export const isActive = (run: ModelRun) => run.status === 'queued' || run.status === 'running'
 
 /** The folder of the model, which people know better than the name of its settings file. */
-export const modelFolder = (run: ModelRun) =>
-  run.config_path.split('/').slice(0, -1).join('/') || run.config_path
+export const folderOf = (path: string) => path.split('/').slice(0, -1).join('/') || path
+export const modelFolder = (run: ModelRun) => folderOf(run.config_path)

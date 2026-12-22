@@ -5,7 +5,14 @@ import { CalibrationResult } from '../components/CalibrationResult'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { ModelersOnly } from '../components/ModelersOnly'
 import { RunStatusBadge } from '../components/RunStatusBadge'
-import { api, isActive, resultsUrl, type ModelRunDetail } from '../data/api'
+import {
+  api,
+  calibrationOptions,
+  isActive,
+  resultsUrl,
+  RUN_TYPES,
+  type ModelRunDetail,
+} from '../data/api'
 import { METHODS, OBJECTIVES } from '../data/calibration'
 import { useAction } from '../data/useAction'
 import { usePolling } from '../data/usePolling'
@@ -62,7 +69,7 @@ function Run({ id }: { id: string }) {
           {calibration && run.status === 'succeeded' && <CalibrationResult id={id} />}
           {run.status === 'succeeded' && (
             <div className="actions">
-              {!calibration && (
+              {run.type === 'run_package' && (
                 <Link className="button primary" to={`/explorer?run=${encodeURIComponent(id)}`}>
                   Open the results
                 </Link>
@@ -89,10 +96,10 @@ function Run({ id }: { id: string }) {
 }
 
 function Facts({ run }: { run: ModelRunDetail }) {
-  const options = run.options
+  const options = calibrationOptions(run)
   const calibrates = options !== null && options.budget > 0
   const facts = [
-    ['Type', run.type === 'calibrate_basin' ? 'Calibration' : 'Model run'],
+    ['Type', RUN_TYPES[run.type]],
     ['Settings file', run.config_path],
     ['Computer', run.runner],
     ['Objective', calibrates && OBJECTIVES[options.objective]],
@@ -106,7 +113,10 @@ function Facts({ run }: { run: ModelRunDetail }) {
     <>
       <p role="status">
         <RunStatusBadge status={run.status} />{' '}
-        {run.status === 'queued' && 'It starts when the runner on your computer is on and free.'}
+        {run.status === 'queued' &&
+          (run.needs_newer_runner
+            ? 'It waits for a newer runner. Update the runner on your computer.'
+            : 'It starts when the runner on your computer is on and free.')}
       </p>
       {run.error && <p className="note error">{run.error}</p>}
       <dl className="facts">

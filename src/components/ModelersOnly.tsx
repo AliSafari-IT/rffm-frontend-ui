@@ -4,9 +4,13 @@ import { isModeler, type User } from '../data/api'
 import { SignedIn } from './SignedIn'
 
 /** A page for people who may run models. Others read how to get the role. */
-export function ModelersOnly(props: { title: string; children: (user: User) => ReactNode }) {
+export function ModelersOnly(props: {
+  title: string
+  wide?: boolean
+  children: (user: User) => ReactNode
+}) {
   return (
-    <SignedIn title={props.title}>
+    <SignedIn title={props.title} wide={props.wide}>
       {(user) =>
         isModeler(user) ? (
           props.children(user)

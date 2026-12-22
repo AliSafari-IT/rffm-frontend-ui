@@ -4,6 +4,7 @@ import { Account } from './pages/Account'
 import { Calibration } from './pages/Calibration'
 import { Explorer } from './pages/Explorer'
 import { Home } from './pages/Home'
+import { NewCalibration } from './pages/NewCalibration'
 import { NotFound } from './pages/NotFound'
 import { People } from './pages/People'
 import { Planned } from './pages/Planned'
@@ -40,6 +41,7 @@ export const routes: RouteObject[] = [
         ),
       },
       { path: 'runs', element: <Runs /> },
+      { path: 'runs/new-calibration', element: <NewCalibration /> },
       { path: 'runs/:id', element: <RunPage /> },
       { path: 'sign-in', element: <SignInPage /> },
       { path: 'register', element: <RegisterPage /> },
