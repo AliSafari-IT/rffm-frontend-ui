@@ -13,6 +13,7 @@ const laptop = { id: 'c1', name: 'Laptop', created_at: '2026-12-21T10:00:00Z', l
 
 const run = (change: Partial<ModelRunDetail> = {}): ModelRunDetail => ({
   id: 'run-1',
+  type: 'run_package',
   owner_id: ada.id,
   config_path: 'basins/oder/config.json',
   status: 'queued',
@@ -23,6 +24,8 @@ const run = (change: Partial<ModelRunDetail> = {}): ModelRunDetail => ({
   started_at: null,
   finished_at: null,
   log: [],
+  options: null,
+  progress: null,
   ...change,
 })
 
