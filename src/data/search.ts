@@ -74,11 +74,15 @@ export function stages(options: CalibrationOptions, run: ModelRunDetail): Stage[
   if (options.budget > 0) {
     totals.push(['calibration', middle], ['validation', plan.at(-1) ?? 0])
   }
-  const { progress } = run
+  const { progress, scores } = run
   const now = progress ? totals.findIndex(([step]) => step === progress.step) : -1
   return totals.map(([step, planned], i) => {
-    const total = i === now && progress ? progress.total : planned
     const finished = run.status === 'succeeded' || i < now
+    let total = i === now && progress ? progress.total : planned
+    // A search may end before it has used all its runs.
+    if (step === 'calibration' && finished && scores?.length) {
+      total = Math.min(planned, scores.length + middle - options.budget)
+    }
     const done = finished ? total : i === now && progress ? Math.min(progress.done, total) : 0
     return { step, name: NAMES[step], done, total }
   })

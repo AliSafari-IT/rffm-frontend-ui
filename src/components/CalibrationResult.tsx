@@ -25,7 +25,7 @@ const MEASURES: { key: keyof Measures; label: string }[] = [
 const short = (value: number) => String(Number(value.toPrecision(3)))
 
 /** Loads the result of a finished calibration and shows it. */
-export function CalibrationResult({ id }: { id: string }) {
+export function CalibrationResult({ id, stopAsked }: { id: string; stopAsked?: boolean }) {
   const [answer, setAnswer] = useState<{ results?: CalibrationResults; error?: string }>({})
 
   useEffect(() => {
@@ -50,14 +50,14 @@ export function CalibrationResult({ id }: { id: string }) {
     )
   }
   return answer.results ? (
-    <Result data={answer.results} />
+    <Result data={answer.results} stopAsked={stopAsked} />
   ) : (
     <p role="status">Loading the results…</p>
   )
 }
 
-function Result({ data }: { data: CalibrationResults }) {
-  const { results, periods, calibrated } = data
+function Result({ data, stopAsked }: { data: CalibrationResults; stopAsked?: boolean }) {
+  const { results, periods, calibrated, stoppedAfter } = data
   // Reference and calibrated run of each model.
   const pairs = [...new Set(data.runs.map((r) => r.model))].map((model) => ({
     model,
@@ -101,6 +101,19 @@ function Result({ data }: { data: CalibrationResults }) {
 
   return (
     <>
+      {stoppedAfter !== null ? (
+        <p className="note">
+          <strong>The search was stopped early, after {stoppedAfter} runs.</strong> The calibrated
+          values are the best of those runs.
+        </p>
+      ) : (
+        stopAsked && (
+          <p className="note">
+            The search had already ended when your computer heard that it should stop. This is the
+            result of the whole search.
+          </p>
+        )
+      )}
       <h2>Aggregated measure (AM)</h2>
       {pairs.map(({ model, before, after }) => (
         <section key={model} aria-label={`AM, ${MODELS[model].toLowerCase()}`}>

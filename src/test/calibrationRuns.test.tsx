@@ -1,4 +1,5 @@
 import { act, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CalibrationOptions, ModelRunDetail } from '../data/api'
 import { readCalibration } from '../data/calibration'
@@ -221,6 +222,53 @@ describe('the live page', () => {
       'href',
       '/runs/new-calibration?settings=basins%2Foder%2Fconfig.json',
     )
+  })
+
+  it('stops the search and keeps the best values, after a question', async () => {
+    let current = job({ progress: searching(), scores, can_stop: true })
+    const calls = fakeApi({
+      'GET /me': [200, ada],
+      'GET /jobs/cal-1': () => [200, current],
+      'POST /jobs/cal-1/stop': () => {
+        current = { ...current, can_stop: false, stop_requested: true }
+        return [200, current]
+      },
+    })
+    open('/runs/cal-1')
+    const button = { name: 'Stop and keep the best values' }
+    await userEvent.click(await screen.findByRole('button', button))
+    // NSE: the best run again, six for the statistics, and one over all years.
+    expect(screen.getByText(/About 8 final runs follow/)).toBeInTheDocument()
+    expect(calls).not.toContain('POST /jobs/cal-1/stop')
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, stop and keep' }))
+    expect(await screen.findByText(/The search stops and keeps/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', button)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancel the run' })).toBeInTheDocument()
+  })
+
+  it('offers only to cancel before the search has a result', async () => {
+    live({ progress: searching({ step: 'sensitivity' }), can_stop: false })
+    expect(await screen.findByRole('button', { name: 'Cancel the run' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Stop and keep/ })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [{ stopped_early: true, search_runs: 4 }, /stopped early, after 4 runs/],
+    [{ stopped_early: false, search_runs: 300 }, /had already ended/],
+  ])('tells what became of a request to stop', async (more, text) => {
+    const progress = searching({ step: 'validation', done: 1, total: 1 })
+    fakeApi({
+      'GET /me': [200, ada],
+      'GET /jobs/cal-1': [
+        200,
+        job({ status: 'succeeded', progress, scores, stop_requested: true }),
+      ],
+      'GET /jobs/cal-1/results': [200, { ...calibration(), ...more }],
+    })
+    open('/runs/cal-1')
+    expect(await screen.findByText(text)).toBeInTheDocument()
+    // Four runs of the search, the best again, and six for the statistics.
+    expect(screen.getByText('11 of 11 runs')).toBeInTheDocument()
   })
 
   it('tells the time left from the speed so far', () => {

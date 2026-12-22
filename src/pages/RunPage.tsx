@@ -15,7 +15,7 @@ import {
   type DatePeriod,
   type ModelRunDetail,
 } from '../data/api'
-import { METHODS, OBJECTIVES } from '../data/calibration'
+import { METHODS, OBJECTIVES, runsAfterStop } from '../data/calibration'
 import { periodText } from '../data/dates'
 import { useAction } from '../data/useAction'
 import { useConnection } from '../data/useBasins'
@@ -40,15 +40,13 @@ export function RunPage() {
 function Run({ id }: { id: string }) {
   const load = useCallback(() => api.run(id), [id])
   const { data: run, error, reload } = usePolling(load, isActive)
-  const cancel = useAction()
-  const problem = cancel.error || error
   const calibration = run?.type === 'calibrate_basin'
 
   return (
     <>
-      {problem && (
+      {error && (
         <p role="alert" className="error">
-          {problem}
+          {error}
         </p>
       )}
       {run ? (
@@ -56,22 +54,10 @@ function Run({ id }: { id: string }) {
           <Status run={run} />
           {!calibration && <Facts run={run} />}
           {calibration && <CalibrationProgress run={run} />}
-          {isActive(run) && (
-            <ConfirmButton
-              label="Cancel the run"
-              question="The model stops within half a minute, without results."
-              yes="Yes, cancel"
-              no="Keep it running"
-              busy={cancel.busy}
-              onConfirm={() =>
-                void cancel.run(async () => {
-                  await api.cancelRun(id)
-                  reload()
-                })
-              }
-            />
+          {isActive(run) && <EndRun run={run} reload={reload} />}
+          {calibration && run.status === 'succeeded' && (
+            <CalibrationResult id={id} stopAsked={run.stop_requested} />
           )}
-          {calibration && run.status === 'succeeded' && <CalibrationResult id={id} />}
           {calibration && <SearchCharts run={run} />}
           {calibration && (
             <details className="all-settings" open={run.status === 'queued'}>
@@ -147,6 +133,54 @@ function Facts({ run }: { run: ModelRunDetail }) {
         </div>
       ))}
     </dl>
+  )
+}
+
+/** Both ways to end a run before its time. Only the first one gives a result. */
+function EndRun({ run, reload }: { run: ModelRunDetail; reload: () => void }) {
+  const action = useAction()
+  const options = calibrationOptions(run)
+  const left = options && runsAfterStop(options, options.params?.length ?? 6)
+  const send = (request: (id: string) => Promise<unknown>) => () =>
+    void action.run(async () => {
+      await request(run.id)
+      reload()
+    })
+  return (
+    <>
+      {run.stop_requested && run.progress?.step === 'calibration' && (
+        <p className="note" role="status">
+          <strong>The search stops and keeps its best values.</strong> Your computer hears it within
+          half a minute and lets the run that is going on end. About {left} final runs follow, and
+          then you get the result.
+        </p>
+      )}
+      {action.error && (
+        <p role="alert" className="error">
+          {action.error}
+        </p>
+      )}
+      <div className="actions">
+        {run.can_stop && (
+          <ConfirmButton
+            label="Stop and keep the best values"
+            question={`The search ends after the run that is going on. About ${left} final runs follow, and then you get a normal result.`}
+            yes="Yes, stop and keep"
+            no="Continue the search"
+            busy={action.busy}
+            onConfirm={send(api.stopSearch)}
+          />
+        )}
+        <ConfirmButton
+          label="Cancel the run"
+          question="The model stops within half a minute, without results."
+          yes="Yes, cancel"
+          no="Keep it running"
+          busy={action.busy}
+          onConfirm={send(api.cancelRun)}
+        />
+      </div>
+    </>
   )
 }
 

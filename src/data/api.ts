@@ -97,6 +97,9 @@ export interface ModelRunDetail extends ModelRun {
   progress: CalibrationProgress | null
   /** Of every run of the search: the minimised value and AM. null: it could not be computed. */
   scores?: [value: number | null, am: number | null][]
+  /** The search can be ended now, with its best values. */
+  can_stop?: boolean
+  stop_requested?: boolean
 }
 
 export const RUNS_PER_PAGE = 50
@@ -183,6 +186,7 @@ export const api = {
       config_path: configPath,
       options,
     }),
+  stopSearch: (id: string) => call<ModelRunDetail>('POST', `/jobs/${encodeURIComponent(id)}/stop`),
   cancelRun: (id: string) => call<ModelRunDetail>('POST', `/jobs/${encodeURIComponent(id)}/cancel`),
   runResults: (id: string) => call<unknown>('GET', `/jobs/${encodeURIComponent(id)}/results`),
   unlinkComputer: (id: string) => call<void>('DELETE', `/runners/${id}`),
