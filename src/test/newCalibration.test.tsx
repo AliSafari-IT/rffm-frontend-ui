@@ -136,14 +136,31 @@ describe('basin and model', () => {
     expect(screen.getByRole('radio', { name: /checked in the full grid/ })).toBeChecked()
   })
 
+  it('still shows a basin after a hundred checks of another one', async () => {
+    const many = Array.from({ length: 100 }, (_, i) =>
+      check({ id: `n${i}`, config_path: 'nida/config.json', status: 'failed' }),
+    )
+    fakeApi(answers({ [CHECKS]: [200, many], [`${CHECKS}&offset=100`]: [200, [check()]] }))
+    open(PAGE)
+    expect(await screen.findByRole('radio', { name: /oder/ })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /nida/ })).toBeInTheDocument()
+  })
+
   it('can be used with the keyboard only', async () => {
     fakeApi(answers())
     open(PAGE)
     const basin = await screen.findByRole('radio', { name: /oder/ })
-    basin.focus()
+    while (document.activeElement !== basin) {
+      await userEvent.tab()
+      expect(document.body).not.toHaveFocus() // past the end of the page
+    }
     await userEvent.keyboard(' ')
     expect(basin).toBeChecked()
-    screen.getByRole('button', { name: 'Next: Input data' }).focus()
+    const next = screen.getByRole('button', { name: 'Next: Input data' })
+    while (document.activeElement !== next) {
+      await userEvent.tab()
+      expect(document.body).not.toHaveFocus()
+    }
     await userEvent.keyboard('{Enter}')
     expect(await screen.findByRole('heading', { name: 'Input data of oder' })).toBeInTheDocument()
   })
@@ -243,6 +260,18 @@ describe('input data', () => {
     expect(screen.getByText(/waits for a newer runner/)).toBeInTheDocument()
 
     latest = check()
+    await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
+    expect(await screen.findByText(/No problems/)).toBeInTheDocument()
+  })
+
+  it('tries again when the result could not be loaded', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    let works = false
+    await openData({
+      'GET /jobs/check-1/results': () => (works ? [200, file()] : [503, { detail: 'Busy.' }]),
+    })
+    expect(await screen.findByText(/not available right now/)).toBeInTheDocument()
+    works = true
     await act(() => vi.advanceTimersByTimeAsync(POLL_MS))
     expect(await screen.findByText(/No problems/)).toBeInTheDocument()
   })

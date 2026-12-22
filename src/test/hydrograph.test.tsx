@@ -63,6 +63,11 @@ describe('timeTicks', () => {
     )
   const labels = (time: string[]) => timeTicks(time).map((t) => t.label)
 
+  it('names no days in a monthly series', () => {
+    expect(labels(['2001-01', '2001-02'])).toEqual(['Jan 2001', 'Feb'])
+    expect(labels(['2001-01'])).toEqual(['Jan 2001'])
+  })
+
   it('labels days, months or years, by the length of the run', () => {
     expect(labels(steps('2001-10-01', 72, 1))).toEqual(['1 Oct 2001', '2 Oct', '3 Oct'])
     expect(labels(steps('2001-10-01', 120, 24))).toEqual(['Oct 2001', 'Nov', 'Dec', 'Jan 2002'])

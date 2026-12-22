@@ -81,9 +81,11 @@ export function timeTicks(time: string[], max = 13): { i: number; label: string 
   const monthName = (i: number) => MONTHS[month(i) - 1] ?? ''
 
   const months = starts(7)
+  // A monthly series has no days to name.
+  const daily = months.length < 2 && at(0).length >= 10
   let picked: number[]
   let label: (i: number) => string
-  if (months.length < 2) {
+  if (daily) {
     const days = starts(10)
     const every = Math.ceil((days.length + 1) / max)
     picked = days.filter((_, k) => (k + 1) % every === 0)
@@ -104,7 +106,7 @@ export function timeTicks(time: string[], max = 13): { i: number; label: string 
   // The first step names the year, unless the next label is too close.
   const first = ticks[0]
   if (time.length && (!first || first.i >= time.length / max)) {
-    const day = months.length < 2 ? `${Number(at(0).slice(8, 10))} ` : ''
+    const day = daily ? `${Number(at(0).slice(8, 10))} ` : ''
     ticks.unshift({ i: 0, label: `${day}${monthName(0)} ${year(0)}` })
   }
   return ticks

@@ -130,6 +130,8 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   return data as T
 }
 
+const CHECKS_PAGE = 100
+
 export const api = {
   me: () => call<User>('GET', '/me'),
   users: () => call<User[]>('GET', '/users'),
@@ -149,7 +151,17 @@ export const api = {
       options,
     }),
   /** The checks of the input data of this person, the newest first. */
-  checks: () => call<ModelRun[]>('GET', '/jobs?type=inspection&mine=true&limit=100'),
+  /** All of them, so that many checks of one basin do not hide another basin. */
+  checks: async () => {
+    const all: ModelRun[] = []
+    let page: ModelRun[]
+    do {
+      const offset = all.length ? `&offset=${all.length}` : ''
+      page = await call('GET', `/jobs?type=inspection&mine=true&limit=${CHECKS_PAGE}${offset}`)
+      all.push(...page)
+    } while (page.length === CHECKS_PAGE)
+    return all
+  },
   startCheck: (configPath: string, options: InspectionOptions) =>
     call<ModelRunDetail>('POST', '/jobs', {
       type: 'inspection',
