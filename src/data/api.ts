@@ -29,6 +29,19 @@ export interface CalibrationOptions {
   warmup_days: number
   validation_suffix: string | null
   distributed: boolean
+  /** The setup page sends these. Older calibrations do not have them. */
+  calibration?: DatePeriod | null
+  validation?: DatePeriod | null
+  params?: string[] | null
+  ranges?: Record<string, { lower: number; upper: number }> | null
+  seed?: number | null
+  fingerprint?: string | null
+}
+
+/** Both days are included. */
+export interface DatePeriod {
+  start: string
+  end: string
 }
 
 export interface InspectionOptions {
@@ -129,7 +142,7 @@ export const api = {
   run: (id: string) => call<ModelRunDetail>('GET', `/jobs/${encodeURIComponent(id)}`),
   startRun: (configPath: string) =>
     call<ModelRunDetail>('POST', '/jobs', { type: 'run_package', config_path: configPath }),
-  startCalibration: (configPath: string, options: CalibrationOptions) =>
+  startCalibration: (configPath: string, options: Partial<CalibrationOptions>) =>
     call<ModelRunDetail>('POST', '/jobs', {
       type: 'calibrate_basin',
       config_path: configPath,

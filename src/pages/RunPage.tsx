@@ -11,9 +11,11 @@ import {
   isActive,
   resultsUrl,
   RUN_TYPES,
+  type DatePeriod,
   type ModelRunDetail,
 } from '../data/api'
 import { METHODS, OBJECTIVES } from '../data/calibration'
+import { periodText } from '../data/dates'
 import { useAction } from '../data/useAction'
 import { usePolling } from '../data/usePolling'
 
@@ -104,6 +106,13 @@ function Facts({ run }: { run: ModelRunDetail }) {
     ['Computer', run.runner],
     ['Objective', calibrates && OBJECTIVES[options.objective]],
     ['Method', calibrates && METHODS[options.method]],
+    ['Calibration period', options?.calibration && period(options.calibration)],
+    ['Validation period', options?.calibration && period(options.validation)],
+    [
+      'Parameters',
+      options?.params?.map((name) => name + limits(options.ranges?.[name])).join('; '),
+    ],
+    ['Random start number', options?.seed != null && String(options.seed)],
     ['Model runs', options && (options.budget || 'Sensitivity analysis only')],
     ['Requested', time(run.created_at)],
     ['Started', time(run.started_at)],
@@ -131,4 +140,8 @@ function Facts({ run }: { run: ModelRunDetail }) {
   )
 }
 
+const period = (value: DatePeriod | null | undefined) =>
+  value ? periodText(value.start, value.end) : 'None'
+const limits = (range: { lower: number; upper: number } | undefined) =>
+  range ? `: ${range.lower} to ${range.upper}` : ''
 const time = (value: string | null) => value && new Date(value).toLocaleString()

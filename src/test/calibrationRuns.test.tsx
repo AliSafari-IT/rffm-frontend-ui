@@ -1,14 +1,22 @@
-import { act, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { act, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ModelRunDetail } from '../data/api'
-import { DEFAULT_OPTIONS, readCalibration } from '../data/calibration'
+import { readCalibration } from '../data/calibration'
 import { POLL_MS } from '../data/usePolling'
 import { bundle } from './bundle'
 import { fakeApi, open } from './fakeApi'
 
 const ada = { id: 'a', email: 'ada@example.com', roles: ['modeler'] }
-const laptop = { id: 'c1', name: 'Laptop', created_at: '2026-12-21T10:00:00Z', last_seen_at: null }
+/** As sent by the first version of the website, without periods and ranges. */
+const DEFAULT_OPTIONS = {
+  budget: 300,
+  objective: 'nse',
+  method: 'dds',
+  trajectories: 10,
+  warmup_days: 365,
+  validation_suffix: null,
+  distributed: false,
+}
 
 const job = (change: Partial<ModelRunDetail> = {}): ModelRunDetail => ({
   id: 'cal-1',
@@ -68,71 +76,27 @@ const calibration = () => ({
   results: bundle(),
 })
 
-const start = (answer: (body: unknown) => void) =>
-  fakeApi({
-    'GET /me': [200, ada],
-    'GET /runners': [200, [laptop]],
-    'GET /jobs?limit=50&offset=0': [200, [job()]],
-    'POST /jobs': (body) => {
-      answer(body)
-      return [201, job({ status: 'queued' })]
-    },
-    'GET /jobs/cal-1': [200, job({ status: 'queued' })],
-  })
-
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
-describe('starting a calibration', () => {
-  it('sends the choices, and the defaults for the rest', async () => {
-    const sent = vi.fn()
-    start(sent)
-    const router = open('/runs?settings=basins/oder/config.json')
-    expect(await screen.findByText(/Calibration · /)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('radio', { name: 'Calibration' }))
-    expect(screen.getByText(/can take hours/)).toBeInTheDocument()
-    await userEvent.selectOptions(screen.getByLabelText(/Objective/), 'am')
-    await userEvent.clear(screen.getByLabelText(/Number of model runs/))
-    await userEvent.type(screen.getByLabelText(/Number of model runs/), '50')
-    await userEvent.type(screen.getByLabelText(/Ending of the validation tables/), '_2')
-    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
-    expect(await screen.findByText('Waiting')).toBeInTheDocument()
-    expect(router.state.location.pathname).toBe('/runs/cal-1')
-    expect(sent).toHaveBeenCalledWith({
-      type: 'calibrate_basin',
-      config_path: 'basins/oder/config.json',
-      options: { ...DEFAULT_OPTIONS, objective: 'am', budget: 50, validation_suffix: '_2' },
-    })
-  })
-
-  it('offers a sensitivity analysis without calibration', async () => {
-    const sent = vi.fn()
-    start(sent)
-    open('/runs?settings=basin/config.json')
-    await userEvent.click(await screen.findByRole('radio', { name: 'Calibration' }))
-    await userEvent.click(screen.getByLabelText('Sensitivity analysis only'))
-    expect(screen.queryByLabelText(/Number of model runs/)).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Start' }))
-    expect(await screen.findByText('Waiting')).toBeInTheDocument()
-    expect(sent.mock.calls[0]?.[0]).toMatchObject({ options: { budget: 0 } })
-  })
-
-  it('offers GML only with an objective it can use', async () => {
-    start(() => {})
-    open('/runs')
-    await userEvent.click(await screen.findByRole('radio', { name: 'Calibration' }))
-    const method = screen.getByLabelText('Method')
-    await userEvent.selectOptions(method, 'gml')
-    expect(screen.getByLabelText(/Number of model runs/)).toHaveAttribute('min', '10')
-    await userEvent.selectOptions(screen.getByLabelText(/Objective/), 'am')
-    expect(method).toHaveValue('dds')
-    expect(within(method).queryByRole('option', { name: /GML/ })).not.toBeInTheDocument()
-  })
-})
-
 describe('a running calibration', () => {
+  it('shows the settings that were chosen for it', async () => {
+    const options = {
+      ...DEFAULT_OPTIONS,
+      calibration: { start: '2001-01-01', end: '2006-12-31' },
+      params: ['kg'],
+      ranges: { kg: { lower: 0.001, upper: 0.1 } },
+      seed: 7,
+    }
+    fakeApi({ 'GET /me': [200, ada], 'GET /jobs/cal-1': [200, job({ options })] })
+    open('/runs/cal-1')
+    expect(await screen.findByText('1 Jan 2001 to 31 Dec 2006')).toBeInTheDocument()
+    expect(screen.getByText('Validation period').nextSibling).toHaveTextContent('None')
+    expect(screen.getByText('kg: 0.001 to 0.1')).toBeInTheDocument()
+  })
+
   it('shows the step, the progress and the best run so far', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     let current = job()

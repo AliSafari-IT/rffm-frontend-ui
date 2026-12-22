@@ -1,13 +1,13 @@
 import { api, folderOf, isActive, type InspectionOptions } from '../../data/api'
 import { perYear, type Finding, type Inspection, type MonthlyValues } from '../../data/inspection'
-import { accepts, toggleAccepted, type Setup } from '../../data/setup'
+import { accepts, toggleAccepted, type Change, type Setup } from '../../data/setup'
 import { useAction } from '../../data/useAction'
 import type { Basin } from '../../data/useBasins'
 import { MonthlyCharts } from './MonthlyCharts'
 
 interface Props {
   setup: Setup
-  change: (update: (before: Setup) => Setup) => void
+  change: Change
   basin: Basin | undefined
   reload: () => void
 }

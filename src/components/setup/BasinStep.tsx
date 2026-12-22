@@ -2,18 +2,20 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { api, folderOf, isActive } from '../../data/api'
 import { stepName } from '../../data/inspection'
-import { MODELS, openFindings, type Setup } from '../../data/setup'
+import { MODELS, openFindings, withBasin, type Change, type Setup } from '../../data/setup'
 import { useAction } from '../../data/useAction'
 import { useConnection, type Basin } from '../../data/useBasins'
 
 interface Props {
   setup: Setup
-  change: (update: (before: Setup) => Setup) => void
+  change: Change
   basins: Basin[]
   reload: () => void
+  /** A settings file to add, from a link to this page. */
+  newPath?: string
 }
 
-export function BasinStep({ setup, change, basins, reload }: Props) {
+export function BasinStep({ setup, change, basins, reload, newPath = '' }: Props) {
   return (
     <>
       <Connection />
@@ -29,7 +31,7 @@ export function BasinStep({ setup, change, basins, reload }: Props) {
                 type="radio"
                 name="basin"
                 checked={setup.path === basin.path}
-                onChange={() => change((before) => ({ ...before, path: basin.path }))}
+                onChange={() => change((before) => withBasin(before, basin.path))}
               />
               <span>
                 <strong>{folderOf(basin.path)}</strong>
@@ -40,8 +42,9 @@ export function BasinStep({ setup, change, basins, reload }: Props) {
         </div>
       </fieldset>
       <AddBasin
+        first={newPath}
         onAdded={(path) => {
-          change((before) => ({ ...before, path }))
+          change((before) => withBasin(before, path))
           reload()
         }}
       />
@@ -131,8 +134,8 @@ function BasinFacts({ setup, basin }: { setup: Setup; basin: Basin }) {
   )
 }
 
-function AddBasin({ onAdded }: { onAdded: (path: string) => void }) {
-  const [path, setPath] = useState('')
+function AddBasin({ first, onAdded }: { first: string; onAdded: (path: string) => void }) {
+  const [path, setPath] = useState(first)
   const [suffix, setSuffix] = useState('')
   const { busy, error, run } = useAction()
   const add = (event: FormEvent) => {

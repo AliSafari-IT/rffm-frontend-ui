@@ -29,64 +29,145 @@ export const METHODS: Record<string, string> = {
   lhs: 'LHS: Latin hypercube sampling',
 }
 
-export const DEFAULT_OPTIONS: CalibrationOptions = {
-  method: 'dds',
-  objective: 'nse',
-  budget: 300,
-  trajectories: 10,
-  warmup_days: 365,
-  validation_suffix: null,
-  distributed: false,
-}
+/** For the choice on the setup page: what is minimised, and what it is good for. */
+export const OBJECTIVE_CHOICES: {
+  key: string
+  name: string
+  formula: string
+  use: string
+  looksAt: string
+}[] = [
+  {
+    key: 'nse',
+    name: 'Nash–Sutcliffe (NSE)',
+    formula: '1 − NSE',
+    use: 'Follows the flood peaks. Most used in hydrology.',
+    looksAt:
+      'Errors are squared, so a few high flows decide the result. The same percentage error counts far more in a wet month than in a dry one.',
+  },
+  {
+    key: 'am',
+    name: 'Aggregated measure (AM)',
+    formula: '1 − AM',
+    use: 'Balances shape, peaks and total water volume.',
+    looksAt:
+      'AM is the average of three parts: how well the shape and size of the variations match, the Nash–Sutcliffe efficiency, and how close the total volume is.',
+  },
+  {
+    key: 'kge',
+    name: 'Kling–Gupta (KGE)',
+    formula: '1 − KGE',
+    use: 'Balances timing, variation and mean flow.',
+    looksAt:
+      'KGE combines three parts: the correlation in time, the ratio of the variations, and the ratio of the mean flows.',
+  },
+  {
+    key: 'log_nse',
+    name: 'Low flows (log NSE)',
+    formula: '1 − NSE of log Q',
+    use: 'Follows dry periods and groundwater flow.',
+    looksAt: 'Errors are compared as ratios, so dry months count as much as wet ones.',
+  },
+  {
+    key: 'boxcox',
+    name: 'Box–Cox residuals',
+    formula: 'Σ (transformed error)²',
+    use: 'High and low flows count more equally.',
+    looksAt:
+      'The transformation shrinks high flows, so wet months still count more, but far less than with plain squared errors.',
+  },
+  {
+    key: 'boxcox_arima',
+    name: 'Box–Cox with ARIMA errors',
+    formula: 'Σ (independent error)²',
+    use: 'As Box–Cox, and removes the link between the errors of following days. The method of Safari (2012).',
+    looksAt:
+      'After the transformation, the part of each error that follows from the days before is removed. Only the new, independent part is squared and summed.',
+  },
+  {
+    key: 'sse',
+    name: 'Sum of squared errors',
+    formula: 'Σ (Q measured − Q simulated)²',
+    use: 'Has the same best values as Nash–Sutcliffe.',
+    looksAt: 'Errors are squared, so a few high flows decide the result.',
+  },
+]
+
+export const METHOD_CHOICES: { key: string; name: string; use: string }[] = [
+  {
+    key: 'dds',
+    name: 'DDS',
+    use: 'Searches widely first, then closer to the best. Good when model runs are slow.',
+  },
+  { key: 'sce', name: 'SCE-UA', use: 'Several groups search together. Thorough, needs more runs.' },
+  {
+    key: 'de',
+    name: 'Differential evolution',
+    use: 'A population that improves by mixing. Needs more runs.',
+  },
+  {
+    key: 'gml',
+    name: 'GML, the method of PEST',
+    use: 'Follows the slope from the present values. Quick, but can stop in a local best.',
+  },
+  {
+    key: 'lhs',
+    name: 'Latin hypercube',
+    use: 'Spreads the runs evenly without learning. For comparison.',
+  },
+]
 
 /** GML minimises a sum of squares, so it cannot use every objective. */
 export const methodsFor = (objective: string) =>
-  Object.keys(METHODS).filter(
-    (method) => method !== 'gml' || ['nse', 'sse', 'boxcox', 'boxcox_arima'].includes(objective),
+  Object.keys(METHODS).filter((method) => method !== 'gml' || LEAST_SQUARES.includes(objective))
+
+const LEAST_SQUARES = ['nse', 'sse', 'boxcox', 'boxcox_arima']
+const ARIMA_COEFFICIENTS = 2
+
+/** Fewer model runs than this cannot work (rffm-wetspa, check_budget). */
+export function fewestRuns(method: string, objective: string, parameters = 6): number {
+  const extra = objective === 'boxcox_arima' ? ARIMA_COEFFICIENTS : 0
+  const needed = method === 'gml' ? parameters + extra + 4 : 2
+  if (!objective.startsWith('boxcox')) return needed
+  // Two calibrations share the runs, and the first one gets 40 %.
+  const first = (runs: number) => Math.max(2, Math.floor(runs * 0.4))
+  let runs = needed
+  while (Math.min(first(runs), runs - first(runs)) < needed) runs++
+  return runs
+}
+
+/** What the model runs are for, in the order of the calibration. */
+export type RunPlan = { name: string; runs: number }[]
+
+/** As rffm-wetspa counts them (calibrate_basin and planned_runs), with the whole budget used. */
+export function plannedRuns(
+  options: Pick<CalibrationOptions, 'distributed' | 'budget' | 'trajectories' | 'objective'>,
+  parameters: number,
+): RunPlan {
+  const { distributed, budget, trajectories, objective } = options
+  const ends = distributed ? 2 : 1
+  const both = distributed ? ', in both models' : ''
+  const plan: RunPlan = [
+    { name: `The values you have now${both}`, runs: ends },
+    { name: 'Sensitivity analysis', runs: trajectories * (parameters + 1) },
+  ]
+  if (budget === 0) return plan
+  const arima = objective === 'boxcox_arima' ? ARIMA_COEFFICIENTS : 0
+  plan.push(
+    { name: 'Search', runs: budget },
+    {
+      name: 'Extra runs that prepare the search and repeat the best one',
+      runs: 1 + (objective.startsWith('boxcox') ? 1 : 0) + arima,
+    },
   )
-
-/** Fewer model runs than this cannot work with the six parameters (rffm-wetspa, check_budget). */
-export function fewestRuns(method: string, objective: string): number {
-  if (method !== 'gml') return objective.startsWith('boxcox') ? 4 : 2
-  return { boxcox: 25, boxcox_arima: 30 }[objective] ?? 10
-}
-
-/** The fields as text, because a number that is being typed can be empty for a moment. */
-export interface CalibrationChoice {
-  only_sensitivity: boolean
-  method: string
-  objective: string
-  budget: string
-  trajectories: string
-  warmup_days: string
-  validation_suffix: string
-  distributed: boolean
-}
-
-export function toChoice(options: CalibrationOptions): CalibrationChoice {
-  return {
-    only_sensitivity: options.budget === 0,
-    method: options.method,
-    objective: options.objective,
-    budget: String(options.budget),
-    trajectories: String(options.trajectories),
-    warmup_days: String(options.warmup_days),
-    validation_suffix: options.validation_suffix ?? '',
-    distributed: options.distributed,
+  if (LEAST_SQUARES.includes(objective)) {
+    plan.push({ name: 'Statistics of the best values', runs: parameters + arima })
   }
+  plan.push({ name: `The best values, over all years${both}`, runs: ends })
+  return plan
 }
 
-export function toOptions(choice: CalibrationChoice): CalibrationOptions {
-  return {
-    method: choice.method,
-    objective: choice.objective,
-    budget: choice.only_sensitivity ? 0 : Number(choice.budget),
-    trajectories: Number(choice.trajectories),
-    warmup_days: Number(choice.warmup_days),
-    validation_suffix: choice.validation_suffix || null,
-    distributed: choice.distributed,
-  }
-}
+export const sumRuns = (plan: RunPlan) => plan.reduce((sum, { runs }) => sum + runs, 0)
 
 /** The measures of a run in one period; null where undefined. */
 export type Measures = Record<

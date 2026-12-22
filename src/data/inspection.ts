@@ -6,6 +6,7 @@ export type Table = 'precipitation' | 'evaporation' | 'temperature' | 'flow'
 export interface Finding {
   /** The same problem in the same data keeps this key. */
   key: string
+  code: string
   severity: 'error' | 'warning'
   title: string
   message: string
@@ -14,6 +15,20 @@ export interface Finding {
   /** Days, or null when the problem has no dates. */
   start: string | null
   end: string | null
+}
+
+export interface InputParameter {
+  name: string
+  unit: string
+  meaning: string
+  /** What the settings file of the basin holds now. */
+  value: number
+  lower: number
+  upper: number
+  /** Searched on a log scale, so its range must stay above zero. */
+  log: boolean
+  /** One of those that are calibrated by default. */
+  calibrated: boolean
 }
 
 export interface MonthlyValues {
@@ -40,6 +55,7 @@ export interface Inspection {
   cells: number | null
   subbasins: number | null
   areaKm2: number | null
+  parameters: InputParameter[]
   /** The errors first. */
   findings: Finding[]
   /** null when the computer does not share them */
@@ -76,12 +92,35 @@ function finding(v: unknown): Finding {
   }
   return {
     key: [v.code, v.table, v.station, v.start, v.end].map((part) => String(part ?? '')).join('|'),
+    code: String(v.code),
     severity: v.severity,
     title: TITLES[String(v.code)] ?? 'Something else was found',
     message: v.message,
     table: TABLES.includes(v.table) ? (v.table as Table) : null,
     start: day(v.start),
     end: day(v.end),
+  }
+}
+
+function parameter(v: unknown): InputParameter {
+  if (
+    !isObject(v) ||
+    typeof v.name !== 'string' ||
+    !isNumber(v.value) ||
+    !isNumber(v.lower) ||
+    !isNumber(v.upper)
+  ) {
+    throw damaged('a parameter is not complete')
+  }
+  return {
+    name: v.name,
+    unit: textOrNull(v.unit) ?? '',
+    meaning: textOrNull(v.meaning) ?? '',
+    value: v.value,
+    lower: v.lower,
+    upper: v.upper,
+    log: v.log === true,
+    calibrated: v.calibrated === true,
   }
 }
 
@@ -117,10 +156,11 @@ export function readInspection(data: unknown): Inspection {
   }
   const basin = object(data, 'basin')
   const grid = isObject(basin.grid) ? basin.grid : {}
-  const { created, fingerprint, findings } = data
+  const { created, fingerprint, findings, parameters } = data
   if (typeof created !== 'string') throw damaged('“created” is missing')
   if (typeof fingerprint !== 'string') throw damaged('“fingerprint” is missing')
   if (!Array.isArray(findings)) throw damaged('“findings” is missing')
+  if (!Array.isArray(parameters)) throw damaged('“parameters” is missing')
   if (!isNumber(basin.dt_hours)) throw damaged('“dt_hours” is missing')
   return {
     name: textOrNull(basin.name) ?? '',
@@ -135,6 +175,7 @@ export function readInspection(data: unknown): Inspection {
     cells: numberOrNull(grid.cells),
     subbasins: numberOrNull(grid.subbasins),
     areaKm2: numberOrNull(grid.area_km2),
+    parameters: parameters.map(parameter),
     findings: findings.map(finding),
     monthly: isObject(data.monthly) ? monthly(data.monthly) : null,
   }

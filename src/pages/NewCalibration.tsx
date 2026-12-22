@@ -1,16 +1,39 @@
-import { useSearchParams } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
 import { ModelersOnly } from '../components/ModelersOnly'
 import { BasinStep } from '../components/setup/BasinStep'
 import { DataStep } from '../components/setup/DataStep'
-import { folderOf, isActive, type User } from '../data/api'
-import { MODELS, openFindings, useSetup, type Setup } from '../data/setup'
+import { ObjectiveStep } from '../components/setup/ObjectiveStep'
+import { ParameterStep } from '../components/setup/ParameterStep'
+import { PeriodStep } from '../components/setup/PeriodStep'
+import { ReviewStep } from '../components/setup/ReviewStep'
+import { SearchStep } from '../components/setup/SearchStep'
+import { api, folderOf, type User } from '../data/api'
+import { OBJECTIVE_CHOICES, sumRuns } from '../data/calibration'
+import { periodText } from '../data/dates'
+import {
+  checkSetup,
+  methodName,
+  MODELS,
+  useSetup,
+  withBasin,
+  type Check,
+  type Setup,
+  type StepId,
+} from '../data/setup'
+import { useAction } from '../data/useAction'
 import { useBasins, type Basin } from '../data/useBasins'
+import { useTimeText } from '../data/useTiming'
 
-const STEPS = [
+const STEPS: { id: StepId; name: string }[] = [
   { id: 'basin', name: 'Basin and model' },
   { id: 'data', name: 'Input data' },
-] as const
-type StepId = (typeof STEPS)[number]['id']
+  { id: 'periods', name: 'Periods' },
+  { id: 'objective', name: 'Objective' },
+  { id: 'parameters', name: 'Parameters' },
+  { id: 'search', name: 'Search' },
+  { id: 'review', name: 'Review' },
+]
 
 export function NewCalibration() {
   return (
@@ -21,22 +44,55 @@ export function NewCalibration() {
 }
 
 function SetupPage({ user }: { user: User }) {
-  const [search, setSearch] = useSearchParams()
+  const navigate = useNavigate()
+  const [query, setQuery] = useSearchParams()
   const { setup, change } = useSetup(user.id)
   const { basins, loaded, error, reload } = useBasins()
+  const starting = useAction()
+  const started = useRef(false)
+
+  // A link can name the basin: /runs/new-calibration?settings=<path>
+  const linked = query.get('settings')
+  const known = basins.some((b) => b.path === linked)
+  useEffect(() => {
+    if (!linked || !known) return
+    change((before) => withBasin(before, linked))
+    // Otherwise a reload would undo a later choice.
+    void setQuery({ step: 'basin' }, { replace: true })
+  }, [linked, known, change, setQuery])
+
   const basin = basins.find((b) => b.path === setup.path)
+  const check = checkSetup(setup, basin)
+  const total = check.runs && sumRuns(check.runs)
+  const time = useTimeText(setup.path, setup.distributed, total)
   const at = Math.max(
     0,
-    STEPS.findIndex((s) => s.id === search.get('step')),
+    STEPS.findIndex((s) => s.id === query.get('step')),
   )
-  const step = STEPS[at] ?? STEPS[0]
-  const go = (id: StepId) => void setSearch({ step: id })
-  const open: Record<StepId, string> = {
-    basin: [!basin && 'basin', setup.distributed === null && 'model'].filter(Boolean).join(', '),
-    data: dataState(setup, basin).open,
-  }
-  const next = STEPS[at + 1]
+  const step = STEPS[at]?.id ?? 'basin'
   const before = STEPS[at - 1]
+  const next = STEPS[at + 1]
+  const go = (id: StepId) => {
+    void setQuery({ step: id })
+    window.scrollTo?.({ top: 0 })
+  }
+
+  const start = () => {
+    // A second click can come before the button is switched off.
+    if (started.current || !check.options || !setup.path) return
+    started.current = true
+    const { options } = check
+    const { path } = setup
+    void starting.run(async () => {
+      try {
+        const run = await api.startCalibration(path, options)
+        await navigate(`/runs/${run.id}`)
+      } catch (problem) {
+        started.current = false
+        throw problem
+      }
+    })
+  }
 
   return (
     <div className="setup">
@@ -47,10 +103,10 @@ function SetupPage({ user }: { user: User }) {
               <li key={id}>
                 <button
                   type="button"
-                  aria-current={id === step.id ? 'step' : undefined}
+                  aria-current={id === step ? 'step' : undefined}
                   onClick={() => go(id)}
                 >
-                  {name} <small className={open[id] ? 'open' : 'done'}>{open[id] || 'Done'}</small>
+                  {name} <StepMark id={id} setup={setup} check={check} />
                 </button>
               </li>
             ))}
@@ -62,11 +118,41 @@ function SetupPage({ user }: { user: User }) {
           </p>
         )}
         {!loaded && !error && <p role="status">Loading…</p>}
-        {loaded && step.id === 'basin' && (
-          <BasinStep setup={setup} change={change} basins={basins} reload={reload} />
+        {loaded && step === 'basin' && (
+          <BasinStep
+            setup={setup}
+            change={change}
+            basins={basins}
+            reload={reload}
+            newPath={linked && !known ? linked : ''}
+          />
         )}
-        {loaded && step.id === 'data' && (
+        {loaded && step === 'data' && (
           <DataStep setup={setup} change={change} basin={basin} reload={reload} />
+        )}
+        {loaded && step === 'periods' && (
+          <PeriodStep setup={setup} change={change} data={basin?.data} periods={check.periods} />
+        )}
+        {step === 'objective' && (
+          <ObjectiveStep setup={setup} change={change} needed={!check.search.onlyTest} />
+        )}
+        {loaded && step === 'parameters' && (
+          <ParameterStep setup={setup} change={change} rows={check.parameters} />
+        )}
+        {step === 'search' && (
+          <SearchStep setup={setup} change={change} check={check} time={time} />
+        )}
+        {loaded && step === 'review' && (
+          <ReviewStep
+            setup={setup}
+            basin={basin}
+            check={check}
+            time={time}
+            busy={starting.busy}
+            error={starting.error}
+            onGo={go}
+            onStart={start}
+          />
         )}
         <div className="actions">
           {before && (
@@ -81,48 +167,95 @@ function SetupPage({ user }: { user: User }) {
           )}
         </div>
       </div>
-      <Summary setup={setup} basin={basin} />
+      <Summary setup={setup} basin={basin} check={check} total={total} time={time} onGo={go} />
     </div>
   )
 }
 
-/** The input data in a few words: what they are, and what is still open. */
-function dataState(setup: Setup, basin: Basin | undefined): { text: string; open: string } {
-  if (!basin) return { text: 'Not chosen', open: 'open' }
-  if (isActive(basin.latest)) return { text: 'Being checked', open: 'checking' }
-  if (basin.latest.status !== 'succeeded' || basin.problem) {
-    return { text: 'The check did not work', open: 'not checked' }
-  }
-  if (!basin.data) return { text: 'Loading…', open: 'open' }
-  const { errors, warnings } = openFindings(setup, basin.data)
-  if (errors) return { text: count(errors, 'problem') + ' to fix', open: `${errors} to fix` }
-  if (warnings)
-    return { text: count(warnings, 'warning') + ' to read', open: `${warnings} to read` }
-  return { text: 'Checked', open: '' }
+const openIn = (check: Check, step: StepId) => check.missing.filter((m) => m.step === step).length
+
+function StepMark({ id, setup, check }: { id: StepId; setup: Setup; check: Check }) {
+  if (id === 'review') return null
+  const open = openIn(check, id)
+  if (open) return <small className="open">{open} open</small>
+  // Without a basin there is nothing to say about its data and its parameters.
+  if (!check.periods && (id === 'data' || id === 'parameters')) return null
+  // Nothing was changed here, so the modeler may not have looked at it yet.
+  const untouched = (id === 'parameters' || id === 'search') && !Object.keys(setup[id]).length
+  return <small className="done">{untouched ? 'Suggested' : 'Done'}</small>
 }
 
-const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
-
-function Summary({ setup, basin }: { setup: Setup; basin: Basin | undefined }) {
-  const model = MODELS.find((m) => m.distributed === setup.distributed)
-  const rows = [
-    ['Basin', basin && folderOf(basin.path)],
-    ['Model', model?.name],
-    ['Input data', basin && dataState(setup, basin).text],
+function Summary(props: {
+  setup: Setup
+  basin: Basin | undefined
+  check: Check
+  total: number | null
+  time: string
+  onGo: (step: StepId) => void
+}) {
+  const { setup, basin, check, total, time, onGo } = props
+  const { periods, search } = check
+  const { calStart, calEnd, valStart, valEnd } = setup.dates
+  const known = periods !== null && periods.complete && !periods.errors.length
+  const active = check.parameters.filter((row) => row.on).length
+  const first = (step: StepId) => check.missing.find((m) => m.step === step)?.text
+  const rows: [step: StepId, name: string, value: string | undefined | false, open?: boolean][] = [
+    ['basin', 'Basin', basin && folderOf(basin.path)],
+    [
+      'basin',
+      'Model',
+      MODELS.find((m) => m.distributed === setup.distributed)?.name ?? 'Choose a model',
+      setup.distributed === null,
+    ],
+    ['data', 'Input data', basin && !openIn(check, 'data') && 'Checked'],
+    ['periods', 'Calibration period', known && periodText(calStart, calEnd)],
+    [
+      'periods',
+      'Validation period',
+      setup.noValidation ? 'None' : known && periodText(valStart, valEnd),
+    ],
+    [
+      'objective',
+      'Minimise',
+      search.onlyTest
+        ? 'Not needed'
+        : OBJECTIVE_CHOICES.find((o) => o.key === setup.objective)?.name,
+    ],
+    [
+      'parameters',
+      'Parameters',
+      active > 0 && !openIn(check, 'parameters') && `${active} searched`,
+    ],
+    [
+      'search',
+      'Search',
+      !openIn(check, 'search') &&
+        (search.onlyTest
+          ? 'Only test the parameters'
+          : `${methodName(search.method)}, ${search.budget} runs`),
+    ],
   ]
   return (
     <aside aria-labelledby="summary" className="setup-summary">
       <h2 id="summary">Your calibration</h2>
-      <dl>
-        {rows.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd className={value ? undefined : 'open'}>{value || 'Not chosen'}</dd>
-          </div>
+      <ul>
+        {rows.map(([step, name, value, open = !value]) => (
+          <li key={name}>
+            <button type="button" onClick={() => onGo(step)}>
+              <span>{name}</span>
+              <strong className={open ? 'open' : undefined}>
+                {value || first(step) || 'Not known yet'}
+              </strong>
+            </button>
+          </li>
         ))}
-      </dl>
+      </ul>
+      <p>
+        {total !== null && <strong>{total} model runs. </strong>}
+        Estimated time: {time}
+      </p>
       <p className="muted">
-        Your choices stay in this browser. Nothing starts before you press Start in the last step.
+        Your choices stay in this browser. Nothing starts before you press Start in the review.
       </p>
     </aside>
   )

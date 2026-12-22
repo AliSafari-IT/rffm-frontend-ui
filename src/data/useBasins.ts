@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { api, isActive, type Computer, type ModelRun } from './api'
+import { api, isActive, type Computer, type InspectionOptions, type ModelRun } from './api'
 import { readInspection, type Inspection } from './inspection'
 import { usePolling } from './usePolling'
 
@@ -11,6 +11,8 @@ export interface Basin {
   /** The newest check that is finished. */
   done?: ModelRun
   data?: Inspection
+  /** The ending of the second set of tables that was checked too. */
+  suffix?: string | null
   /** Why the finished check cannot be shown. */
   problem?: string
 }
@@ -20,7 +22,7 @@ const anyActive = (checks: ModelRun[]) => checks.some(isActive)
 /** Every basin that was checked, the last one first, with the result of its last check. */
 export function useBasins() {
   const { data: checks, error, reload } = usePolling(api.checks, anyActive)
-  const [read, setRead] = useState<Record<string, { data?: Inspection; problem?: string }>>({})
+  const [read, setRead] = useState<Record<string, Pick<Basin, 'data' | 'suffix' | 'problem'>>>({})
   const asked = useRef(new Set<string>())
 
   const known = useMemo(() => {
@@ -38,9 +40,11 @@ export function useBasins() {
       if (!done || asked.current.has(done.id)) continue
       const { id } = done
       asked.current.add(id)
-      api
-        .runResults(id)
-        .then((file) => ({ data: readInspection(file) }))
+      Promise.all([api.runResults(id), api.run(id)])
+        .then(([file, { options }]) => ({
+          data: readInspection(file),
+          suffix: (options as InspectionOptions | null)?.validation_suffix ?? null,
+        }))
         .catch((problem: unknown) => ({
           problem: problem instanceof Error ? problem.message : String(problem),
         }))
