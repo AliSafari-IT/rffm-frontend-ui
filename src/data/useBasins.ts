@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   api,
   ApiError,
@@ -8,6 +8,7 @@ import {
   type ModelRun,
 } from './api'
 import { readInspection, type Inspection } from './inspection'
+import { useNow } from './useNow'
 import { POLL_MS, usePolling } from './usePolling'
 
 /** A basin is known by its settings file, once its input data was checked. */
@@ -86,17 +87,25 @@ const CONNECTED_MS = 2 * 60 * 1000
 export const isConnected = (computer: Computer, now: number) =>
   computer.last_seen_at !== null && now - Date.parse(computer.last_seen_at) < CONNECTED_MS
 
-/** null: no computer is linked. undefined: not known yet. */
-export function useConnection(): Computer | 'away' | null | undefined {
-  const load = useCallback(async () => {
-    const computers = await api.computers()
-    if (computers.length === 0) return null
-    return computers.find((computer) => isConnected(computer, Date.now())) ?? 'away'
-  }, [])
+/** The linked computers, the one with the last contact first. undefined: not known yet. */
+export function useComputers(): Computer[] | undefined {
   // A computer that is switched on later must show up without a reload.
-  const { data, error } = usePolling(load, always)
+  const { data, error } = usePolling(loadComputers, always)
   // What was true before the connection was lost may no longer be.
   return error ? undefined : data
 }
+
+/** null: no computer is linked. undefined: not known yet. */
+export function useConnection(): Computer | 'away' | null | undefined {
+  const computers = useComputers()
+  const now = useNow(true)
+  if (!computers) return undefined
+  const [last] = computers
+  if (!last) return null
+  return isConnected(last, now) ? last : 'away'
+}
+
+const seen = (computer: Computer) => Date.parse(computer.last_seen_at ?? '') || 0
+const loadComputers = async () => (await api.computers()).sort((a, b) => seen(b) - seen(a))
 
 const always = () => true

@@ -1,4 +1,4 @@
-import { calibrationOptions, type ModelRunDetail } from '../data/api'
+import { calibrationOptions, searchProgress, type ModelRunDetail } from '../data/api'
 import { OBJECTIVE_CHOICES, OBJECTIVES } from '../data/calibration'
 import { durationText } from '../data/dates'
 import { amClass, fixed } from '../data/scores'
@@ -22,7 +22,7 @@ const SQUARES = ['sse', 'boxcox', 'boxcox_arima']
 export function CalibrationProgress({ run }: { run: ModelRunDetail }) {
   const now = useNow(run.status === 'running')
   const options = calibrationOptions(run)
-  const { progress } = run
+  const progress = searchProgress(run)
   if (!options) return null
   const going = run.status === 'running'
   if (!progress) {
@@ -98,7 +98,8 @@ export function CalibrationProgress({ run }: { run: ModelRunDetail }) {
 /** The charts of the search. All of them are about the calibration years. */
 export function SearchCharts({ run }: { run: ModelRunDetail }) {
   const options = calibrationOptions(run)
-  const { progress, scores } = run
+  const { scores } = run
+  const progress = searchProgress(run)
   if (!options || !progress) return null
   const objective = OBJECTIVE_CHOICES.find((o) => o.key === options.objective)
   const { best_parameters: best, monthly, sensitivity } = progress

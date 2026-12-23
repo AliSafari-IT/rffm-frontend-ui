@@ -153,10 +153,12 @@ function Token({ name, token, onClose }: { name: string; token: string; onClose:
       <code className="token">{token}</code>
       <p>
         On that computer, make a file that only you can read, and paste the token in it. Then start
-        the runner.
+        the runner. If it is on already, restart it, because it still uses the old token:
       </p>
       <pre className="code">
-        {'install -m 600 /dev/null ~/.config/rffm/token\nnano ~/.config/rffm/token'}
+        {
+          'install -m 600 /dev/null ~/.config/rffm/token\nnano ~/.config/rffm/token\nsystemctl --user restart rffm-runner'
+        }
       </pre>
       <div className="row-actions">
         <button type="button" className="button small primary" onClick={() => void copy()}>

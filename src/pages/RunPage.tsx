@@ -2,6 +2,8 @@ import { useCallback } from 'react'
 import { Link, useParams } from 'react-router'
 import { CalibrationProgress, SearchCharts } from '../components/CalibrationProgress'
 import { CalibrationResult } from '../components/CalibrationResult'
+import { Connection } from '../components/Connection'
+import { ModelRunProgress } from '../components/ModelRunProgress'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { ModelersOnly } from '../components/ModelersOnly'
 import { RunStatusBadge } from '../components/RunStatusBadge'
@@ -12,32 +14,33 @@ import {
   isActive,
   resultsUrl,
   RUN_TYPES,
+  searchProgress,
   type DatePeriod,
   type ModelRunDetail,
+  type User,
 } from '../data/api'
 import { METHODS, OBJECTIVES, runsAfterStop } from '../data/calibration'
 import { periodText } from '../data/dates'
 import { useAction } from '../data/useAction'
-import { useConnection } from '../data/useBasins'
 import { usePolling } from '../data/usePolling'
 
 export function RunPage() {
   const { id = '' } = useParams()
   return (
     <ModelersOnly title="Run" wide>
-      {() => (
+      {(user) => (
         <>
           <p>
             <Link to="/runs">All runs</Link>
           </p>
-          <Run key={id} id={id} />
+          <Run key={id} id={id} user={user} />
         </>
       )}
     </ModelersOnly>
   )
 }
 
-function Run({ id }: { id: string }) {
+function Run({ id, user }: { id: string; user: User }) {
   const load = useCallback(() => api.run(id), [id])
   const { data: run, error, reload } = usePolling(load, isActive)
   const calibration = run?.type === 'calibrate_basin'
@@ -52,6 +55,8 @@ function Run({ id }: { id: string }) {
       {run ? (
         <>
           <Status run={run} />
+          {isActive(run) && <Connection run={run} mine={run.owner_id === user.id} />}
+          {run.type === 'run_package' && <ModelRunProgress run={run} />}
           {!calibration && <Facts run={run} />}
           {calibration && <CalibrationProgress run={run} />}
           {isActive(run) && <EndRun run={run} reload={reload} />}
@@ -148,7 +153,7 @@ function EndRun({ run, reload }: { run: ModelRunDetail; reload: () => void }) {
     })
   return (
     <>
-      {run.stop_requested && run.progress?.step === 'calibration' && (
+      {run.stop_requested && searchProgress(run)?.step === 'calibration' && (
         <p className="note" role="status">
           <strong>The search stops and keeps its best values.</strong> Your computer hears it within
           half a minute and lets the run that is going on end. About {left} final runs follow, and
@@ -191,25 +196,10 @@ function Status({ run }: { run: ModelRunDetail }) {
         <RunStatusBadge status={run.status} />{' '}
         {run.type === 'calibrate_basin' &&
           `${RUN_TYPES[run.type]} of ${folderOf(run.config_path)}${run.runner ? ` on ${run.runner}` : ''}. `}
-        {run.status === 'queued' && <Waiting run={run} />}
       </p>
       {run.error && <p className="note error">{run.error}</p>}
     </>
   )
-}
-
-function Waiting({ run }: { run: ModelRunDetail }) {
-  const computer = useConnection()
-  if (run.needs_newer_runner) {
-    return 'It waits for a newer runner. Update the runner on your computer.'
-  }
-  if (run.attempts > 0) {
-    return 'The connection with your computer was lost. The run goes on when it is back. If the runner was stopped, the run starts again from the beginning.'
-  }
-  if (computer === 'away' || computer === null) {
-    return 'Your computer is not connected. The run starts when the runner on it is on.'
-  }
-  return 'It starts when the runner on your computer is on and free.'
 }
 
 const period = (value: DatePeriod | null | undefined) =>
