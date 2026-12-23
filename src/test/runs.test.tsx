@@ -218,9 +218,87 @@ describe('a check of the input data among the runs', () => {
   it('says that it waits for a newer runner', async () => {
     fakeApi({
       'GET /me': [200, ada],
+      'GET /runners': [200, [laptop]],
       'GET /jobs/run-1': [200, run({ type: 'inspection', needs_newer_runner: true })],
     })
     open('/runs/run-1')
     expect(await screen.findByText(/waits for a newer runner/)).toBeInTheDocument()
+  })
+})
+
+describe('what a model run is doing', () => {
+  const seen = (secondsAgo: number) => ({
+    ...laptop,
+    last_seen_at: new Date(Date.now() - secondsAgo * 1000).toISOString(),
+  })
+  const show = (change: Partial<ModelRunDetail>, computers: unknown[], runs: unknown[] = []) => {
+    fakeApi({
+      'GET /me': [200, ada],
+      'GET /runners': [200, computers],
+      [LIST]: [200, runs],
+      'GET /jobs/run-1': [200, run(change)],
+    })
+    open('/runs/run-1')
+  }
+  const started = (secondsAgo: number) => ({
+    status: 'running' as const,
+    attempts: 1,
+    runner: 'Laptop',
+    started_at: new Date(Date.now() - secondsAgo * 1000).toISOString(),
+  })
+
+  it('says what to do when the computer is not connected', async () => {
+    show({}, [seen(300)])
+    expect(await screen.findByText('Your computer is not connected.')).toBeInTheDocument()
+    expect(screen.getByText(/Last contact with Laptop: 5 min 0\d s ago/)).toBeInTheDocument()
+    expect(screen.getByText('systemctl --user restart rffm-runner')).toBeInTheDocument()
+  })
+
+  it('says that the run starts soon, or what it waits for', async () => {
+    show({}, [laptop, { ...seen(5), id: 'c2', name: 'Desktop' }])
+    expect(await screen.findByText('Desktop is connected.')).toBeInTheDocument()
+    expect(await screen.findByText('The run starts within a few seconds.')).toBeInTheDocument()
+  })
+
+  it('names the run that goes first', async () => {
+    const other = run({ id: 'run-0', status: 'running', config_path: 'basins/rhine/config.json' })
+    show({}, [seen(5)], [run(), other])
+    expect(await screen.findByText(/busy with/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'basins/rhine' })).toHaveAttribute(
+      'href',
+      '/runs/run-0',
+    )
+  })
+
+  it('shows the stage, the percentage and the time left', async () => {
+    const progress = { step: 'simulation', model: 'distributed', done: 40, total: 100 } as const
+    show({ ...started(300), progress: { ...progress, seconds_left: 430 } }, [seen(3)])
+    expect(
+      await screen.findByRole('heading', { name: 'Step 2 of 3: Calculate the flow' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Calculate the flow' })).toHaveValue(40)
+    expect(screen.getByRole('progressbar', { name: 'Read the input' })).toHaveValue(100)
+    expect(screen.getByText('40%')).toBeInTheDocument()
+    expect(screen.getByText('7 min 10 s')).toBeInTheDocument()
+    expect(screen.getByText(/^5 min 0\d s$/)).toBeInTheDocument()
+  })
+
+  it('does not promise a time before it is known', async () => {
+    const progress = { step: 'reading', model: 'semi', done: 0, total: 100 } as const
+    show({ ...started(5), progress }, [seen(3)])
+    expect(await screen.findByText('Not known yet')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Read the input' })).not.toHaveAttribute('value')
+  })
+
+  it('says that an older model tells nothing', async () => {
+    show(started(90), [seen(3)])
+    expect(await screen.findByText(/too old to tell how far it is/)).toBeInTheDocument()
+    expect(screen.queryByText('Time left, about')).not.toBeInTheDocument()
+  })
+
+  it('does not call the computer of somebody else yours', async () => {
+    show({ owner_id: 'somebody' }, [seen(300)])
+    expect(await screen.findByText(/runner of its owner/)).toBeInTheDocument()
+    expect(screen.queryByText('Your computer is not connected.')).not.toBeInTheDocument()
   })
 })

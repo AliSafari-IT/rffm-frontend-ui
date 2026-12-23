@@ -1,5 +1,5 @@
 import { useMemo, useState, type PointerEvent } from 'react'
-import type { ModelRunDetail } from '../data/api'
+import { searchProgress, type ModelRunDetail } from '../data/api'
 import { fixed } from '../data/scores'
 import { searchScores } from '../data/search'
 
@@ -10,8 +10,8 @@ const label = (value: number) => String(Number(value.toPrecision(3)))
 
 /** Every run of the search as a dot, with a line for the best so far. */
 export function ScoreChart({ run }: { run: ModelRunDetail }) {
-  const { scores, progress } = run
-  const from = progress?.scores_from ?? 0
+  const { scores } = run
+  const from = searchProgress(run)?.scores_from ?? 0
   const data = useMemo(() => searchScores(scores ?? [], from), [scores, from])
   const [at, setAt] = useState<number | null>(null)
   if (!data) return null

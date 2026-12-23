@@ -1,7 +1,7 @@
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { CalibrationOptions, ModelRunDetail } from '../data/api'
+import type { CalibrationProgress, CalibrationOptions, ModelRunDetail } from '../data/api'
 import { readCalibration } from '../data/calibration'
 import { validationVerdict } from '../data/scores'
 import { secondsLeft } from '../data/search'
@@ -134,7 +134,7 @@ describe('a running calibration', () => {
 })
 
 describe('the live page', () => {
-  const searching = (change: Partial<NonNullable<ModelRunDetail['progress']>> = {}) => ({
+  const searching = (change: Partial<CalibrationProgress> = {}) => ({
     step: 'calibration' as const,
     model: 'semi' as const,
     done: 4,
@@ -202,12 +202,21 @@ describe('the live page', () => {
   })
 
   it('says that the computer is not connected while the calibration waits', async () => {
-    live({ status: 'queued', attempts: 0, runner: null, started_at: null })
+    live({ status: 'queued', attempts: 0, runner: null, started_at: null }, [
+      { id: 'c1', name: 'Laptop', created_at: '2026-12-21T10:00:00Z', last_seen_at: null },
+    ])
     expect(await screen.findByText(/Your computer is not connected/)).toBeInTheDocument()
   })
 
   it('says that the connection was lost', async () => {
-    live({ status: 'queued', attempts: 1, progress: searching(), scores })
+    live({ status: 'queued', attempts: 1, progress: searching(), scores }, [
+      {
+        id: 'c1',
+        name: 'Laptop',
+        created_at: '2026-12-21T10:00:00Z',
+        last_seen_at: '2026-12-22T08:30:00Z',
+      },
+    ])
     expect(await screen.findByText(/connection with your computer was lost/)).toBeInTheDocument()
   })
 

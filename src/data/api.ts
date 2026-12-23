@@ -66,6 +66,16 @@ export interface CalibrationProgress {
   monthly?: MonthlyFlow | null
 }
 
+/** How far a single model run is. */
+export interface ModelRunProgress {
+  step: 'reading' | 'simulation' | 'writing'
+  model: 'semi' | 'distributed' | null
+  /** Percent of the simulation. */
+  done: number
+  total: number
+  seconds_left?: number | null
+}
+
 export interface MonthlyFlow {
   months: string[]
   observed_m3s: (number | null)[]
@@ -94,13 +104,23 @@ export interface ModelRunDetail extends ModelRun {
   log: string[]
   /** Only for a calibration. A check of the input data has other options. */
   options: CalibrationOptions | InspectionOptions | null
-  progress: CalibrationProgress | null
+  progress: CalibrationProgress | ModelRunProgress | null
   /** Of every run of the search: the minimised value and AM. null: it could not be computed. */
   scores?: [value: number | null, am: number | null][]
   /** The search can be ended now, with its best values. */
   can_stop?: boolean
   stop_requested?: boolean
 }
+
+const RUN_STEPS = ['reading', 'simulation', 'writing']
+
+/** null while a calibration has not told anything, and for other runs. */
+export const searchProgress = ({ progress }: ModelRunDetail) =>
+  progress && !RUN_STEPS.includes(progress.step) ? (progress as CalibrationProgress) : null
+
+/** null while a model run has not told anything, and for other runs. */
+export const modelRunProgress = ({ progress }: ModelRunDetail) =>
+  progress && RUN_STEPS.includes(progress.step) ? (progress as ModelRunProgress) : null
 
 export const RUNS_PER_PAGE = 50
 

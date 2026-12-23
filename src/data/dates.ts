@@ -21,6 +21,14 @@ export const dayText = (day: string) =>
 
 export const periodText = (from: string, to: string) => `${dayText(from)} to ${dayText(to)}`
 
+/** For something that a person watches: 45 s, 3 min 05 s. */
+export function clockText(seconds: number): string {
+  const whole = Math.max(0, Math.round(seconds))
+  if (whole < 60) return `${whole} s`
+  if (whole >= 3600) return durationText(whole)
+  return `${Math.floor(whole / 60)} min ${String(whole % 60).padStart(2, '0')} s`
+}
+
 export function durationText(seconds: number): string {
   if (seconds < 90 * 60) return `${Math.max(1, Math.round(seconds / 60))} min`
   if (seconds < 48 * 3600) return `${(seconds / 3600).toFixed(1)} hours`
