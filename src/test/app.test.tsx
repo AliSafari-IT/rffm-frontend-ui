@@ -31,6 +31,14 @@ describe('app', () => {
     expect(screen.getByText(/pestpp-glm\./)).toBeInTheDocument()
   })
 
+  it('shows next to the logo that RFFM is in development, with a link to what is missing', async () => {
+    const router = renderAt('/map')
+    await userEvent.click(screen.getByRole('link', { name: 'In development' }))
+    expect(router.state.location.pathname).toBe('/guide/limits')
+    await userEvent.click(screen.getByRole('link', { name: 'RFFM home' }))
+    expect(router.state.location.pathname).toBe('/')
+  })
+
   it('sends the old WetSpa address to the RFFM model page', () => {
     const router = renderAt('/models/wetspa')
     expect(router.state.location.pathname).toBe('/models/rffm')
