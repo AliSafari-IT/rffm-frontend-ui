@@ -3,6 +3,7 @@ import { Layout } from './components/Layout'
 import { Account } from './pages/Account'
 import { Calibration } from './pages/Calibration'
 import { Explorer } from './pages/Explorer'
+import { GuideRoute } from './pages/guide'
 import { Home } from './pages/Home'
 import { NewCalibration } from './pages/NewCalibration'
 import { NotFound } from './pages/NotFound'
@@ -24,6 +25,8 @@ export const routes: RouteObject[] = [
       { path: 'models/wetspa', element: <Navigate to="/models/rffm" replace /> },
       { path: 'calibration', element: <Calibration /> },
       { path: 'explorer', element: <Explorer /> },
+      { path: 'guide', element: <GuideRoute /> },
+      { path: 'guide/:page', element: <GuideRoute /> },
       {
         path: 'map',
         element: (

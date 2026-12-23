@@ -1,0 +1,80 @@
+import { Page, Table } from './parts'
+
+export function Privacy() {
+  return (
+    <>
+      <h1>Privacy and roles</h1>
+      <p className="lead">
+        Your maps, series and settings files stay on your computer. The website gets the results of
+        the runs that you start here.
+      </p>
+
+      <h2>What is sent</h2>
+      <Table
+        caption="What your computer sends to this website"
+        head={['Data', 'Sent?']}
+        rows={[
+          ['Maps, station places and station series', 'Never'],
+          [
+            'Results of a run',
+            'Yes: simulated flow and the mean rainfall of the basin for every step, totals of the water balance, parameter values and scores',
+          ],
+          [
+            'Result of the input check',
+            'Yes: names of the tables, dates, number of stations, size of the basin, and the findings',
+          ],
+          [
+            'The last lines of the log',
+            'Yes, at most 50, without the names of folders outside the workspace',
+          ],
+          ['Progress of a calibration', 'Yes: scores of the runs, best values and sensitivity'],
+          [
+            'Measured flow for every step',
+            <>
+              Only when you set <code>include_observed</code> to true
+            </>,
+          ],
+          [
+            'Monthly rainfall, evaporation and flow',
+            <>
+              Only when you set <code>share_monthly_values</code> to true
+            </>,
+          ],
+        ]}
+      />
+      <p>
+        If the rainfall of your basin is confidential too, run the model in the terminal and not
+        from this website. Nothing is sent then.
+      </p>
+      <p>
+        A results file that you open in the results explorer from your own disk is read in your
+        browser and is not sent.
+      </p>
+
+      <h2>Who can see your runs</h2>
+      <Table
+        caption="Roles"
+        head={['Role', 'Can do']}
+        rows={[
+          ['Without an account', 'Read the pages and use the results explorer'],
+          ['User', 'The same, and has an account'],
+          ['Modeler', 'Link computers, start runs, and see and cancel their own runs'],
+          [
+            'Admin',
+            'The same, see and cancel the runs of everybody, and give or take away the role modeler',
+          ],
+        ]}
+      />
+      <p>Other modelers do not see your runs. A run cannot be deleted on the website yet.</p>
+
+      <h2>What the website can do on your computer</h2>
+      <p>
+        It can ask the runner for three things: check the input data, run a model, and calibrate
+        one. The runner opens only settings files inside your workspace folder, and it makes contact
+        itself, so your computer does not have to be open to the internet. The token of a computer
+        works until you unlink it on the account page. See{' '}
+        <Page to="connect">Connect your computer</Page>.
+      </p>
+    </>
+  )
+}

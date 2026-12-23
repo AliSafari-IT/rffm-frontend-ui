@@ -77,6 +77,9 @@ export function Home() {
             <Link to="/models/rffm" className="button">
               About the RFFM model
             </Link>
+            <Link to="/guide" className="button">
+              Read the user guide
+            </Link>
           </div>
         </div>
       </section>
