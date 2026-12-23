@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { NavLink, Outlet, useLocation, type Location } from 'react-router'
 import { REPO_URL } from '../config'
 import { AccountMenu } from './AccountMenu'
 import { SessionProvider } from './SessionProvider'
@@ -16,10 +16,10 @@ const NAV = [
 ]
 
 export function Layout() {
-  // The menu is open for one visit to a page, so following a link closes it.
-  const { key } = useLocation()
-  const [openAt, setOpenAt] = useState<string>()
-  const open = openAt === key
+  // Every step, also Back, gives a new location object, so the menu closes when a page opens.
+  const location = useLocation()
+  const [openAt, setOpenAt] = useState<Location>()
+  const open = openAt === location
   return (
     <SessionProvider>
       <div className="shell">
@@ -37,7 +37,7 @@ export function Layout() {
             type="button"
             className="button small menu-button"
             aria-expanded={open}
-            onClick={() => setOpenAt(open ? undefined : key)}
+            onClick={() => setOpenAt(open ? undefined : location)}
           >
             Menu
           </button>

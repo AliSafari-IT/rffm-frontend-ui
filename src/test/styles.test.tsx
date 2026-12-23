@@ -81,4 +81,8 @@ it('closes the menu of a phone when a page opens', async () => {
   expect(button).toHaveAttribute('aria-expanded', 'true')
   await router.navigate('/scenarios')
   await waitFor(() => expect(button).toHaveAttribute('aria-expanded', 'false'))
+  await router.navigate(-1)
+  await waitFor(() => expect(router.state.location.pathname).toBe('/map'))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Map' })).toBeInTheDocument()
+  expect(button).toHaveAttribute('aria-expanded', 'false')
 })
