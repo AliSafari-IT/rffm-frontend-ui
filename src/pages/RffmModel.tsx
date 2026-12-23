@@ -3,7 +3,7 @@ import { WetSpaConcept } from '../components/WetSpaConcept'
 
 export function RffmModel() {
   return (
-    <section className="page narrow prose">
+    <section className="page prose">
       <p className="eyebrow">Model</p>
       <h1>RFFM hydrological model</h1>
       <p className="lead">

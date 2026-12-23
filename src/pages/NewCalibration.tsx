@@ -38,7 +38,7 @@ const STEPS: { id: StepId; name: string }[] = [
 
 export function NewCalibration() {
   return (
-    <ModelersOnly title="Set up a calibration" wide>
+    <ModelersOnly title="Set up a calibration">
       {(user) => <SetupPage key={user.id} user={user} />}
     </ModelersOnly>
   )
@@ -102,22 +102,22 @@ function SetupPage({ user }: { user: User }) {
 
   return (
     <div className="setup">
+      <nav aria-label="Steps" className="steps">
+        <ol>
+          {STEPS.map(({ id, name }) => (
+            <li key={id}>
+              <button
+                type="button"
+                aria-current={id === step ? 'step' : undefined}
+                onClick={() => go(id)}
+              >
+                {name} <StepMark id={id} setup={setup} check={check} />
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
       <div className="setup-main">
-        <nav aria-label="Steps" className="steps">
-          <ol>
-            {STEPS.map(({ id, name }) => (
-              <li key={id}>
-                <button
-                  type="button"
-                  aria-current={id === step ? 'step' : undefined}
-                  onClick={() => go(id)}
-                >
-                  {name} <StepMark id={id} setup={setup} check={check} />
-                </button>
-              </li>
-            ))}
-          </ol>
-        </nav>
         {error && (
           <p role="alert" className="error">
             {error}

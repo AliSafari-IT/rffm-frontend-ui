@@ -44,15 +44,15 @@ function Form({ title, intro, children }: { title: string; intro: string; childr
   const next = search.get('next') ?? ''
   if (user) return <Navigate to={PAGES_AFTER_SIGN_IN.test(next) ? next : '/account'} replace />
   return (
-    <section className="page form-page">
+    <section className="page">
       <h1>{title}</h1>
       {status === 'offline' ? (
         <p role="alert">{OFFLINE}</p>
       ) : (
-        <>
+        <div className="form-body">
           <p className="muted">{intro}</p>
           {children}
-        </>
+        </div>
       )}
     </section>
   )
