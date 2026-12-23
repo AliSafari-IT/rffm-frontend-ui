@@ -21,7 +21,7 @@ export function Files() {
           [
             <code>crs</code>,
             'Coordinate system of the project, for example EPSG:32631. In metres.',
-            'That of the elevation map, if it has one',
+            'Needed',
           ],
           [<code>dt_hours</code>, 'Time step of the model in hours', '24'],
           [<code>outlet</code>, 'x and y of the outlet', 'The whole map is used as the basin'],
