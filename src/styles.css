@@ -1840,7 +1840,7 @@ section + section > h3,
   }
 }
 
-.stages {
+.progress-steps {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 1rem;
@@ -1849,7 +1849,7 @@ section + section > h3,
   list-style: none;
 }
 
-.stages progress {
+.progress-steps progress {
   accent-color: var(--accent);
 }
 
@@ -1857,14 +1857,14 @@ section + section > h3,
   margin: 1.5rem 0;
 }
 
-.stages progress,
-.stages strong,
-.stages span {
+.progress-steps progress,
+.progress-steps strong,
+.progress-steps span {
   display: block;
   width: 100%;
 }
 
-.stages span {
+.progress-steps span {
   color: var(--muted);
   font-size: 0.9rem;
   font-variant-numeric: tabular-nums;

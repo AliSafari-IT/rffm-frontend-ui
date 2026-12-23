@@ -63,7 +63,7 @@ export function ModelRunProgress({ run }: { run: ModelRunDetail }) {
         </p>
       )}
       {!silent && (
-        <ol className="stages">
+        <ol className="progress-steps">
           {STAGES.map(({ step, name }, i) => {
             const done = finished || i < at
             const here = i === at && !finished

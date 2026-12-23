@@ -43,7 +43,7 @@ export function CalibrationProgress({ run }: { run: ModelRunDetail }) {
             : 'How far it came'}
       </h2>
       {going && <p>{STEPS[progress.step]}</p>}
-      <ol className="stages">
+      <ol className="progress-steps">
         {steps.map(({ step, name, done, total }) => (
           <li key={step} aria-current={going && step === progress.step ? 'step' : undefined}>
             <progress value={done} max={Math.max(total, 1)} aria-label={name} />
