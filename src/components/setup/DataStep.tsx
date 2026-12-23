@@ -1,19 +1,31 @@
-import { api, folderOf, isActive, type InspectionOptions } from '../../data/api'
+import { api, folderOf, isActive, type InspectionOptions, type SettingsFile } from '../../data/api'
 import { perYear, type Finding, type Inspection, type MonthlyValues } from '../../data/inspection'
 import { accepts, toggleAccepted, type Change, type Setup } from '../../data/setup'
 import { useAction } from '../../data/useAction'
 import type { Basin } from '../../data/useBasins'
 import { MonthlyCharts } from './MonthlyCharts'
+import { StartCheck } from './StartCheck'
 
 interface Props {
   setup: Setup
   change: Change
   basin: Basin | undefined
+  /** The chosen settings file, when a computer has it. */
+  file: SettingsFile | undefined
   reload: () => void
 }
 
-export function DataStep({ setup, change, basin, reload }: Props) {
+export function DataStep({ setup, change, basin, file, reload }: Props) {
   const { busy, error, run } = useAction()
+  if (!basin && file) {
+    return (
+      <>
+        <h2>Input data of {folderOf(file.path)}</h2>
+        <p>They were not checked yet. After the check you see here what is in them.</p>
+        <StartCheck key={file.path} file={file} onStarted={reload} />
+      </>
+    )
+  }
   if (!basin) {
     return <p>Choose a basin first. Its rainfall, evaporation and flow then appear here.</p>
   }

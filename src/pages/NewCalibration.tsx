@@ -9,6 +9,7 @@ import { PeriodStep } from '../components/setup/PeriodStep'
 import { ReviewStep } from '../components/setup/ReviewStep'
 import { SearchStep } from '../components/setup/SearchStep'
 import { api, folderOf, type User } from '../data/api'
+import { settingsFiles } from '../data/basinList'
 import { OBJECTIVE_CHOICES, sumRuns } from '../data/calibration'
 import { periodText } from '../data/dates'
 import {
@@ -22,7 +23,7 @@ import {
   type StepId,
 } from '../data/setup'
 import { useAction } from '../data/useAction'
-import { useBasins, type Basin } from '../data/useBasins'
+import { useBasins, useLinked } from '../data/useBasins'
 import { useTimeText } from '../data/useTiming'
 
 const STEPS: { id: StepId; name: string }[] = [
@@ -47,13 +48,17 @@ function SetupPage({ user }: { user: User }) {
   const navigate = useNavigate()
   const [query, setQuery] = useSearchParams()
   const { setup, change } = useSetup(user.id)
-  const { basins, loaded, error, reload } = useBasins()
+  const { basins, loaded: checksLoaded, error, reload } = useBasins()
+  const { computers, error: noComputers } = useLinked()
+  const loaded = checksLoaded && (computers !== undefined || noComputers !== '')
+  const files = settingsFiles(computers)
   const starting = useAction()
   const started = useRef(false)
 
   // A link can name the basin: /runs/new-calibration?settings=<path>
   const linked = query.get('settings')
-  const known = basins.some((b) => b.path === linked)
+  const known =
+    basins.some((b) => b.path === linked) || files.some((f) => f.path === linked && !f.problem)
   useEffect(() => {
     if (!linked || !known) return
     change((before) => withBasin(before, linked))
@@ -62,7 +67,8 @@ function SetupPage({ user }: { user: User }) {
   }, [linked, known, change, setQuery])
 
   const basin = basins.find((b) => b.path === setup.path)
-  const check = checkSetup(setup, basin)
+  const file = files.find((f) => f.path === setup.path)
+  const check = checkSetup(setup, basin, file !== undefined)
   const total = check.runs && sumRuns(check.runs)
   const time = useTimeText(setup.path, setup.distributed, total)
   const at = Math.max(
@@ -123,12 +129,14 @@ function SetupPage({ user }: { user: User }) {
             setup={setup}
             change={change}
             basins={basins}
+            computers={computers}
+            lost={noComputers !== ''}
             reload={reload}
             newPath={linked && !known ? linked : ''}
           />
         )}
         {loaded && step === 'data' && (
-          <DataStep setup={setup} change={change} basin={basin} reload={reload} />
+          <DataStep setup={setup} change={change} basin={basin} file={file} reload={reload} />
         )}
         {loaded && step === 'periods' && (
           <PeriodStep setup={setup} change={change} data={basin?.data} periods={check.periods} />
@@ -167,7 +175,14 @@ function SetupPage({ user }: { user: User }) {
           )}
         </div>
       </div>
-      <Summary setup={setup} basin={basin} check={check} total={total} time={time} onGo={go} />
+      <Summary
+        setup={setup}
+        path={(basin ?? file)?.path}
+        check={check}
+        total={total}
+        time={time}
+        onGo={go}
+      />
     </div>
   )
 }
@@ -187,27 +202,27 @@ function StepMark({ id, setup, check }: { id: StepId; setup: Setup; check: Check
 
 function Summary(props: {
   setup: Setup
-  basin: Basin | undefined
+  path: string | undefined
   check: Check
   total: number | null
   time: string
   onGo: (step: StepId) => void
 }) {
-  const { setup, basin, check, total, time, onGo } = props
+  const { setup, path, check, total, time, onGo } = props
   const { periods, search } = check
   const { calStart, calEnd, valStart, valEnd } = setup.dates
   const known = periods !== null && periods.complete && !periods.errors.length
   const active = check.parameters.filter((row) => row.on).length
   const first = (step: StepId) => check.missing.find((m) => m.step === step)?.text
   const rows: [step: StepId, name: string, value: string | undefined | false, open?: boolean][] = [
-    ['basin', 'Basin', basin && folderOf(basin.path)],
+    ['basin', 'Basin', path && folderOf(path)],
     [
       'basin',
       'Model',
       MODELS.find((m) => m.distributed === setup.distributed)?.name ?? 'Choose a model',
       setup.distributed === null,
     ],
-    ['data', 'Input data', basin && !openIn(check, 'data') && 'Checked'],
+    ['data', 'Input data', path && !openIn(check, 'data') && 'Checked'],
     ['periods', 'Calibration period', known && periodText(calStart, calEnd)],
     [
       'periods',

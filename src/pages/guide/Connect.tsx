@@ -44,6 +44,11 @@ nano ~/.config/rffm/runner.toml`}</Code>
             'false',
           ],
           [
+            <code>share_basin_list</code>,
+            'false: do not send the list of the basins in the workspace. You then type the path of a settings file on the website.',
+            'true: you choose a basin from the list',
+          ],
+          [
             <code>token_file</code>,
             'Another place for the token, as a full path.',
             'The file token beside runner.toml',
@@ -56,7 +61,7 @@ nano ~/.config/rffm/runner.toml`}</Code>
         ]}
       />
       <p>
-        Read <Page to="privacy">Privacy and roles</Page> before you switch on one of the two sharing
+        Read <Page to="privacy">Privacy and roles</Page> before you change one of the three sharing
         settings.
       </p>
 
@@ -106,8 +111,9 @@ systemctl --user enable --now rffm-runner`}</Code>
           Open <Link to="/runs">Runs</Link>.
         </li>
         <li>
-          Under “Run a model once”, type <code>practice/config.json</code>. That is the practice
-          basin, seen from the workspace folder.
+          Under “Run a model once”, choose the practice basin with the path{' '}
+          <code>practice/config.json</code>. The list appears within about a minute after the runner
+          started.
         </li>
         <li>
           Press “Start the run”. The page of the run opens. It says that your computer is connected,

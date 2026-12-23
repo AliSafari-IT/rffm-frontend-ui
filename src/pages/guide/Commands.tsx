@@ -77,6 +77,10 @@ export function Commands() {
           ],
           [<code>rffm-wetspa compare-reference NEW OLD</code>, 'Compares two of them'],
           [<code>rffm-wetspa import-legacy PROJECT</code>, 'Reads a project of the old WetSpa'],
+          [
+            <code>rffm-wetspa list-basins FOLDER</code>,
+            'Shows the settings files in a folder, as the website lists them',
+          ],
           [<code>rffm-wetspa synthetic FOLDER</code>, 'Makes a small practice basin'],
         ]}
       />

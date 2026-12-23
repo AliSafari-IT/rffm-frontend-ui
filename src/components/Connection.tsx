@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link } from 'react-router'
-import { api, folderOf, type Computer, type ModelRunDetail } from '../data/api'
-import { clockText } from '../data/dates'
+import { api, folderOf, type ModelRunDetail } from '../data/api'
+import { agoText } from '../data/dates'
 import { isConnected, useComputers } from '../data/useBasins'
 import { useNow } from '../data/useNow'
 import { usePolling } from '../data/usePolling'
@@ -41,7 +41,7 @@ export function Connection({ run, mine }: { run: ModelRunDetail; mine: boolean }
       <>
         <p className="connection">
           <span className="done">{last.name} is connected.</span>{' '}
-          <span className="muted">Last contact {ago(last, now)}.</span>
+          <span className="muted">Last contact {agoText(last.last_seen_at ?? '', now)}.</span>
         </p>
         {waits && <Queue run={run} />}
       </>
@@ -56,7 +56,7 @@ export function Connection({ run, mine }: { run: ModelRunDetail; mine: boolean }
             : 'Your computer is not connected.'}
         </strong>{' '}
         {last.last_seen_at
-          ? `Last contact with ${last.name}: ${ago(last, now)}.`
+          ? `Last contact with ${last.name}: ${agoText(last.last_seen_at ?? '', now)}.`
           : `${last.name} was linked, but it has never made contact.`}{' '}
         {run.attempts > 0
           ? 'The run goes on when it is back. If the runner was stopped, the run starts again from the beginning.'
@@ -112,9 +112,3 @@ function Command({ text }: { text: string }) {
 }
 
 const always = () => true
-
-function ago(computer: Computer, now: number) {
-  const seconds = Math.max(0, (now - Date.parse(computer.last_seen_at ?? '')) / 1000)
-  if (seconds < 3600) return `${clockText(seconds)} ago`
-  return new Date(computer.last_seen_at ?? '').toLocaleString()
-}

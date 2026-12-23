@@ -76,8 +76,9 @@ export function Problems() {
           [
             'The configuration was not found in the workspace folder',
             <>
-              Type the path as seen from the workspace, for example <code>mybasin/wetspa.json</code>
-              , with the same capitals. Do not start with a slash.
+              Choose the basin from the list. When you type the path, write it as seen from the
+              workspace, for example <code>mybasin/wetspa.json</code>, with the same capitals. Do
+              not start with a slash.
             </>,
           ],
           [

@@ -8,7 +8,6 @@ import {
   type ModelRun,
 } from './api'
 import { readInspection, type Inspection } from './inspection'
-import { useNow } from './useNow'
 import { POLL_MS, usePolling } from './usePolling'
 
 /** A basin is known by its settings file, once its input data was checked. */
@@ -87,22 +86,18 @@ const CONNECTED_MS = 2 * 60 * 1000
 export const isConnected = (computer: Computer, now: number) =>
   computer.last_seen_at !== null && now - Date.parse(computer.last_seen_at) < CONNECTED_MS
 
-/** The linked computers, the one with the last contact first. undefined: not known yet. */
-export function useComputers(): Computer[] | undefined {
+/** The linked computers, the one with the last contact first, as they were last heard of. */
+export function useLinked() {
   // A computer that is switched on later must show up without a reload.
   const { data, error } = usePolling(loadComputers, always)
-  // What was true before the connection was lost may no longer be.
-  return error ? undefined : data
+  return { computers: data, error }
 }
 
-/** null: no computer is linked. undefined: not known yet. */
-export function useConnection(): Computer | 'away' | null | undefined {
-  const computers = useComputers()
-  const now = useNow(true)
-  if (!computers) return undefined
-  const [last] = computers
-  if (!last) return null
-  return isConnected(last, now) ? last : 'away'
+/** The linked computers. undefined: not known now. */
+export function useComputers(): Computer[] | undefined {
+  const { computers: data, error } = useLinked()
+  // What was true before the connection was lost may no longer be.
+  return error ? undefined : data
 }
 
 const seen = (computer: Computer) => Date.parse(computer.last_seen_at ?? '') || 0

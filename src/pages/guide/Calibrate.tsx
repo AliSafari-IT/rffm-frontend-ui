@@ -20,14 +20,18 @@ export function Calibrate() {
       <h2>Step 1: Basin and model</h2>
       <Shot
         name="setup-1-basin"
-        size={[1800, 1441]}
+        size={[1800, 1641]}
         alt="Step 1 of the setup, with the basin mybasin and the choice of the model"
-        text="A basin appears in the list after its first input check."
+        text="The basins that the runner found on your computer. Their facts appear after the first input check."
       />
       <p>
-        Choose your basin, or add it with its settings file. Leave the field for “a second set of
-        tables” empty, unless you have a separate set of files for the test years, such as P.txt and
-        P_2.txt.
+        The runner finds the basins in your workspace folder. Choose yours and press “Check the
+        input data”. When a basin has a second set of tables, such as P_2.txt beside P.txt, the page
+        asks if you want to use both. They can hold the test years.
+      </p>
+      <p>
+        A basin that you just copied to the workspace appears after about a minute. If it does not,
+        open “My basin is not in the list”. There you can also type the path of its settings file.
       </p>
       <p>Both choices of the model search with the semi-distributed model:</p>
       <ul>
