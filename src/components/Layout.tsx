@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useLocation, type Location } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, type Location } from 'react-router'
 import { REPO_URL } from '../config'
 import { AccountMenu } from './AccountMenu'
 import { SessionProvider } from './SessionProvider'
@@ -27,12 +27,20 @@ export function Layout() {
           Skip to content
         </a>
         <header className={open ? 'topbar menu-open' : 'topbar'}>
-          <NavLink to="/" className="brand" aria-label="RFFM home">
+          <div className="brand">
             <Logo />
-            <span>
-              RFFM <small>River Flow &amp; Flood Modelling</small>
-            </span>
-          </NavLink>
+            <div>
+              <div className="brand-name">
+                <NavLink to="/" className="brand-home" aria-label="RFFM home">
+                  RFFM
+                </NavLink>
+                <Link to="/guide/limits" className="dev-badge" title="See what RFFM cannot do yet">
+                  In development
+                </Link>
+              </div>
+              <small>River Flow &amp; Flood Modelling</small>
+            </div>
+          </div>
           <button
             type="button"
             className="button small menu-button"
