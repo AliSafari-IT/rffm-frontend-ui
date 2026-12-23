@@ -1,0 +1,82 @@
+import { Page, Table } from './parts'
+
+export function Limits() {
+  return (
+    <>
+      <h1>What RFFM cannot do yet</h1>
+      <p className="lead">
+        RFFM is in development. This page lists what is missing, so that you do not search for it,
+        and what you can do meanwhile.
+      </p>
+      <Table
+        caption="Your own data"
+        head={['Missing', 'What you can do now']}
+        rows={[
+          [
+            'Preparing a basin on the website',
+            <>
+              Use the commands of the page <Page to="prepare">Prepare your basin</Page>
+            </>,
+          ],
+          [
+            'Map tool and runner for everybody',
+            'Ask an admin for access. The model itself is public.',
+          ],
+          ['Ready translations of land-use and soil maps', 'Change the class numbers in QGIS'],
+          [
+            'A warning for unknown class numbers, for maps in degrees, and for elevations that are not in metres',
+            <>
+              Check them yourself, see <Page to="your-data">Collect your data</Page>
+            </>,
+          ],
+          [
+            'Reading weather grids such as E-OBS and ERA5-Land',
+            'Turn the weather cells into stations with a series',
+          ],
+          ['Installation on Windows without WSL', 'Use WSL'],
+        ]}
+      />
+      <Table
+        caption="Calibration"
+        head={['Missing on the website', 'What you can do now']}
+        rows={[
+          [
+            'Search with every grid cell',
+            <>
+              Use <code>--distributed-budget</code> or <code>--two-stage</code> in the terminal
+            </>,
+          ],
+          [
+            'Calibrate at gauges inside the basin',
+            <>
+              Use <code>--target</code> in the terminal
+            </>,
+          ],
+          ['Compare search methods', 'Give --method more than once in the terminal'],
+          ['Uncertainty of the predicted flow', 'Use PEST++ in the terminal'],
+          ['Names for calibrations', 'You recognise them by basin and date'],
+          ['Deleting old runs', 'Nothing yet. You can only cancel a run that is active.'],
+        ]}
+      />
+      <Table
+        caption="The model"
+        head={['Missing', 'Meaning for you']}
+        rows={[
+          [
+            'Water levels and flooded areas',
+            'The model gives river flow only. A hydraulic model is planned.',
+          ],
+          ['Dams, pumping, irrigation and sewers', 'Take care in basins where these are large'],
+          [
+            'Forecasts',
+            'The model runs over a period in your files. You can put forecast rainfall in them yourself.',
+          ],
+          ['Maps and scenarios on the website', 'Open the maps in QGIS, and write a scenario file'],
+        ]}
+      />
+      <p>
+        How to run these commands is on the page <Page to="commands">Commands</Page>.
+      </p>
+    </>
+  )
+}

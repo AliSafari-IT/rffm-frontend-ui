@@ -11,6 +11,7 @@ const NAV = [
   { to: '/map', label: 'Map' },
   { to: '/scenarios', label: 'Scenarios' },
   { to: '/runs', label: 'Runs' },
+  { to: '/guide', label: 'Guide' },
 ]
 
 export function Layout() {

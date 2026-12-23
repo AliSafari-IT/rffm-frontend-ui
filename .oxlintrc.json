@@ -4,5 +4,12 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
+  },
+  "overrides": [
+    {
+      // The rows of the tables are plain data; the Table component gives the cells their keys.
+      "files": ["src/pages/guide/*.tsx"],
+      "rules": { "react/jsx-key": "off" }
+    }
+  ]
 }
