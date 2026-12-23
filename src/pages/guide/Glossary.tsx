@@ -9,7 +9,12 @@ const WORDS: [string, string][] = [
   ['Calibration', 'Searching for the parameter values with which the model fits measured flow.'],
   ['Cell', 'One square of the map.'],
   ['CRS', 'Coordinate reference system: how the numbers x and y belong to a place on earth.'],
-  ['DEM', 'Digital elevation model: a map with the height of the land.'],
+  [
+    'DEM',
+    'Digital elevation model: a raster with the real elevation of the land in each cell, in metres.',
+  ],
+  ['DSM', 'Digital surface model: a DEM that includes trees and buildings.'],
+  ['DTM', 'Digital terrain model: a DEM of the bare ground.'],
   ['Discharge', 'River flow: the volume of water that passes in a second, in m³/s.'],
   ['Docker', 'Program that runs another program with everything it needs.'],
   ['Evapotranspiration', 'Water that goes back to the air from soil, water and plants.'],
@@ -41,6 +46,7 @@ const WORDS: [string, string][] = [
   ['Token', 'Secret text with which your computer shows who it is.'],
   ['Validation', 'Testing the calibrated values on years that were not used to find them.'],
   ['Warm-up', 'First part of a run, needed to fill the stores of the model. It is not scored.'],
+  ['Vertical datum', 'The level from which elevations are measured, such as mean sea level.'],
   ['WetSpa', 'The model of the Vrije Universiteit Brussel on which RFFM is built.'],
   ['Workspace', 'Folder on your computer that holds your basins for the runner.'],
 ]

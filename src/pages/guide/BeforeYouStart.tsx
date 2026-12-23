@@ -54,7 +54,7 @@ export function BeforeYouStart() {
 
       <h2>Your data</h2>
       <p>
-        You need a height map, a land-use map, a soil map, rainfall, evaporation (or air
+        You need an elevation map (DEM), a land-use map, a soil map, rainfall, evaporation (or air
         temperature), and measured flow at the outlet. The page{' '}
         <Page to="your-data">Collect your data</Page> tells exactly what and in which form. Without
         measured flow you can run the model, but you cannot calibrate it.

@@ -17,7 +17,7 @@ export function Prepare() {
       </p>
       <Code name="Example of a project folder">{`~/rffm-data/mybasin/
   maps.toml                  the description of your project
-  data/elevation.tif         height in metres
+  data/elevation.tif         elevation of the ground in metres (DEM)
   data/landuse.tif           classes 1 to 17
   data/soil.tif              classes 1 to 12
   stations/precip.gpkg       points of the rainfall stations
@@ -33,7 +33,7 @@ export function Prepare() {
       </p>
       <Code name="maps.toml">{`[project]
 name = "mybasin"
-crs = "EPSG:32631"           # the coordinate system of the height map, in metres
+crs = "EPSG:32631"           # the coordinate system of the elevation map, in metres
 dt_hours = 24                # time step of the model: 24 is daily, 1 is hourly
 
 [inputs]

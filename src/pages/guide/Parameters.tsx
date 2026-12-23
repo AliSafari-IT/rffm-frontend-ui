@@ -147,7 +147,7 @@ export function Parameters() {
           ],
           ['Land-use class', 'Root depth, roughness (Manning), interception, share of plants'],
           ['Land use, soil and slope', 'Runoff coefficient, depression storage'],
-          ['Height and land use', 'Travel times to the river and to the outlet'],
+          ['Elevation and land use', 'Travel times to the river and to the outlet'],
         ]}
       />
       <p>

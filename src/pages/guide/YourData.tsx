@@ -15,9 +15,9 @@ export function YourData() {
         head={['Data', 'Needed?', 'Form']}
         rows={[
           [
-            'Height of the land (DEM)',
+            'Elevation map (DEM)',
             'Yes',
-            'Raster, height in metres. It must cover the whole basin with some space around it.',
+            'Raster with the real elevation of the ground in metres. It must cover the whole basin with some space around it.',
           ],
           ['Land use', 'Yes', 'Raster with the class numbers 1 to 17 of the table below'],
           ['Soil texture', 'Yes', 'Raster with the class numbers 1 to 12 of the table below'],
@@ -47,7 +47,56 @@ export function YourData() {
         cannot suggest a division. Eight years or more, with wet and dry ones, is much better.
       </p>
 
-      <h2>Rules for the maps</h2>
+      <h2>The elevation map</h2>
+      <p>
+        The model needs a <strong>digital elevation model (DEM)</strong>. It calculates slopes, flow
+        directions, rivers and travel times from it, so each cell must hold a real, measured
+        elevation. A picture of the relief does not work, for example a grayscale height map with
+        values from 0 to 255 or a shaded relief map. Its values only tell what is lighter or darker.
+      </p>
+      <Table
+        caption="What the DEM must have"
+        head={['Property', 'Needed', 'Why']}
+        rows={[
+          [
+            'Values',
+            'Elevation in metres, with decimals if possible. Convert feet first.',
+            'Slope is the difference in elevation divided by the distance, so both must be in metres',
+          ],
+          [
+            'Coordinate system',
+            'Projected, in metres, and written in the file or in maps.toml',
+            'It gives the cells their real size and place',
+          ],
+          [
+            'Vertical datum',
+            'Known, and the same in the whole map',
+            'It tells from which level the elevations are measured. Parts with different datums make false steps where they meet.',
+          ],
+          [
+            'Surface',
+            'The bare ground, if you can choose',
+            'Trees, buildings and bridges in the map block or move the flow',
+          ],
+        ]}
+      />
+      <p>
+        A DEM of the bare ground is called a <strong>digital terrain model (DTM)</strong>. Take one
+        if your country offers it. A digital surface model (DSM) includes trees and buildings. It is
+        usable for a first try, but check the rivers with extra care.
+      </p>
+      <p>
+        Before you go on, open the map in QGIS and click on a few places with the Identify tool.
+        Compare the values with known elevations, such as a hilltop and the river at the outlet. The
+        information of the layer shows the coordinate system. The vertical datum is usually in the
+        description of the data source.
+      </p>
+      <Note title="The map tool does not check this.">
+        It takes any raster with numbers as elevations in metres. A grayscale picture that has
+        coordinates, or a DEM in feet, gives no warning, and the slopes are then wrong.
+      </Note>
+
+      <h2>Rules for all maps</h2>
       <ul>
         <li>
           <strong>Use coordinates in metres.</strong> Take a projected coordinate system, such as
@@ -55,9 +104,9 @@ export function YourData() {
           latitude gives wrong slopes and areas, and the check does not warn you.
         </li>
         <li>
-          <strong>The height map decides the grid.</strong> Its cell size, extent and coordinate
+          <strong>The elevation map decides the grid.</strong> Its cell size, extent and coordinate
           system become those of the model. Land use and soil may have another grid. They are then
-          fitted to the height map, each cell getting the most common class.
+          fitted to the elevation map, each cell getting the most common class.
         </li>
         <li>
           <strong>Choose the cell size on purpose.</strong> Smaller cells show more detail and take
@@ -70,7 +119,8 @@ export function YourData() {
           that you write in the project file.
         </li>
         <li>
-          <strong>No holes.</strong> Every cell of the basin needs a height, a land use and a soil.
+          <strong>No holes.</strong> Every cell of the basin needs an elevation, a land use and a
+          soil.
         </li>
       </ul>
 
@@ -148,7 +198,7 @@ export function YourData() {
       <p>
         Make one point layer for the rainfall stations and one for evaporation or temperature. Save
         them as GeoPackage, Shapefile or GeoJSON,{' '}
-        <strong>in the coordinate system of the height map</strong>. Each point needs two fields:
+        <strong>in the coordinate system of the elevation map</strong>. Each point needs two fields:
       </p>
       <Table
         caption="Fields of a station layer"
@@ -209,8 +259,8 @@ export function YourData() {
         caption="Sources to start with. Read the licence of each one."
         head={['Data', 'Source', 'Detail']}
         rows={[
-          ['Height', 'Copernicus DEM GLO-30, almost the whole world', '30 m'],
-          ['Height, USA', 'USGS 3DEP', '10 to 30 m'],
+          ['Elevation', 'Copernicus DEM GLO-30, almost the whole world (surface model)', '30 m'],
+          ['Elevation, USA', 'USGS 3DEP (terrain model)', '10 to 30 m'],
           ['Land use', 'ESA WorldCover, the whole world', '10 m'],
           ['Land use, Europe', 'CORINE Land Cover', '100 m'],
           ['Soil', 'SoilGrids, the whole world', '250 m'],

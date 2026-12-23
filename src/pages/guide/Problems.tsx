@@ -107,7 +107,15 @@ export function Problems() {
           [
             'None of its points lies on or near the elevation grid',
             'The station layer has another coordinate system',
-            'Save it again in the coordinate system of the height map',
+            'Save it again in the coordinate system of the elevation map',
+          ],
+          [
+            'Slopes are far too steep or too flat, or rivers run in strange places',
+            'The elevation map is a picture with grey values, or its elevations are in feet',
+            <>
+              Look at its values. See “The elevation map” on the page{' '}
+              <Page to="your-data">Collect your data</Page>.
+            </>,
           ],
           [
             'The basin is tiny or has a strange shape',

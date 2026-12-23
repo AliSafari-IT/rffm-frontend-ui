@@ -24,7 +24,7 @@ export function Limits() {
           ],
           ['Ready translations of land-use and soil maps', 'Change the class numbers in QGIS'],
           [
-            'A warning for unknown class numbers, and for maps in degrees',
+            'A warning for unknown class numbers, for maps in degrees, and for elevations that are not in metres',
             <>
               Check them yourself, see <Page to="your-data">Collect your data</Page>
             </>,
