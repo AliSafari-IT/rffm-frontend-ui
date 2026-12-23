@@ -1210,7 +1210,7 @@ button:disabled {
   max-width: 720px;
 }
 
-.start-form label:not(.switch) {
+.start-form label:not(.switch, .option) {
   display: grid;
   gap: 0.25rem;
   font-size: 0.9rem;
@@ -1466,6 +1466,37 @@ section + section > h3,
   display: block;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.option input:disabled {
+  cursor: not-allowed;
+}
+
+.found + .found {
+  margin-top: 1rem;
+}
+
+.found p {
+  margin: 0 0 0.75rem;
+}
+
+.start-form .options {
+  margin: 0;
+}
+
+.start-check .options {
+  margin-top: 0;
+}
+
+.not-in-list {
+  margin: 1rem 0;
+}
+
+.not-in-list summary {
+  padding: 0.3rem 0;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .start-form.add-basin {

@@ -6,6 +6,19 @@ export interface User {
   roles: string[]
 }
 
+/** A settings file that the runner found in its folder. */
+export interface SettingsFile {
+  path: string
+  title: string | null
+  kind: 'basin' | 'scenario' | 'calibrated'
+  /** The settings file of the basin that a scenario or a calibration is of. */
+  basin: string | null
+  /** Endings such as _2, of a second set of tables. */
+  second_tables: string[]
+  /** Why it cannot be used. */
+  problem: string | null
+}
+
 export interface Computer {
   id: string
   name: string
@@ -13,6 +26,10 @@ export interface Computer {
   last_seen_at: string | null
   /** Of the runner. Older runners do not tell it. */
   version?: string | null
+  /** Empty when the runner is older or may not share the list. */
+  basins?: { settings: SettingsFile[]; truncated: boolean } | null
+  /** When the runner sent that list. */
+  basins_at?: string | null
 }
 
 export type RunStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'

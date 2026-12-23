@@ -29,6 +29,12 @@ export function clockText(seconds: number): string {
   return `${Math.floor(whole / 60)} min ${String(whole % 60).padStart(2, '0')} s`
 }
 
+/** For a moment in the past: 20 s ago. After an hour the moment itself. */
+export function agoText(moment: string, now: number): string {
+  const seconds = Math.max(0, (now - Date.parse(moment)) / 1000)
+  return seconds < 3600 ? `${clockText(seconds)} ago` : new Date(moment).toLocaleString()
+}
+
 export function durationText(seconds: number): string {
   if (seconds < 90 * 60) return `${Math.max(1, Math.round(seconds / 60))} min`
   if (seconds < 48 * 3600) return `${(seconds / 3600).toFixed(1)} hours`

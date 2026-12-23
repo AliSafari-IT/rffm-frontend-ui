@@ -5,8 +5,8 @@ export function Privacy() {
     <>
       <h1>Privacy and roles</h1>
       <p className="lead">
-        Your maps, series and settings files stay on your computer. The website gets the results of
-        the runs that you start here.
+        Your maps, series and settings files stay on your computer. The website gets the list of
+        your basins and the results of the runs that you start here.
       </p>
 
       <h2>What is sent</h2>
@@ -15,6 +15,14 @@ export function Privacy() {
         head={['Data', 'Sent?']}
         rows={[
           ['Maps, station places and station series', 'Never'],
+          [
+            'List of the basins in the workspace',
+            <>
+              Yes: titles, paths of the settings files inside the workspace, endings of second
+              tables, and why a file cannot be used. Not when you set <code>share_basin_list</code>{' '}
+              to false
+            </>,
+          ],
           [
             'Results of a run',
             'Yes: simulated flow and the mean rainfall of the basin for every step, totals of the water balance, parameter values and scores',

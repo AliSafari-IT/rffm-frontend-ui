@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ModelersOnly } from '../components/ModelersOnly'
 import { RunStatusBadge } from '../components/RunStatusBadge'
+import { NoList, NotInList, SettingsCards } from '../components/SettingsCards'
 import {
   api,
   isActive,
@@ -12,7 +13,9 @@ import {
   type ModelRun,
   type User,
 } from '../data/api'
+import { basinLists, byBasin } from '../data/basinList'
 import { useAction } from '../data/useAction'
+import { useLinked } from '../data/useBasins'
 import { usePolling } from '../data/usePolling'
 
 const anyActive = (runs: ModelRun[]) => runs.some(isActive)
@@ -31,33 +34,21 @@ export function Runs() {
 }
 
 function StartRun() {
-  const navigate = useNavigate()
   // /runs?settings=<path> comes from a finished calibration.
   const [search] = useSearchParams()
-  const [path, setPath] = useState(search.get('settings') ?? '')
-  const [linked, setLinked] = useState(true)
-  const { busy, error, run } = useAction()
-
-  useEffect(() => {
-    // When this fails, the form stays: the API checks everything again.
-    api.computers().then(
-      (computers) => setLinked(computers.length > 0),
-      () => {},
-    )
-  }, [])
-
-  const start = (event: FormEvent) => {
-    event.preventDefault()
-    void run(async () => {
-      const started = await api.startRun(path.trim())
-      await navigate(`/runs/${started.id}`)
-    })
-  }
-
-  const file = path.trim()
+  const link = search.get('settings') ?? ''
+  const { computers, error: lost } = useLinked()
+  const [choice, setChoice] = useState<string | null>(null)
+  const [typed, setTyped] = useState(link)
+  const lists = basinLists(computers)
+  const files = lists.flatMap((list) => list.files)
+  const usable = (path: string | null) =>
+    files.find((file) => file.path === path && !file.problem)?.path ?? null
+  const chosen = usable(choice) ?? usable(link)
+  const file = chosen ?? typed.trim()
   const calibration = `/runs/new-calibration${file && `?settings=${encodeURIComponent(file)}`}`
 
-  if (!linked) {
+  if (computers?.length === 0) {
     return (
       <p className="note">
         Models run on your own computer. <Link to="/account">Link a computer</Link> first, then you
@@ -65,6 +56,13 @@ function StartRun() {
       </p>
     )
   }
+  const type = (
+    <TypedRun
+      path={typed}
+      onChange={setTyped}
+      button={lists.length > 0 ? 'Start the run with this file' : undefined}
+    />
+  )
   return (
     <section aria-labelledby="start">
       <h2 id="start">Calibrate a model</h2>
@@ -76,37 +74,86 @@ function StartRun() {
         Set up a calibration
       </Link>
       <h2>Run a model once</h2>
-      <form className="start-form" onSubmit={start}>
-        <label>
-          Settings file of the model, in the runner's folder
-          <input
-            className="app-auth-input"
-            value={path}
-            onChange={(event) => setPath(event.target.value)}
-            maxLength={500}
-            placeholder="basin/config.json"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            required
-          />
-        </label>
-        <div>
-          <button className="button primary" disabled={busy}>
-            Start the run
-          </button>
-        </div>
-      </form>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
+      {!computers && !lost ? (
+        <p role="status">Looking for your computer…</p>
+      ) : lists.length > 0 ? (
+        <>
+          <StartForm path={chosen}>
+            <fieldset className="options">
+              <legend>Which settings file?</legend>
+              <SettingsCards
+                lists={lists}
+                pick={byBasin}
+                group="settings"
+                chosen={chosen}
+                onChoose={setChoice}
+              />
+            </fieldset>
+          </StartForm>
+          <NotInList open={link !== '' && !usable(link)}>{type}</NotInList>
+        </>
+      ) : (
+        <>
+          <NoList names={(computers ?? []).map((computer) => computer.name)} />
+          {type}
+        </>
       )}
       <p className="muted">
         The model files stay on your computer. Only the results and the last lines of the log are
         sent to this website.
       </p>
     </section>
+  )
+}
+
+function TypedRun(props: { path: string; onChange: (path: string) => void; button?: string }) {
+  const { path, onChange, button } = props
+  return (
+    <StartForm path={path.trim()} button={button}>
+      <label>
+        Settings file of the model, in the runner's folder
+        <input
+          className="app-auth-input"
+          value={path}
+          onChange={(event) => onChange(event.target.value)}
+          maxLength={500}
+          placeholder="basin/config.json"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          required
+        />
+      </label>
+    </StartForm>
+  )
+}
+
+function StartForm(props: { path: string | null; children: ReactNode; button?: string }) {
+  const { path, children, button = 'Start the run' } = props
+  const navigate = useNavigate()
+  const { busy, error, run } = useAction()
+  const start = (event: FormEvent) => {
+    event.preventDefault()
+    if (!path) return
+    void run(async () => {
+      const started = await api.startRun(path)
+      await navigate(`/runs/${started.id}`)
+    })
+  }
+  return (
+    <form className="start-form" onSubmit={start}>
+      {children}
+      <div>
+        <button className="button primary" disabled={busy}>
+          {button}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+    </form>
   )
 }
 

@@ -65,9 +65,9 @@ export function FirstRun() {
 
       <h2>2. Run the model once</h2>
       <p>
-        On this website, open <Link to="/runs">Runs</Link>, type <code>mybasin/wetspa.json</code>{' '}
-        under “Run a model once”, and press “Start the run”. The page of the run shows if your
-        computer is connected, which of the three stages it is in, and the time that is left.
+        On this website, open <Link to="/runs">Runs</Link>, choose mybasin under “Run a model once”,
+        and press “Start the run”. The page of the run shows if your computer is connected, which of
+        the three stages it is in, and the time that is left.
       </p>
       <p>Or in the terminal:</p>
       <Code>{`rffm-wetspa run ~/rffm-workspace/mybasin/wetspa.json`}</Code>

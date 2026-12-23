@@ -1,53 +1,117 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { api, folderOf, isActive } from '../../data/api'
+import { api, folderOf, isActive, type Computer } from '../../data/api'
+import { basinLists } from '../../data/basinList'
 import { stepName } from '../../data/inspection'
 import { MODELS, openFindings, withBasin, type Change, type Setup } from '../../data/setup'
 import { useAction } from '../../data/useAction'
-import { useConnection, type Basin } from '../../data/useBasins'
+import { isConnected, type Basin } from '../../data/useBasins'
+import { useNow } from '../../data/useNow'
+import { NoList, NotInList, SettingsCards } from '../SettingsCards'
+import { StartCheck } from './StartCheck'
 
 interface Props {
   setup: Setup
   change: Change
   basins: Basin[]
+  /** undefined: not known yet. */
+  computers: Computer[] | undefined
+  /** There is no contact with the server now. */
+  lost: boolean
   reload: () => void
   /** A settings file to add, from a link to this page. */
   newPath?: string
 }
 
-export function BasinStep({ setup, change, basins, reload, newPath = '' }: Props) {
+export function BasinStep(props: Props) {
+  const { setup, change, basins, computers, lost, reload, newPath = '' } = props
+  const lists = basinLists(computers)
+  const listed = lists.flatMap((list) => list.files)
+  const checked = new Map(basins.map((basin) => [basin.path, basin]))
+  const others = basins.filter((basin) => !listed.some((file) => file.path === basin.path))
+  const chosen = listed.find((file) => file.path === setup.path && !file.problem)
+  const choose = (path: string) => change((before) => withBasin(before, path))
+  const facts = (path: string) => {
+    const basin = checked.get(path)
+    return basin && <BasinFacts setup={setup} basin={basin} />
+  }
+  const add = (
+    <AddBasin
+      first={newPath}
+      onAdded={(path) => {
+        choose(path)
+        reload()
+      }}
+    />
+  )
   return (
     <>
-      <Connection />
+      <Connection computers={lost ? undefined : computers} />
       <fieldset className="options">
         <legend>Which basin?</legend>
-        {basins.length === 0 && (
+        {lists.length > 0 && (
+          <SettingsCards
+            lists={lists}
+            // A scenario or a calibration is here only when it was chosen or checked before.
+            pick={(files) =>
+              files.filter(
+                ({ kind, path }) => kind === 'basin' || path === setup.path || checked.has(path),
+              )
+            }
+            group="basin"
+            chosen={setup.path}
+            onChoose={choose}
+            facts={(file) =>
+              facts(file.path) ??
+              (file.second_tables.length > 0 && (
+                <span>Has a second set of tables, {file.second_tables.join(', ')}</span>
+              ))
+            }
+          />
+        )}
+        {lists.length > 0 && others.length > 0 && (
+          <p className="muted">Checked before, and not in the list:</p>
+        )}
+        {lists.length === 0 && basins.length === 0 && (
           <p className="muted">No basin was checked yet. Add the first one below.</p>
         )}
         <div className="option-grid">
-          {basins.map((basin) => (
-            <label key={basin.path} className="option">
+          {others.map(({ path }) => (
+            <label key={path} className="option">
               <input
                 type="radio"
                 name="basin"
-                checked={setup.path === basin.path}
-                onChange={() => change((before) => withBasin(before, basin.path))}
+                checked={setup.path === path}
+                onChange={() => choose(path)}
               />
               <span>
-                <strong>{folderOf(basin.path)}</strong>
-                <BasinFacts setup={setup} basin={basin} />
+                <strong>{folderOf(path)}</strong>
+                {lists.length > 0 && <span>{path}</span>}
+                {facts(path)}
               </span>
             </label>
           ))}
         </div>
       </fieldset>
-      <AddBasin
-        first={newPath}
-        onAdded={(path) => {
-          change((before) => withBasin(before, path))
-          reload()
-        }}
-      />
+      {chosen && (
+        <StartCheck
+          key={chosen.path}
+          file={chosen}
+          basin={checked.get(chosen.path)}
+          onStarted={reload}
+        />
+      )}
+      {lists.length > 0 ? (
+        <NotInList key={newPath} open={newPath !== ''}>
+          {add}
+        </NotInList>
+      ) : (
+        <>
+          <h3>Add another basin</h3>
+          <NoList names={(computers ?? []).map((computer) => computer.name)} />
+          {add}
+        </>
+      )}
       <fieldset className="options">
         <legend>Which model?</legend>
         <div className="option-grid">
@@ -74,17 +138,18 @@ export function BasinStep({ setup, change, basins, reload, newPath = '' }: Props
   )
 }
 
-function Connection() {
-  const computer = useConnection()
-  if (computer === undefined) return <p role="status">Looking for your computer…</p>
-  if (computer === null) {
+function Connection({ computers }: { computers: Computer[] | undefined }) {
+  const now = useNow(true)
+  if (!computers) return <p role="status">Looking for your computer…</p>
+  const [last] = computers
+  if (!last) {
     return (
       <p role="status" className="note">
         Models run on your own computer. <Link to="/account">Link a computer</Link> first.
       </p>
     )
   }
-  if (computer === 'away') {
+  if (!isConnected(last, now)) {
     return (
       <p role="status" className="note">
         <strong>Your computer is not connected.</strong> Switch it on and start the runner. You can
@@ -94,7 +159,7 @@ function Connection() {
   }
   return (
     <p role="status">
-      <strong className="done">{computer.name} is connected.</strong> The model runs there, and your
+      <strong className="done">{last.name} is connected.</strong> The model runs there, and your
       files stay there.
     </p>
   )
@@ -151,7 +216,6 @@ function AddBasin({ first, onAdded }: { first: string; onAdded: (path: string) =
   const plain = { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false }
   return (
     <form className="start-form add-basin" onSubmit={add}>
-      <h3>Add another basin</h3>
       <div className="fields">
         <label>
           Its settings file, in the runner's folder

@@ -305,13 +305,15 @@ export interface Check {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-export function checkSetup(setup: Setup, basin: Basin | undefined): Check {
+/** `found`: the chosen basin is on the computer, also when its data were not checked yet. */
+export function checkSetup(setup: Setup, basin: Basin | undefined, found = false): Check {
   const data = basin?.data
   const missing: Missing[] = []
   const miss = (wrong: unknown, step: StepId, text: string) => {
     if (wrong) missing.push({ step, text })
   }
-  miss(!basin, 'basin', 'Choose a basin')
+  miss(!basin && !found, 'basin', 'Choose a basin')
+  miss(!basin && found, 'data', 'Check the input data')
   miss(setup.distributed === null, 'basin', 'Choose a model')
 
   if (basin) {
