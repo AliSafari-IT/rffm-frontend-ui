@@ -226,7 +226,10 @@ describe('the live page', () => {
     expect(await screen.findByRole('heading', { name: 'How far it came' })).toBeInTheDocument()
     expect(screen.getByText('Best: run 3, 0.3')).toBeInTheDocument()
     expect(screen.queryByText('Time left, about')).not.toBeInTheDocument()
-    if (error) expect(screen.getByText(error)).toBeInTheDocument()
+    if (error) {
+      expect(screen.getByText(error)).toBeInTheDocument()
+      expect(screen.getByText(/It stopped at step 3 of 4, “Search”, after/)).toBeInTheDocument()
+    }
     expect(screen.getByRole('link', { name: 'Set up another calibration' })).toHaveAttribute(
       'href',
       '/runs/new-calibration?settings=basins%2Foder%2Fconfig.json',

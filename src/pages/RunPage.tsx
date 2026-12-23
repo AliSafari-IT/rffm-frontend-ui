@@ -6,6 +6,8 @@ import { Connection } from '../components/Connection'
 import { ModelRunProgress } from '../components/ModelRunProgress'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { ModelersOnly } from '../components/ModelersOnly'
+import { RunAlerts } from '../components/RunAlerts'
+import { RunFailure } from '../components/RunFailure'
 import { RunStatusBadge } from '../components/RunStatusBadge'
 import {
   api,
@@ -55,6 +57,7 @@ function Run({ id, user }: { id: string; user: User }) {
       {run ? (
         <>
           <Status run={run} />
+          <RunAlerts run={run} />
           {isActive(run) && <Connection run={run} mine={run.owner_id === user.id} />}
           {run.type === 'run_package' && <ModelRunProgress run={run} />}
           {!calibration && <Facts run={run} />}
@@ -94,7 +97,9 @@ function Run({ id, user }: { id: string; user: User }) {
           )}
           {run.log.length > 0 && (
             <>
-              <h2 id="log">Last lines of the log</h2>
+              <h2 id="log">
+                {run.status === 'failed' ? 'Technical log, last lines' : 'Last lines of the log'}
+              </h2>
               <pre className="code" tabIndex={0} role="region" aria-labelledby="log">
                 {run.log.join('\n')}
               </pre>
@@ -197,7 +202,7 @@ function Status({ run }: { run: ModelRunDetail }) {
         {run.type === 'calibrate_basin' &&
           `${RUN_TYPES[run.type]} of ${folderOf(run.config_path)}${run.runner ? ` on ${run.runner}` : ''}. `}
       </p>
-      {run.error && <p className="note error">{run.error}</p>}
+      <RunFailure run={run} />
     </>
   )
 }

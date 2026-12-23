@@ -1,4 +1,6 @@
+import { Link } from 'react-router'
 import { api, folderOf, isActive, type InspectionOptions, type SettingsFile } from '../../data/api'
+import { failure } from '../../data/failure'
 import { perYear, type Finding, type Inspection, type MonthlyValues } from '../../data/inspection'
 import { accepts, toggleAccepted, type Change, type Setup } from '../../data/setup'
 import { useAction } from '../../data/useAction'
@@ -32,6 +34,7 @@ export function DataStep({ setup, change, basin, file, reload }: Props) {
   const { path, latest, data, problem } = basin
   const checking = isActive(latest)
   const failed = latest.status === 'failed' || latest.status === 'cancelled'
+  const told = latest.error ? failure(latest.error) : null
   const again = () =>
     void run(async () => {
       // The same tables as the last time.
@@ -69,10 +72,20 @@ export function DataStep({ setup, change, basin, file, reload }: Props) {
         </p>
       )}
       {failed && (
-        <p className="note error">
-          <strong>The last check did not work.</strong>{' '}
-          {latest.error ?? 'It was cancelled. Check again before you go on.'}
-        </p>
+        <div className="note">
+          <p className="error">
+            <strong>The last check did not work.</strong>{' '}
+            {told ? told.what : 'It was cancelled. Check again before you go on.'}
+          </p>
+          {told?.todo && <p>{told.todo}</p>}
+          {told && (
+            <p>
+              <Link to={`/runs/${encodeURIComponent(latest.id)}`}>
+                See the technical log of this check
+              </Link>
+            </p>
+          )}
+        </div>
       )}
       {data && (
         <>

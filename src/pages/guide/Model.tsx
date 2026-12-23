@@ -71,7 +71,8 @@ export function Model() {
       </p>
       <p>
         C is the potential runoff coefficient from land use, soil and slope. θ / θs is how full the
-        soil is, from 0 to 1. P is the rain that reaches the ground in this step.
+        soil is, from 0 to 1. P is all the rain of this step, before the leaves catch some of it. α
+        is never below 1, so there is never more runoff than rain.
       </p>
 
       <h2>In every sub-basin</h2>

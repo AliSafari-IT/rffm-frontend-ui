@@ -51,9 +51,9 @@ function ParameterTable(props: {
   const { caption, rows, onChange } = props
   return (
     <ul className="parameters" aria-label={caption}>
-      {rows.map(({ parameter, on, lower, upper, range, error }) => {
+      {rows.map(({ parameter, on, lower, upper, range, error, beyond }) => {
         const { name, meaning, unit, value, log } = parameter
-        const errorId = `error-${name}`
+        const noteId = `range-note-${name}`
         const field = (label: string, text: string, key: 'lower' | 'upper') => (
           <label className="parameter-field">
             <span>
@@ -66,7 +66,7 @@ function ParameterTable(props: {
               value={text}
               disabled={!on}
               aria-invalid={error ? true : undefined}
-              aria-describedby={error ? errorId : undefined}
+              aria-describedby={error || beyond ? noteId : undefined}
               onChange={(event) => onChange(name, { [key]: event.target.value })}
             />
           </label>
@@ -95,8 +95,13 @@ function ParameterTable(props: {
               {on && range && !error && <RangeDot value={value} range={range} log={log} />}
             </div>
             {error && (
-              <p id={errorId} className="error" role="alert">
+              <p id={noteId} className="error" role="alert">
                 {error}
+              </p>
+            )}
+            {beyond && (
+              <p id={noteId} className="beyond" role="status">
+                {beyond}
               </p>
             )}
           </li>

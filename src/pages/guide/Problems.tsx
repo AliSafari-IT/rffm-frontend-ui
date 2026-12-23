@@ -6,8 +6,9 @@ export function Problems() {
     <>
       <h1>When something goes wrong</h1>
       <p className="lead">
-        Look up the message or what you see. The log on the page of a run, and the log of the
-        runner, usually tell the cause.
+        The page of a failed run tells what went wrong, at which step, and what you can do. When
+        that is not enough, look here, in the technical log on that page or in the log of the
+        runner.
       </p>
       <Code>{`journalctl --user -u rffm-runner -n 50`}</Code>
 
@@ -90,8 +91,34 @@ export function Problems() {
             'Open the setup page, press “Check again”, look at the result and start again.',
           ],
           [
-            'rffm-wetspa … stopped with exit code 2',
-            'The model found a mistake in the input. Read the last lines of the log on the page of the run.',
+            'The computer stopped the model in the middle of a run',
+            <>
+              The memory was probably full. Close other programs, or set a lower number of{' '}
+              <code>workers</code> in runner.toml.
+            </>,
+          ],
+          [
+            'None of the model runs worked',
+            'The same problem stopped all of them, and the message names the first one. Correct it, or choose narrower parameter ranges.',
+          ],
+          [
+            'Trial runs gave impossible flow',
+            'The model gave more water than fell as rain with some values, and the search left these runs out. Look at the values in the alert, and choose narrower ranges for the next calibration.',
+          ],
+          [
+            'Parameter values are outside their usual range',
+            'You may go on when you have a reason for these values. Otherwise correct them in the settings file of the basin.',
+          ],
+          [
+            'The program stopped on a problem that it does not know',
+            'This is probably a mistake in the program. Send the technical log on the page of the run to the people who maintain RFFM.',
+          ],
+          [
+            'rffm-wetspa … stopped with exit code …',
+            <>
+              Your runner is older than the website. Read the technical log, and see “Update later”
+              on the page <Page to="install">Install the model</Page>.
+            </>,
           ],
           [
             'The results file is over 50 MB',

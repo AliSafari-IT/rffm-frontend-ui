@@ -77,6 +77,7 @@ const TITLES: Record<string, string> = {
   flow_gaps: 'Measured flow has gaps',
   same_value_repeated: 'The same value for many days',
   flow_jump: 'Measured flow changes and stays changed',
+  parameter_out_of_range: 'Parameter values are outside their usual range',
 }
 
 const TABLES: unknown[] = ['precipitation', 'evaporation', 'temperature', 'flow']

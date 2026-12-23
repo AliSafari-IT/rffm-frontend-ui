@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ModelRunDetail } from '../data/api'
@@ -170,6 +170,49 @@ describe('one run', () => {
   })
 })
 
+describe('a failed run', () => {
+  const failed = (change: Partial<ModelRunDetail>) => {
+    fakeApi({
+      'GET /me': [200, ada],
+      'GET /jobs/run-1': [200, run({ status: 'failed', ...change })],
+    })
+    open('/runs/run-1')
+    return screen.findByRole('region', { name: 'What went wrong' })
+  }
+
+  it('tells what went wrong, at which step and what to do', async () => {
+    const box = await failed({
+      error: 'The model stopped: P.txt has fewer rows.\n\nAdd the missing rows.',
+      log: ['a line'],
+      progress: { step: 'reading', model: 'semi', done: 0, total: 100 },
+    })
+    expect(within(box).getByText('The model stopped: P.txt has fewer rows.')).toBeInTheDocument()
+    expect(within(box).getByText(/while your computer read the maps/)).toBeInTheDocument()
+    expect(within(box).getByText('Add the missing rows.')).toBeInTheDocument()
+    expect(within(box).getByRole('link', { name: /technical log/ })).toHaveAttribute('href', '#log')
+    expect(screen.getByRole('region', { name: /Technical log/ })).toHaveTextContent('a line')
+  })
+
+  it.each([
+    [['rffm-wetspa: error: soil.asc not found'], 'The model stopped: soil.asc not found'],
+    [
+      ['Traceback (most recent call last):', '  File "x"', 'OverflowError: (34, "too large")'],
+      /does not know \(OverflowError: \(34, "too large"\)\)/,
+    ],
+    [['step 1'], /did not say why/],
+  ])('reads the log of an older runner, which only tells the exit code', async (log, text) => {
+    const box = await failed({ error: 'rffm-wetspa run stopped with exit code 1.', log })
+    expect(within(box).getByText(text)).toBeInTheDocument()
+    expect(within(box).queryByText(/exit code/)).not.toBeInTheDocument()
+  })
+
+  it('gives advice when the computer went silent', async () => {
+    const box = await failed({ error: 'The runner stopped responding 3 times.', log: [] })
+    expect(within(box).getByText(/stays on and awake/)).toBeInTheDocument()
+    expect(within(box).queryByRole('link')).not.toBeInTheDocument()
+  })
+})
+
 describe('results of a run in the explorer', () => {
   it('shows AM before the hydrograph, and leads back to the run', async () => {
     fakeApi({ 'GET /me': [200, ada], 'GET /jobs/run-1/results': [200, bundle()] })
@@ -301,4 +344,28 @@ describe('what a model run is doing', () => {
     expect(await screen.findByText(/runner of its owner/)).toBeInTheDocument()
     expect(screen.queryByText('Your computer is not connected.')).not.toBeInTheDocument()
   })
+})
+
+describe('alerts about the parameters', () => {
+  it.each(['running', 'succeeded', 'failed'] as const)(
+    'shows them when the run is %s',
+    async (status) => {
+      const warnings = [
+        'Parameter values outside their usual range: g_max is 5 (usual: 50 to 500).',
+      ]
+      fakeApi({
+        'GET /me': [200, ada],
+        'GET /jobs/run-1': [
+          200,
+          run({
+            status,
+            progress: { step: 'writing', model: 'semi', done: 100, total: 100, warnings },
+          }),
+        ],
+      })
+      open('/runs/run-1')
+      const box = await screen.findByRole('region', { name: 'Look at your parameters' })
+      expect(within(box).getByRole('listitem')).toHaveTextContent('g_max is 5')
+    },
+  )
 })
