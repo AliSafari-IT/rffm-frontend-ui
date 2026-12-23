@@ -278,9 +278,11 @@ describe('input data', () => {
 
   it('says why a check did not work', async () => {
     await openData({
-      [CHECKS]: [200, [check({ status: 'failed', error: 'The configuration was not found.' })]],
+      [CHECKS]: [200, [check({ status: 'failed', error: 'P.txt is missing.\n\nPut it back.' })]],
     })
-    expect(screen.getByText(/The configuration was not found/)).toBeInTheDocument()
+    expect(screen.getByText(/P.txt is missing\./)).toBeInTheDocument()
+    expect(screen.getByText('Put it back.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /technical log of this check/ })).toBeInTheDocument()
     expect(within(summary()).getByText('Check the input data again')).toBeInTheDocument()
   })
 
@@ -452,6 +454,12 @@ describe('objective, parameters and search', () => {
     await userEvent.click(screen.getByRole('button', { name: /Back to the suggested/ }))
     expect(lowest).toHaveValue('0.0001')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    // Beyond the usual range is allowed, but the modeler hears about it.
+    expect(screen.queryByText(/beyond the usual range/)).not.toBeInTheDocument()
+    await userEvent.clear(lowest)
+    await userEvent.type(lowest, '0.00001')
+    expect(screen.getByText(/beyond the usual range, 0.0001 to/)).toBeInTheDocument()
+    expect(within(summary()).queryByText(/Correct the/)).not.toBeInTheDocument()
     for (const { name } of PARAMETERS.slice(0, 6)) {
       await userEvent.click(screen.getByRole('checkbox', { name: new RegExp(`^${name}`) }))
     }

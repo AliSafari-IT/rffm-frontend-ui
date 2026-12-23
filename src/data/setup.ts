@@ -217,6 +217,8 @@ export interface ParameterRow {
   /** The numbers of the two fields; null when a field holds no number. */
   range: [number, number] | null
   error: string
+  /** The range goes beyond the usual one. This is allowed. */
+  beyond: string
 }
 
 const SNOW = ['t0', 'k_snow', 'k_rain']
@@ -247,7 +249,11 @@ export function parameterRows(setup: Setup, data: Inspection): ParameterRow[] {
           error = 'The present value is outside the range.'
         }
       }
-      return { parameter, on, lower, upper, range, error }
+      const beyond =
+        on && range && !error && (range[0] < parameter.lower || range[1] > parameter.upper)
+          ? `This goes beyond the usual range, ${parameter.lower} to ${parameter.upper}. Values out there are rarely realistic.`
+          : ''
+      return { parameter, on, lower, upper, range, error, beyond }
     })
 }
 

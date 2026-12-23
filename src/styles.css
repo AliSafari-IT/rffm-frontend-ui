@@ -1291,6 +1291,32 @@ button:disabled {
   margin: 0.5rem 0;
 }
 
+.failure {
+  border-left-color: #a4161a;
+}
+
+.failure h2,
+.run-alerts h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+.failure h3 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.run-alerts ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.failure p,
+.run-alerts li {
+  max-width: 75ch;
+  overflow-wrap: anywhere;
+}
+
 .meaning {
   display: block;
   font-weight: 400;
@@ -1763,11 +1789,13 @@ section + section > h3,
 
 .parameters .switch,
 .parameters .parameter-now,
-.parameters .error {
+.parameters .error,
+.parameters .beyond {
   grid-column: 1 / -1;
 }
 
-.parameters .error {
+.parameters .error,
+.parameters .beyond {
   margin: 0;
 }
 

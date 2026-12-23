@@ -81,6 +81,8 @@ export interface CalibrationProgress {
   sensitivity?: { name: string; am: number | null }[] | null
   /** Only when the modeler shares monthly values; for the calibration years. */
   monthly?: MonthlyFlow | null
+  /** Alerts, such as trial runs with impossible flow. */
+  warnings?: string[] | null
 }
 
 /** How far a single model run is. */
@@ -91,6 +93,8 @@ export interface ModelRunProgress {
   done: number
   total: number
   seconds_left?: number | null
+  /** Alerts, such as parameter values outside their usual range. */
+  warnings?: string[] | null
 }
 
 export interface MonthlyFlow {
