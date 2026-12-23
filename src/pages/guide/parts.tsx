@@ -9,18 +9,18 @@ export function Page({ to, children }: { to: string; children: ReactNode }) {
 
 /** Commands or a file, with a button to copy them. */
 export function Code({ children, name }: { children: string; name?: string }) {
-  const [copied, setCopied] = useState(false)
+  const [state, setState] = useState<'Copy' | 'Copied' | 'Select the text and copy it'>('Copy')
   const copy = () =>
     navigator.clipboard.writeText(children).then(
-      () => setCopied(true),
-      () => {},
+      () => setState('Copied'),
+      () => setState('Select the text and copy it'),
     )
   return (
     <div className="guide-code">
       <div>
         <span>{name}</span>
         <button type="button" className="button small" onClick={() => void copy()}>
-          {copied ? 'Copied' : 'Copy'}
+          {state}
         </button>
       </div>
       <pre className="code" tabIndex={0}>

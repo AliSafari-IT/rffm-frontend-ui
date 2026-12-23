@@ -66,12 +66,12 @@ export function Model() {
       />
       <p>Surface runoff is the heart of the calculation. Its share of the rain is</p>
       <p className="guide-formula">
-        C · (θ / θs)<sup>α</sup>, with α = k_run − (k_run − 1) · P / p_max
+        C · (θ / θs)<sup>α</sup>, with α = k_run − (k_run − 1) · P / p_max, or α = 1 when P is p_max
+        or more
       </p>
       <p>
         C is the potential runoff coefficient from land use, soil and slope. θ / θs is how full the
-        soil is, from 0 to 1. P is the rain that reaches the ground in this step. When P reaches{' '}
-        <code>p_max</code>, α is 1.
+        soil is, from 0 to 1. P is the rain that reaches the ground in this step.
       </p>
 
       <h2>In every sub-basin</h2>

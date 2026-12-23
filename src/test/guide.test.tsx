@@ -55,8 +55,8 @@ describe('guide', () => {
     expect(window.scrollTo).toHaveBeenLastCalledWith(0, 0)
   })
 
-  it('says so when a page does not exist', async () => {
-    const router = createMemoryRouter(routes, { initialEntries: ['/guide/nothing'] })
+  it.each(['nothing', '__proto__'])('says so when the page %s does not exist', async (slug) => {
+    const router = createMemoryRouter(routes, { initialEntries: [`/guide/${slug}`] })
     render(<RouterProvider router={router} />)
     expect(await screen.findByRole('heading', { name: /not found/i })).toBeInTheDocument()
   })

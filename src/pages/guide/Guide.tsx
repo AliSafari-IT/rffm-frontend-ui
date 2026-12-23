@@ -50,7 +50,8 @@ export default function Guide() {
     window.scrollTo(0, 0)
   }, [slug])
 
-  const Text = slug === undefined ? Overview : TEXTS[slug]
+  const known = slug !== undefined && Object.hasOwn(TEXTS, slug)
+  const Text = slug === undefined ? Overview : known ? TEXTS[slug] : undefined
   if (!Text) return <NotFound />
   const at = GUIDE_PAGES.findIndex((page) => page.slug === slug)
   const before = GUIDE_PAGES[at - 1]
