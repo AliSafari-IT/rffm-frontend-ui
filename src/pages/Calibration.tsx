@@ -4,7 +4,7 @@ import { PARAMETERS } from '../data/parameters'
 
 export function Calibration() {
   return (
-    <section className="page narrow prose">
+    <section className="page prose">
       <p className="eyebrow">Model calibration</p>
       <h1>Calibrating the RFFM model</h1>
       <p className="lead">

@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router'
+import { useState } from 'react'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { REPO_URL } from '../config'
 import { AccountMenu } from './AccountMenu'
 import { SessionProvider } from './SessionProvider'
@@ -15,19 +16,31 @@ const NAV = [
 ]
 
 export function Layout() {
+  // The menu is open for one visit to a page, so following a link closes it.
+  const { key } = useLocation()
+  const [openAt, setOpenAt] = useState<string>()
+  const open = openAt === key
   return (
     <SessionProvider>
       <div className="shell">
         <a className="skip" href="#main">
           Skip to content
         </a>
-        <header className="topbar">
+        <header className={open ? 'topbar menu-open' : 'topbar'}>
           <NavLink to="/" className="brand" aria-label="RFFM home">
             <Logo />
             <span>
               RFFM <small>River Flow &amp; Flood Modelling</small>
             </span>
           </NavLink>
+          <button
+            type="button"
+            className="button small menu-button"
+            aria-expanded={open}
+            onClick={() => setOpenAt(open ? undefined : key)}
+          >
+            Menu
+          </button>
           <nav aria-label="Main">
             <ul>
               {NAV.map((item) => (

@@ -27,7 +27,7 @@ import { usePolling } from '../data/usePolling'
 export function RunPage() {
   const { id = '' } = useParams()
   return (
-    <ModelersOnly title="Run" wide>
+    <ModelersOnly title="Run">
       {(user) => (
         <>
           <p>

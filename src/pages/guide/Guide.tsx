@@ -58,7 +58,7 @@ export default function Guide() {
   const after = GUIDE_PAGES[at + 1]
 
   return (
-    <div className="page wide guide">
+    <div className="page guide">
       <Contents key={slug} />
       <article className="prose">
         <Text />
