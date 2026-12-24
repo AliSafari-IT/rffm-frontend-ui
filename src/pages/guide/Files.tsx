@@ -23,6 +23,11 @@ export function Files() {
             'Coordinate system of the project, for example EPSG:32631. In metres.',
             'Needed',
           ],
+          [
+            <code>vertical_datum</code>,
+            'Level of the elevations, such as EGM2008. A note only, not used to calculate.',
+            'Nothing is noted',
+          ],
           [<code>dt_hours</code>, 'Time step of the model in hours', '24'],
           [<code>outlet</code>, 'x and y of the outlet', 'The whole map is used as the basin'],
           [
@@ -43,6 +48,22 @@ export function Files() {
           [<code>min_slope</code>, 'Smallest slope, in percent', '0.01'],
           [<code>gauges</code>, 'Point layer with gauges inside the basin', 'None'],
           [<code>station_id_field</code>, 'Field with the number of each station', 'NR1'],
+        ]}
+      />
+      <Table
+        caption="[translate]"
+        head={['Setting', 'Meaning', 'When you leave it out']}
+        rows={[
+          [
+            <code>landuse</code>,
+            'Translation of the land-use numbers: corine, corine-raster, nlcd, worldcover, or the path of your own table',
+            'The map must have the numbers 1 to 17',
+          ],
+          [
+            <code>soil</code>,
+            'Translation of the soil numbers: the path of your own table',
+            'The map must have the numbers 1 to 12',
+          ],
         ]}
       />
       <Table

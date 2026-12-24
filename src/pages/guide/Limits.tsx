@@ -22,12 +22,15 @@ export function Limits() {
             'Map tool and runner for everybody',
             'Ask an admin for access. The model itself is public.',
           ],
-          ['Ready translations of land-use and soil maps', 'Change the class numbers in QGIS'],
           [
-            'A warning for unknown class numbers, for maps in degrees, and for elevations that are not in metres',
+            'Ready translations of soil maps',
             <>
-              Check them yourself, see <Page to="your-data">Collect your data</Page>
+              Write your own table, see <Page to="your-data">Collect your data</Page>
             </>,
+          ],
+          [
+            'A warning for elevations in feet when the file does not name its unit',
+            'Compare the lowest and highest elevation that rffm-maps status shows with your basin',
           ],
           [
             'Reading weather grids such as E-OBS and ERA5-Land',

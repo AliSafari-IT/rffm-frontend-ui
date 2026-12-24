@@ -138,6 +138,41 @@ export function Problems() {
             'Save it again in the coordinate system of the elevation map',
           ],
           [
+            '… has coordinates in degrees, or in feet',
+            'The elevation map or crs in maps.toml is not in metres',
+            <>
+              Make the elevation map again with <code>rffm-maps elevation</code>, and use its EPSG
+              code as <code>crs</code>
+            </>,
+          ],
+          [
+            'The file looks like a picture, or has several bands',
+            'It is a picture of the relief, not an elevation map',
+            <>
+              Download a DEM, see <Page to="your-data">Collect your data</Page>
+            </>,
+          ],
+          [
+            '… numbers are not in the table landuse_remap or soil_remap',
+            'The land-use or soil map has other class numbers than the model',
+            <>
+              Add <code>[translate]</code> to maps.toml, see{' '}
+              <Page to="your-data">Collect your data</Page>
+            </>,
+          ],
+          [
+            '… numbers are not in the translation table',
+            'Your map has numbers that the table does not have, or it is the wrong table',
+            'Look if the table fits your map. If it does, add the numbers to your own copy.',
+          ],
+          [
+            'invalid choice: elevation',
+            'Your map tool is older than this guide',
+            <>
+              See “Update later” on the page <Page to="install">Install the model</Page>
+            </>,
+          ],
+          [
             'Slopes are far too steep or too flat, or rivers run in strange places',
             'The elevation map is a picture with grey values, or its elevations are in feet',
             <>
@@ -159,13 +194,13 @@ export function Problems() {
             'The model says “no active cells”',
             'The land-use or soil map has other class numbers',
             <>
-              Translate them, see <Page to="your-data">Collect your data</Page>
+              Run <code>rffm-maps status</code>, which names the unknown numbers
             </>,
           ],
           [
             'Fewer cells than expected',
-            'Some class numbers are not known, or a map has holes',
-            'Look at maps/runoff_co.asc for holes inside the basin',
+            'The land-use or soil map has holes',
+            'Look at maps/runoff_co.asc for holes inside the basin, and repair the map',
           ],
           [
             'Q/P is above 0.9 or below 0.05',
@@ -183,8 +218,8 @@ export function Problems() {
             'The folder is not empty',
             'You packed this basin before',
             <>
-              Choose a new folder name. <code>--force</code> also deletes the calibrations in the
-              old one.
+              Choose a new folder name, or add <code>--force</code>. It replaces the old basin and
+              keeps your calibrations.
             </>,
           ],
         ]}
