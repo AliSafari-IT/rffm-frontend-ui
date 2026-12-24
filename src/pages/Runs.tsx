@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ModelersOnly } from '../components/ModelersOnly'
 import { RunStatusBadge } from '../components/RunStatusBadge'
-import { NoList, NotInList, SettingsCards } from '../components/SettingsCards'
+import { NoList, NotInList, PathNote, SettingsCards } from '../components/SettingsCards'
 import {
   api,
   isActive,
@@ -10,10 +10,11 @@ import {
   modelFolder,
   RUN_TYPES,
   RUNS_PER_PAGE,
+  type Computer,
   type ModelRun,
   type User,
 } from '../data/api'
-import { basinLists, byBasin } from '../data/basinList'
+import { basinLists, byBasin, pathProblem, SETTINGS_PATTERN } from '../data/basinList'
 import { useAction } from '../data/useAction'
 import { useLinked } from '../data/useBasins'
 import { usePolling } from '../data/usePolling'
@@ -59,6 +60,7 @@ function StartRun() {
   const type = (
     <TypedRun
       path={typed}
+      computers={computers}
       onChange={setTyped}
       button={lists.length > 0 ? 'Start the run with this file' : undefined}
     />
@@ -106,10 +108,17 @@ function StartRun() {
   )
 }
 
-function TypedRun(props: { path: string; onChange: (path: string) => void; button?: string }) {
-  const { path, onChange, button } = props
+function TypedRun(props: {
+  path: string
+  computers: Computer[] | undefined
+  onChange: (path: string) => void
+  button?: string
+}) {
+  const { path, computers, onChange, button } = props
+  // The list can lack a file, such as a link or a very new one, so it does not have the last word.
+  const doubtful = pathProblem(path, computers) !== null
   return (
-    <StartForm path={path.trim()} button={button}>
+    <StartForm path={path.trim()} button={doubtful ? 'Start anyway' : button} primary={!doubtful}>
       <label>
         Settings file of the model, in the runner's folder
         <input
@@ -117,6 +126,8 @@ function TypedRun(props: { path: string; onChange: (path: string) => void; butto
           value={path}
           onChange={(event) => onChange(event.target.value)}
           maxLength={500}
+          pattern={SETTINGS_PATTERN}
+          title="The path of a .json file"
           placeholder="basin/config.json"
           autoCapitalize="none"
           autoCorrect="off"
@@ -124,12 +135,18 @@ function TypedRun(props: { path: string; onChange: (path: string) => void; butto
           required
         />
       </label>
+      <PathNote path={path} computers={computers} />
     </StartForm>
   )
 }
 
-function StartForm(props: { path: string | null; children: ReactNode; button?: string }) {
-  const { path, children, button = 'Start the run' } = props
+function StartForm(props: {
+  path: string | null
+  children: ReactNode
+  button?: string
+  primary?: boolean
+}) {
+  const { path, children, button = 'Start the run', primary = true } = props
   const navigate = useNavigate()
   const { busy, error, run } = useAction()
   const start = (event: FormEvent) => {
@@ -144,7 +161,7 @@ function StartForm(props: { path: string | null; children: ReactNode; button?: s
     <form className="start-form" onSubmit={start}>
       {children}
       <div>
-        <button className="button primary" disabled={busy}>
+        <button className={primary ? 'button primary' : 'button'} disabled={busy}>
           {button}
         </button>
       </div>

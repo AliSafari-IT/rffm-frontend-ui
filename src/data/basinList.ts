@@ -26,6 +26,24 @@ export function basinLists(computers: Computer[] | undefined): BasinList[] {
 export const settingsFiles = (computers: Computer[] | undefined): SettingsFile[] =>
   basinLists(computers).flatMap((list) => list.files)
 
+/** Why a run of this file would probably fail, as far as the lists tell. */
+export type PathProblem = { missing: true } | { missing: false; reason: string }
+
+/** Checks a typed path. null: nothing is wrong, or no computer gives a list. */
+export function pathProblem(typed: string, computers: Computer[] | undefined): PathProblem | null {
+  const path = typed.trim()
+  const lists = basinLists(computers)
+  // Until the ending is there, somebody is still typing.
+  if (!lists.length || !/\.json$/i.test(path)) return null
+  const files = lists.flatMap((list) => list.files)
+  const file = files.find((each) => each.path === path)
+  if (!file) return { missing: true }
+  return file.problem ? { missing: false, reason: file.problem } : null
+}
+
+/** For the pattern of an input with the path of a settings file. */
+export const SETTINGS_PATTERN = '.*\\.[Jj][Ss][Oo][Nn]\\s*'
+
 const calibrationDay = (path: string) =>
   /(?:^|\/)calibrations\/(\d{4}-\d{2}-\d{2})/.exec(path)?.[1] ?? ''
 

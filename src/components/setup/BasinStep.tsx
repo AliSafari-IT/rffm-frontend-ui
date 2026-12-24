@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { api, folderOf, isActive, type Computer } from '../../data/api'
-import { basinLists } from '../../data/basinList'
+import { basinLists, pathProblem, SETTINGS_PATTERN } from '../../data/basinList'
 import { stepName } from '../../data/inspection'
 import { MODELS, openFindings, withBasin, type Change, type Setup } from '../../data/setup'
 import { useAction } from '../../data/useAction'
 import { isConnected, type Basin } from '../../data/useBasins'
 import { useNow } from '../../data/useNow'
-import { NoList, NotInList, SettingsCards } from '../SettingsCards'
+import { NoList, NotInList, PathNote, SettingsCards } from '../SettingsCards'
 import { StartCheck } from './StartCheck'
 
 interface Props {
@@ -38,6 +38,7 @@ export function BasinStep(props: Props) {
   const add = (
     <AddBasin
       first={newPath}
+      computers={computers}
       onAdded={(path) => {
         choose(path)
         reload()
@@ -199,7 +200,12 @@ function BasinFacts({ setup, basin }: { setup: Setup; basin: Basin }) {
   )
 }
 
-function AddBasin({ first, onAdded }: { first: string; onAdded: (path: string) => void }) {
+function AddBasin(props: {
+  first: string
+  computers: Computer[] | undefined
+  onAdded: (path: string) => void
+}) {
+  const { first, computers, onAdded } = props
   const [path, setPath] = useState(first)
   const [suffix, setSuffix] = useState('')
   const { busy, error, run } = useAction()
@@ -224,6 +230,8 @@ function AddBasin({ first, onAdded }: { first: string; onAdded: (path: string) =
             value={path}
             onChange={(event) => setPath(event.target.value)}
             maxLength={500}
+            pattern={SETTINGS_PATTERN}
+            title="The path of a .json file"
             placeholder="basin/config.json"
             required
             {...plain}
@@ -243,9 +251,10 @@ function AddBasin({ first, onAdded }: { first: string; onAdded: (path: string) =
           />
         </label>
       </div>
+      <PathNote path={path} computers={computers} />
       <div>
         <button className="button" disabled={busy}>
-          Add and check the input data
+          {pathProblem(path, computers) ? 'Add anyway' : 'Add and check the input data'}
         </button>
       </div>
       {error && (

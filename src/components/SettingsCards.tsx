@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import type { SettingsFile } from '../data/api'
-import { nameOf, type BasinList } from '../data/basinList'
+import type { Computer, SettingsFile } from '../data/api'
+import { nameOf, pathProblem, type BasinList } from '../data/basinList'
 import { agoText } from '../data/dates'
 import { useNow } from '../data/useNow'
 
@@ -85,6 +85,33 @@ export function NotInList({ open, children }: { open: boolean; children: ReactNo
       </p>
       {children}
     </details>
+  )
+}
+
+/** Says before the start that a typed settings file is not on the computer, or is broken. */
+export function PathNote({ path, computers }: { path: string; computers?: Computer[] }) {
+  const problem = pathProblem(path, computers)
+  if (!problem) return null
+  const names = (some: Computer[]) => some.map((computer) => computer.name).join(' and ')
+  const silent = (computers ?? []).filter((computer) => !computer.basins)
+  return (
+    <div role="status" className="note failure">
+      {problem.missing ? (
+        <p>
+          <strong>
+            {path.trim()} was not found on{' '}
+            {names((computers ?? []).filter((computer) => computer.basins))}.
+          </strong>{' '}
+          If you start now, it will probably fail at once. Choose a file from the list, or check the
+          spelling and the capitals. A file that you just added is found after about a minute.
+          {silent.length > 0 && ` ${names(silent)} gives no list, so the file may be there.`}
+        </p>
+      ) : (
+        <p>
+          <strong>{path.trim()} cannot be used.</strong> {problem.reason}
+        </p>
+      )}
+    </div>
   )
 }
 
