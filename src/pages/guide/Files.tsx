@@ -1,4 +1,4 @@
-import { Code, Note, Page, Table } from './parts'
+import { Code, Page, Table } from './parts'
 
 export function Files() {
   return (
@@ -268,13 +268,6 @@ export function Files() {
           ['gauges.csv', 'time, then the same flow columns for each gauge'],
         ]}
       />
-      <Note title="Full description.">
-        Every key and column is in the{' '}
-        <a href="https://github.com/AliSafari-IT/rffm-wetspa/blob/master/docs/io-spec.md">
-          input and output specification
-        </a>{' '}
-        of the model.
-      </Note>
     </>
   )
 }

@@ -1,4 +1,4 @@
-/** As written by `rffm-wetspa bundle` (rffm-wetspa docs/io-spec.md). */
+/** As written by `rffm-wetspa bundle` (WetSpa docs, io-spec.md). */
 export const bundle = () => ({
   format: 'rffm-results',
   schema: 1,

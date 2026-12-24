@@ -1,4 +1,4 @@
-/** The result of a check of the input data (rffm-wetspa docs/io-spec.md, "Input check"). */
+/** The result of a check of the input data (WetSpa docs, io-spec.md, "Input check"). */
 import { damaged, isNumber, isObject, object, ResultsFileError, type Json } from './resultsFile'
 
 export type Table = 'precipitation' | 'evaporation' | 'temperature' | 'flow'

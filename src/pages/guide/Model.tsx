@@ -130,11 +130,7 @@ export function Model() {
         <Page to="parameters">Parameters</Page>.
       </p>
       <p>
-        The exact files and options are described in the{' '}
-        <a href="https://github.com/AliSafari-IT/rffm-wetspa/tree/master/docs">
-          technical documents of the model
-        </a>
-        .
+        The files and options are described on the <Page to="files">Files</Page> page.
       </p>
     </>
   )

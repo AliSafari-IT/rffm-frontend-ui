@@ -252,7 +252,7 @@ function measures(v: Json): Measures {
   }
 }
 
-/** Format: rffm-wetspa docs/io-spec.md, "Calibration bundle". The runner adds `folder`. */
+/** Format: WetSpa docs, io-spec.md, "Calibration bundle". The runner adds `folder`. */
 export function readCalibration(data: unknown): CalibrationResults {
   if (!isObject(data) || data.format !== 'rffm-calibration') {
     throw new ResultsFileError('This is not the result of a calibration.')
