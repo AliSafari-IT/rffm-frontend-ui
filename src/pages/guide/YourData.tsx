@@ -19,8 +19,16 @@ export function YourData() {
             'Yes',
             'Raster with the real elevation of the ground in metres. It must cover the whole basin with some space around it.',
           ],
-          ['Land use', 'Yes', 'Raster with the class numbers 1 to 17 of the table below'],
-          ['Soil texture', 'Yes', 'Raster with the class numbers 1 to 12 of the table below'],
+          [
+            'Land use',
+            'Yes',
+            'Raster with class numbers. The map tool can translate them to the numbers 1 to 17 of the model.',
+          ],
+          [
+            'Soil texture',
+            'Yes',
+            'Raster with class numbers. The map tool can translate them to the numbers 1 to 12 of the model.',
+          ],
           ['Place of the outlet', 'Yes', 'One point, x and y, on the river'],
           ['Rainfall', 'Yes', 'One or more stations, hourly or daily, in mm'],
           [
@@ -60,7 +68,7 @@ export function YourData() {
         rows={[
           [
             'Values',
-            'Elevation in metres, with decimals if possible. Convert feet first.',
+            'Elevation in metres, with decimals if possible. Feet must be converted, see below.',
             'Slope is the difference in elevation divided by the distance, so both must be in metres',
           ],
           [
@@ -91,9 +99,50 @@ export function YourData() {
         information of the layer shows the coordinate system. The vertical datum is usually in the
         description of the data source.
       </p>
-      <Note title="The map tool does not check this.">
-        It takes any raster with numbers as elevations in metres. A grayscale picture that has
-        coordinates, or a DEM in feet, gives no warning, and the slopes are then wrong.
+      <h3>Make it ready with one command</h3>
+      <p>
+        A downloaded DEM often comes in several files, in degrees, in feet or with very small cells.
+        The <Page to="install">map tool</Page> makes one ready map from it. Go to your project
+        folder first:
+      </p>
+      <Code>{`cd ~/rffm-data/mybasin
+rffm-maps elevation downloads/tile1.tif downloads/tile2.tif \\
+  --crs EPSG:32631 --cell 100 --area basin.gpkg -o data/elevation.tif`}</Code>
+      <Table
+        caption="Options of rffm-maps elevation"
+        head={['Option', 'Meaning']}
+        rows={[
+          [
+            <code>--crs</code>,
+            'Coordinate system of the result, in metres, such as the UTM zone of your basin',
+          ],
+          [<code>--cell</code>, 'Cell size in metres'],
+          [
+            <code>--area</code>,
+            'A layer with a polygon or points. The result is the rectangle around it, with 10 extra cells on each side.',
+          ],
+          [
+            <code>--bounds</code>,
+            'Instead of --area: the rectangle itself, as lowest x, lowest y, highest x and highest y',
+          ],
+          [
+            <code>--unit</code>,
+            'metres or feet, when the files do not name their unit or name a wrong one. Feet are converted.',
+          ],
+        ]}
+      />
+      <p>
+        Take the area wide enough: the whole basin must fit in it, also the parts that you are not
+        sure about. The command prints the lowest and highest elevation, and the lines for{' '}
+        <code>maps.toml</code>. It does not change the vertical datum. You can also do these steps
+        in QGIS.
+      </p>
+
+      <Note title="Always compare the lowest and highest elevation with your basin.">
+        <code>rffm-maps status</code> shows them. It gives an error for a colour picture, for a map
+        without a position, and for a file that names another unit than metres. It gives a warning
+        for a grayscale picture with values from 0 to 255. But a file does not always name its unit,
+        so a DEM in feet can still pass.
       </Note>
 
       <h2>Rules for all maps</h2>
@@ -101,7 +150,8 @@ export function YourData() {
         <li>
           <strong>Use coordinates in metres.</strong> Take a projected coordinate system, such as
           the UTM zone of your basin or your national grid. A map in degrees of longitude and
-          latitude gives wrong slopes and areas, and the check does not warn you.
+          latitude, or in feet, gives wrong slopes and areas. The map tool stops with an error when
+          the file or <code>maps.toml</code> names such a system.
         </li>
         <li>
           <strong>The elevation map decides the grid.</strong> Its cell size, extent and coordinate
@@ -126,36 +176,37 @@ export function YourData() {
 
       <h2>Land-use classes</h2>
       <p>
-        The model knows the 17 classes of the IGBP list. Most maps use other numbers, so you must
-        translate them first. The last column shows the translation for ESA WorldCover.
+        The model knows the 17 classes of the IGBP list. Most maps use other numbers. The map tool
+        has ready translations for CORINE Land Cover (Europe), NLCD (USA) and ESA WorldCover, which
+        the last three columns show.
       </p>
       <Table
         caption="Land-use numbers that the model knows"
-        head={['Number', 'Land use', 'WorldCover number']}
+        head={['Number', 'Land use', 'CORINE', 'NLCD', 'WorldCover']}
         rows={[
-          ['1', 'Evergreen needleleaf forest', ''],
-          ['2', 'Evergreen broadleaf forest', '95 mangroves'],
-          ['3', 'Deciduous needleleaf forest', ''],
-          ['4', 'Deciduous broadleaf forest', '10 tree cover (choose 1 to 5 for your forest)'],
-          ['5', 'Mixed forest', ''],
-          ['6', 'Closed shrublands', ''],
-          ['7', 'Open shrublands', '20 shrubland'],
-          ['8', 'Woody savannah', ''],
-          ['9', 'Savannahs', ''],
-          ['10', 'Grasslands', '30 grassland'],
-          ['11', 'Permanent wetlands', '90 herbaceous wetland'],
-          ['12', 'Croplands', '40 cropland'],
-          ['13', 'Urban and built-up', '50 built-up'],
-          ['14', 'Cropland and natural vegetation mosaic', ''],
-          ['15', 'Snow and ice', '70 snow and ice'],
-          ['16', 'Barren or sparsely vegetated', '60 bare, 100 moss and lichen'],
-          ['17', 'Water bodies', '80 permanent water'],
+          ['1', 'Evergreen needleleaf forest', '312', '42', ''],
+          ['2', 'Evergreen broadleaf forest', '', '', '95'],
+          ['3', 'Deciduous needleleaf forest', '', '', ''],
+          ['4', 'Deciduous broadleaf forest', '311', '41', '10'],
+          ['5', 'Mixed forest', '313', '43', ''],
+          ['6', 'Closed shrublands', '323', '', ''],
+          ['7', 'Open shrublands', '322', '52', '20'],
+          ['8', 'Woody savannah', '244, 324', '', ''],
+          ['9', 'Savannahs', '', '', ''],
+          ['10', 'Grasslands', '141, 142, 231, 321', '21, 71, 81', '30'],
+          ['11', 'Permanent wetlands', '411, 412, 421, 422', '90, 95', '90'],
+          ['12', 'Croplands', '211 to 213, 221 to 223, 241', '82', '40'],
+          ['13', 'Urban and built-up', '111, 112, 121 to 124, 133', '22, 23, 24', '50'],
+          ['14', 'Cropland and natural vegetation mosaic', '242, 243', '', ''],
+          ['15', 'Snow and ice', '335', '12', '70'],
+          ['16', 'Barren or sparsely vegetated', '131, 132, 331 to 334, 423', '31', '60, 100'],
+          ['17', 'Water bodies', '511, 512, 521 to 523', '11', '80'],
         ]}
       />
-      <Note title="Check your class numbers yourself.">
-        A number that is not in the list gets no warning. Those cells are left out of the model
-        without a message. If no cell has a known number, the model stops with “no active cells”.
-      </Note>
+      <p>
+        WorldCover does not tell which kind of forest a cell has. Its tree cover becomes deciduous
+        broadleaf forest. If your basin has other forest, change this in your own table, see below.
+      </p>
 
       <h2>Soil classes</h2>
       <p>The soil map holds the texture of the soil, in the 12 classes of the USDA.</p>
@@ -182,17 +233,59 @@ export function YourData() {
         When your source gives percentages of sand, silt and clay, turn them into a texture class
         first.
       </p>
-      <h3>How to change numbers in QGIS</h3>
-      <ol>
-        <li>Open the map and the Processing Toolbox.</li>
-        <li>Start “Reclassify by table”.</li>
-        <li>
-          Add a line for each number of your map: lowest value, highest value, new value. For one
-          number, set the range boundaries to “min &lt;= value &lt;= max” under the advanced
-          parameters.
-        </li>
-        <li>Save the result as a GeoTIFF, and look at its values with the Identify tool.</li>
-      </ol>
+
+      <h2>Translate the numbers of your maps</h2>
+      <p>
+        Name a translation table in <code>maps.toml</code>, the file that you write on the page{' '}
+        <Page to="prepare">Prepare your basin</Page>. The map tool then translates the map while it
+        prepares the basin. Your own file does not change. Leave out the line of a map that already
+        has the numbers of the model.
+      </p>
+      <p>
+        This needs a map tool of 24 December 2026 or later. An older one skips the translation
+        without a message, so <Page to="install">update it</Page> first.
+      </p>
+      <Code name="In maps.toml">{`[translate]
+landuse = "corine-raster"        # a ready table
+soil = "tables/my-soil.csv"      # your own table`}</Code>
+      <Table
+        caption="Ready tables for land use"
+        head={['Name', 'For']}
+        rows={[
+          [<code>corine</code>, 'CORINE maps that hold the class codes 111 to 523'],
+          [
+            <code>corine-raster</code>,
+            'CORINE raster files that hold the numbers 1 to 44 instead of the codes. 48 means no data.',
+          ],
+          [<code>nlcd</code>, 'NLCD of the USA, without the classes that exist only in Alaska'],
+          [<code>worldcover</code>, 'ESA WorldCover'],
+        ]}
+      />
+      <Note title="Look at the numbers of a CORINE map before you choose.">
+        When the highest number is 44 or 48, take corine-raster. Its numbers 1 to 17 look like
+        numbers of the model, but mean something else: 1 is a city in CORINE and a forest in the
+        model. If you forget the translation, the map tool cannot always see it.
+      </Note>
+      <h3>Your own table</h3>
+      <p>
+        There is no ready table for soil maps, because each source has its own list. Write a CSV
+        file with one line for each number of your map. The name is only for people. Leave{' '}
+        <code>to</code> empty for a number that means “no data”.
+      </p>
+      <Code name="tables/my-soil.csv">{`from,to,name
+101,3,Sandy loam
+102,6,Loam
+103,12,Clay
+255,,No data`}</Code>
+      <p>
+        To change a ready table, copy all tables with <code>rffm-maps tables tables</code>, edit the
+        copy, and name it with its path, such as <code>tables/worldcover.csv</code>.
+      </p>
+      <p>
+        A number that is not known does not stay hidden. <code>rffm-maps status</code> lists such
+        numbers with their cells, and <code>rffm-maps prepare</code> stops when they are inside the
+        basin.
+      </p>
 
       <h2>Stations</h2>
       <p>

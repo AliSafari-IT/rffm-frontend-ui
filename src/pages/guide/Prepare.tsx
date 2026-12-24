@@ -18,8 +18,8 @@ export function Prepare() {
       <Code name="Example of a project folder">{`~/rffm-data/mybasin/
   maps.toml                  the description of your project
   data/elevation.tif         elevation of the ground in metres (DEM)
-  data/landuse.tif           classes 1 to 17
-  data/soil.tif              classes 1 to 12
+  data/landuse.tif           land-use classes
+  data/soil.tif              soil classes
   stations/precip.gpkg       points of the rainfall stations
   stations/pet.gpkg          points of the evaporation or temperature stations
   series/precip.csv
@@ -34,12 +34,16 @@ export function Prepare() {
       <Code name="maps.toml">{`[project]
 name = "mybasin"
 crs = "EPSG:32631"           # the coordinate system of the elevation map, in metres
+vertical_datum = "EGM2008"   # a note for yourself: the level of the elevations
 dt_hours = 24                # time step of the model: 24 is daily, 1 is hourly
 
 [inputs]
 elevation = "data/elevation.tif"
 landuse = "data/landuse.tif"
 soil = "data/soil.tif"
+
+[translate]                  # leave this out when the map has the numbers 1 to 17
+landuse = "worldcover"
 
 [inputs.stations]
 p = "stations/precip.gpkg"   # rainfall
@@ -132,6 +136,12 @@ location = [500900.0, 4501200.0]`}</Code>
         Repair every error. Read every warning and decide if it is right for your basin. A warning
         that land use or soil “will be resampled” is normal when they have another grid.
       </p>
+      <p>
+        The table also shows the lowest and highest elevation. Compare them with your basin. A
+        warning about unknown land-use or soil numbers names the numbers and their cells. See
+        “Translate the numbers of your maps” on the page{' '}
+        <Page to="your-data">Collect your data</Page>.
+      </p>
 
       <h2>4. Make the maps and the tables</h2>
       <Code>{`rffm-maps prepare ~/rffm-data/mybasin
@@ -153,8 +163,8 @@ rffm-maps status ~/rffm-data/mybasin`}</Code>
           If not, move the outlet onto the river, or change <code>stream_threshold</code>.
         </li>
         <li>
-          Open <code>maps/runoff_co.asc</code>. Holes inside the basin mean that a land-use or soil
-          number is not known.
+          Open <code>maps/runoff_co.asc</code>. Holes inside the basin mean that the land-use or
+          soil map has no value there.
         </li>
         <li>
           Read the area in the line “water balance” of the last command. Compare it with the area
@@ -179,9 +189,20 @@ rffm-maps status ~/rffm-data/mybasin`}</Code>
         file is <code>wetspa.json</code>. On this website you call it{' '}
         <code>mybasin/wetspa.json</code>.
       </p>
-      <Note title="Use a new folder when your data change.">
-        Repair your files, run the commands again and make a new folder such as mybasin-2. The
-        option <code>--force</code> deletes the whole old folder first, also all calibrations in it.
+      <h3>When your data change</h3>
+      <p>
+        Repair your files and run the commands again. Then make a new folder such as mybasin-2, or
+        replace the files in the old one with <code>--force</code>:
+      </p>
+      <Code>{`rffm-maps package ~/rffm-data/mybasin -o ~/rffm-workspace/mybasin --force`}</Code>
+      <p>
+        This replaces only the files that the map tool made. Calibrations, scenario files and
+        results stay. If you changed <code>wetspa.json</code> yourself, the old one is kept as{' '}
+        <code>wetspa.json.bak</code>, and you copy your changes to the new file.
+      </p>
+      <Note title="Old calibrations belong to the old data.">
+        After a change of the maps or the series, calibrate again before you trust the parameter
+        values. A new folder keeps the two apart.
       </Note>
 
       <h2>If you already have a WetSpa project</h2>

@@ -111,7 +111,7 @@ export function FirstRun() {
 
       <h2>4. Count the cells</h2>
       <p>
-        Cells with an unknown land use or soil are left out without a message. Compare the number of{' '}
+        Cells without a land use or a soil are left out of the model. Compare the number of{' '}
         <code>cells</code> in <code>output/run.json</code>, times the area of a cell, with the area
         of your basin. In mybasin these are 4,578 cells of 30 by 30 m, so 4.12 km².
       </p>

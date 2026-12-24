@@ -16,6 +16,13 @@ export function Commands() {
         rows={[
           [<code>rffm-maps status PROJECT</code>, 'Tells if everything is there and fits together'],
           [
+            <code>rffm-maps elevation FILES --crs … --cell … -o FILE</code>,
+            <>
+              Makes the elevation map from downloaded files, see{' '}
+              <Page to="your-data">Collect your data</Page>
+            </>,
+          ],
+          [
             <code>rffm-maps check-grids PROJECT</code>,
             'Compares size, place and holes of the input maps',
           ],
@@ -23,7 +30,7 @@ export function Commands() {
           [<code>rffm-maps forcing PROJECT</code>, 'Makes the tables, with a quality report'],
           [
             <code>rffm-maps package PROJECT -o FOLDER</code>,
-            'Makes the basin folder that the model runs',
+            'Makes the basin folder that the model runs. --force replaces an old one and keeps its calibrations.',
           ],
           [
             <code>rffm-maps verify-package FOLDER</code>,
@@ -31,7 +38,7 @@ export function Commands() {
           ],
           [
             <code>rffm-maps tables FOLDER</code>,
-            'Copies the soil and land-use tables, so that you can change them',
+            'Copies the soil and land-use tables and the translation tables, so that you can change them',
           ],
           [<code>rffm-maps synthetic FOLDER</code>, 'Makes an invented project to practise with'],
           [
