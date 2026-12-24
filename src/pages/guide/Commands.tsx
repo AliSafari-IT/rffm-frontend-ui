@@ -152,11 +152,7 @@ export function Commands() {
       <p>
         <code>--mode glm</code> searches from several starting points. <code>--mode ies</code> gives
         a group of parameter sets that all fit your data, which shows how uncertain the values are.
-        Both need an extra package and the PEST++ programs. See the{' '}
-        <a href="https://github.com/AliSafari-IT/rffm-wetspa/blob/master/docs/calibration.md">
-          calibration document of the model
-        </a>
-        .
+        Both need an extra package and the PEST++ programs.
       </p>
       <p>
         What the objectives and methods mean is on the page{' '}

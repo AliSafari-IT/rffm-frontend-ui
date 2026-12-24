@@ -1,6 +1,6 @@
 /**
  * Results bundle of a model run, written by `rffm-wetspa bundle`.
- * Format: rffm-wetspa docs/io-spec.md, "Results bundle". The file is only read in the browser.
+ * Format: WetSpa docs, io-spec.md, "Results bundle". The file is only read in the browser.
  */
 import type { ModelResults, Scores, Variant } from './sampleRuns'
 
