@@ -1,8 +1,14 @@
+import { stepName, unitPerStep } from '../../data/inspection'
 import type { Change, ParameterChoice, ParameterRow, Setup } from '../../data/setup'
 import { RangeDot } from '../RangeDot'
 
-export function ParameterStep(props: { setup: Setup; change: Change; rows: ParameterRow[] }) {
-  const { setup, change, rows } = props
+export function ParameterStep(props: {
+  setup: Setup
+  change: Change
+  rows: ParameterRow[]
+  stepHours: number
+}) {
+  const { setup, change, rows, stepHours } = props
   if (rows.length === 0) {
     return <p>The parameters appear when the input data of a basin are checked.</p>
   }
@@ -21,7 +27,13 @@ export function ParameterStep(props: { setup: Setup; change: Change; rows: Param
         their present value, from the settings file of the basin. The dot shows where the present
         value lies in the range.
       </p>
-      <ParameterTable caption="The usual parameters" rows={usual} onChange={set} />
+      <StepNote rows={usual} stepHours={stepHours} />
+      <ParameterTable
+        caption="The usual parameters"
+        rows={usual}
+        stepHours={stepHours}
+        onChange={set}
+      />
       <div className="row-actions">
         <button
           type="button"
@@ -31,27 +43,72 @@ export function ParameterStep(props: { setup: Setup; change: Change; rows: Param
         >
           Back to the suggested parameters and ranges
         </button>
-        <span className="muted">Ranges from Safari and De Smedt (2015) and the model.</span>
       </div>
+      <Sources rows={usual} />
       {others.length > 0 && (
         <details open={others.some((row) => row.on) || undefined}>
           <summary>Other parameters, normally kept fixed</summary>
-          <ParameterTable caption="Other parameters" rows={others} onChange={set} />
+          <ParameterTable
+            caption="Other parameters"
+            rows={others}
+            stepHours={stepHours}
+            onChange={set}
+          />
         </details>
       )}
     </>
   )
 }
 
+/** Which time step the suggested ranges are for. */
+function StepNote({ rows, stepHours }: { rows: ParameterRow[]; stepHours: number }) {
+  const step = `This basin has a time step of ${stepName(stepHours)}.`
+  let ranges =
+    'Published ranges exist only for hourly and daily models, so look at these with care.'
+  if (!rows.some((row) => row.parameter.rangeSource)) {
+    ranges =
+      'These ranges come from an older version of RFFM and do not follow the time step. Update RFFM on your computer, then check the input data again.'
+  } else if (stepHours === 24 || stepHours === 1) {
+    ranges = `The suggested ranges are for ${stepHours === 24 ? 'daily' : 'hourly'} models.`
+  }
+  return (
+    <p className="prose-width">
+      <strong>{step}</strong> {ranges}
+    </p>
+  )
+}
+
+function Sources({ rows }: { rows: ParameterRow[] }) {
+  const sources = new Map<string, string[]>()
+  for (const { parameter } of rows) {
+    const { name, rangeSource } = parameter
+    if (rangeSource) sources.set(rangeSource, [...(sources.get(rangeSource) ?? []), name])
+  }
+  if (sources.size === 0) return null
+  return (
+    <details>
+      <summary>Where the suggested ranges come from</summary>
+      <ul>
+        {[...sources].map(([source, names]) => (
+          <li key={source}>
+            <strong>{names.join(', ')}:</strong> {source}
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
 function ParameterTable(props: {
   caption: string
   rows: ParameterRow[]
+  stepHours: number
   onChange: (name: string, choice: ParameterChoice) => void
 }) {
-  const { caption, rows, onChange } = props
+  const { caption, rows, stepHours, onChange } = props
   return (
     <ul className="parameters" aria-label={caption}>
-      {rows.map(({ parameter, on, lower, upper, range, error, beyond }) => {
+      {rows.map(({ parameter, on, lower, upper, range, error, changed, beyond }) => {
         const { name, meaning, unit, value, log } = parameter
         const noteId = `range-note-${name}`
         const field = (label: string, text: string, key: 'lower' | 'upper') => (
@@ -83,7 +140,7 @@ function ParameterTable(props: {
                 <strong>{name}</strong>
                 <span className="meaning">
                   {meaning}
-                  {unit && unit !== '-' && ` (${unit})`}
+                  {unit && unit !== '-' && ` (${unitPerStep(unit, stepHours)})`}
                   {log && ', log scale'}
                 </span>
               </span>
@@ -91,12 +148,17 @@ function ParameterTable(props: {
             {field('Lowest', lower, 'lower')}
             {field('Highest', upper, 'upper')}
             <div className="parameter-now">
-              <span>Now {value}</span>
+              <span>Now {Number(value.toPrecision(4))}</span>
               {on && range && !error && <RangeDot value={value} range={range} log={log} />}
             </div>
             {error && (
               <p id={noteId} className="error" role="alert">
                 {error}
+              </p>
+            )}
+            {on && changed && !beyond && (
+              <p className="suggestion muted">
+                Suggested: {parameter.lower} to {parameter.upper}
               </p>
             )}
             {beyond && (

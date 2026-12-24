@@ -145,7 +145,12 @@ function SetupPage({ user }: { user: User }) {
           <ObjectiveStep setup={setup} change={change} needed={!check.search.onlyTest} />
         )}
         {loaded && step === 'parameters' && (
-          <ParameterStep setup={setup} change={change} rows={check.parameters} />
+          <ParameterStep
+            setup={setup}
+            change={change}
+            rows={check.parameters}
+            stepHours={basin?.data?.stepHours ?? 24}
+          />
         )}
         {step === 'search' && (
           <SearchStep setup={setup} change={change} check={check} time={time} />

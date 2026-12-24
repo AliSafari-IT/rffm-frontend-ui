@@ -105,7 +105,7 @@ export function Calibrate() {
       <h2>Step 5: Parameters</h2>
       <Shot
         name="setup-5-parameters"
-        size={[1800, 1630]}
+        size={[1800, 2465]}
         alt="Step 5 of the setup, with six parameters and their ranges"
         text="The dot shows where the present value lies between the lowest and the highest."
       />
@@ -115,7 +115,10 @@ export function Calibrate() {
         <Page to="parameters">Parameters</Page>.
       </p>
       <ul>
-        <li>Keep the suggested ranges the first time.</li>
+        <li>
+          Keep the suggested ranges the first time. They follow the time step of your basin, and the
+          page says which step they are for.
+        </li>
         <li>
           Do not add many parameters. When two of them have the same effect on the flow, the search
           cannot tell them apart.

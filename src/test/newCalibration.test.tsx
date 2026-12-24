@@ -467,6 +467,40 @@ describe('objective, parameters and search', () => {
   })
 
   it.each([
+    [24, '1 day', 'for daily models', 'mm per day'],
+    [1, '1 hour', 'for hourly models', 'mm per hour'],
+    [6, '6 hours', 'only for hourly and daily models', 'mm per 6 hours'],
+  ])('says which time step the ranges are for: %i hours', async (hours, step, kind, unit) => {
+    const data = long({
+      basin: { ...long().basin, dt_hours: hours },
+      parameters: PARAMETERS.map((p) => ({
+        ...p,
+        unit: p.name === 'p_max' ? 'mm/step' : p.unit,
+        range_source: p.name === 'kg' ? 'Source two' : 'Source one',
+      })),
+    })
+    await openStep('parameters', READY, { 'GET /jobs/check-1/results': [200, data] })
+    expect(
+      screen.getByText(`This basin has a time step of ${step}.`).parentElement,
+    ).toHaveTextContent(kind)
+    expect(screen.getByText(new RegExp(`Meaning of p_max \\(${unit}\\)`))).toBeInTheDocument()
+    await userEvent.click(screen.getByText('Where the suggested ranges come from'))
+    expect(screen.getByText('k_run, p_max, k_ep, g_max, ki:')).toBeInTheDocument()
+    // A changed range shows the suggested one.
+    expect(screen.queryByText(/^Suggested: /)).not.toBeInTheDocument()
+    const highest = screen.getByLabelText('Highest k_run')
+    await userEvent.clear(highest)
+    await userEvent.type(highest, '10')
+    expect(screen.getByText('Suggested: 1 to 25')).toBeInTheDocument()
+  })
+
+  it('does not call the ranges of an older check daily or hourly', async () => {
+    await openStep('parameters')
+    expect(screen.getByText(/older version of RFFM and do not follow/)).toBeInTheDocument()
+    expect(screen.queryByText('Where the suggested ranges come from')).not.toBeInTheDocument()
+  })
+
+  it.each([
     ['nse', false, 379],
     ['am', false, 373],
     ['boxcox', false, 380],
