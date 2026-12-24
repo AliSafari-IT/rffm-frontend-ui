@@ -11,14 +11,22 @@ export function Parameters() {
 
       <h2>The six that are normally calibrated</h2>
       <Table
-        caption="Values for a daily time step"
-        head={['Name', 'Meaning', 'What a higher value does', 'First value', 'Range']}
+        caption="First values are for a daily time step"
+        head={[
+          'Name',
+          'Meaning',
+          'What a higher value does',
+          'First value',
+          'Daily range',
+          'Hourly range',
+        ]}
         rows={[
           [
             <code>k_run</code>,
             'How strongly surface runoff depends on wet soil when rain is light',
             'Less surface runoff from dry soil',
             '1',
+            '1 to 8',
             '1 to 25',
           ],
           [
@@ -27,34 +35,39 @@ export function Parameters() {
             'More storms count as light rain, so less surface runoff',
             '100',
             '10 to 500, log',
+            '10 to 200, log',
           ],
           [
             <code>k_ep</code>,
             'Correction of potential evapotranspiration',
             'More evapotranspiration, so less river flow',
             '1',
-            '0.75 to 1.5',
+            '0.5 to 1.5',
+            '0.75 to 1.25',
           ],
           [
             <code>g_max</code>,
             'Groundwater store (mm) at which plants can take all they still need from it',
             'Less evaporation from groundwater, so a little more flow in dry periods. Often it has little effect.',
             '400',
-            '50 to 500',
+            '50 to 2000',
+            '50 to 300',
           ],
           [
             <code>ki</code>,
             'Strength of interflow',
             'More and faster flow through the soil after rain',
             '1',
-            '0.5 to 20, log',
+            '0.5 to 100, log',
+            '0.1 to 25, log',
           ],
           [
             <code>kg</code>,
             'Part of the groundwater that flows out in one step',
             'Groundwater empties faster, so flow drops faster in dry periods',
             '0.01',
-            '0.0001 to 0.2, log',
+            '0.0001 to 0.1, log',
+            '0.000001 to 0.01, log',
           ],
         ]}
       />
@@ -115,9 +128,12 @@ export function Parameters() {
 
       <h2>Another time step</h2>
       <p>
-        <code>kg</code> and <code>p_max</code> are for one time step. For hourly steps, the first
-        value of <code>kg</code> is 0.00042 and its range 0.0000042 to 0.0093. The model uses these
-        when you leave <code>kg</code> out. This command shows the table for any time step:
+        The website suggests the range for the time step of your basin, and says which one that is.{' '}
+        <code>kg</code> and <code>p_max</code> are for one time step, so never copy their values
+        from a daily to an hourly model. For an hourly model, start with <code>kg</code> 0.00042 and{' '}
+        <code>g_max</code> 250. The map tool writes both in the settings file; if you made that file
+        yourself, add them. For other steps, such as 6 hours, there are no published ranges, so look
+        at the suggested ones with care. This command shows the table for any time step:
       </p>
       <Code>{`rffm-wetspa parameters --dt-hours 1`}</Code>
 

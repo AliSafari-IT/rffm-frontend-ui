@@ -1826,11 +1826,13 @@ section + section > h3,
 .parameters .switch,
 .parameters .parameter-now,
 .parameters .error,
+.parameters .suggestion,
 .parameters .beyond {
   grid-column: 1 / -1;
 }
 
 .parameters .error,
+.parameters .suggestion,
 .parameters .beyond {
   margin: 0;
 }

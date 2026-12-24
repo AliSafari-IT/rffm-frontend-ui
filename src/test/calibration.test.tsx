@@ -69,13 +69,15 @@ describe('calibration page', () => {
   })
 
   it('gives the parameters the ranges of rffm_wetspa.parameters', () => {
-    expect(Object.fromEntries(PARAMETERS.map(({ name, range }) => [name, range]))).toEqual({
-      k_run: '1 – 25',
-      p_max: '10 – 500, log',
-      k_ep: '0.75 – 1.5',
-      g_max: '50 – 500',
-      ki: '0.5 – 20, log',
-      kg: '0.0001 – 0.2 per day, log',
+    expect(
+      Object.fromEntries(PARAMETERS.map(({ name, daily, hourly }) => [name, [daily, hourly]])),
+    ).toEqual({
+      k_run: ['1 – 8', '1 – 25'],
+      p_max: ['10 – 500, log', '10 – 200, log'],
+      k_ep: ['0.5 – 1.5', '0.75 – 1.25'],
+      g_max: ['50 – 2000', '50 – 300'],
+      ki: ['0.5 – 100, log', '0.1 – 25, log'],
+      kg: ['0.0001 – 0.1, log', '0.000001 – 0.01, log'],
     })
   })
 

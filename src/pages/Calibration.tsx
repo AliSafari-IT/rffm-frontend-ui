@@ -27,7 +27,8 @@ export function Calibration() {
       <p>
         The global parameters scale the spatial maps derived from terrain, soil and land use, so a
         few numbers calibrate the whole catchment. Each has bounds, and those spanning orders of
-        magnitude are searched on a log scale.
+        magnitude are searched on a log scale. The suggested bounds depend on the time step of the
+        model.
       </p>
       <div className="table-wrap">
         <table>
@@ -36,7 +37,8 @@ export function Calibration() {
             <tr>
               <th scope="col">Parameter</th>
               <th scope="col">Meaning</th>
-              <th scope="col">Bounds</th>
+              <th scope="col">Daily model</th>
+              <th scope="col">Hourly model</th>
             </tr>
           </thead>
           <tbody>
@@ -46,7 +48,8 @@ export function Calibration() {
                   <code>{p.name}</code> <span className="muted">({p.thesis})</span>
                 </th>
                 <td>{p.meaning}</td>
-                <td>{p.range}</td>
+                <td>{p.daily}</td>
+                <td>{p.hourly}</td>
               </tr>
             ))}
           </tbody>

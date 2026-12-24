@@ -25,6 +25,8 @@ export interface InputParameter {
   value: number
   lower: number
   upper: number
+  /** Where the range comes from, in words; empty in checks from before the ranges followed the step. */
+  rangeSource: string
   /** Searched on a log scale, so its range must stay above zero. */
   log: boolean
   /** One of those that are calibrated by default. */
@@ -120,6 +122,7 @@ function parameter(v: unknown): InputParameter {
     value: v.value,
     lower: v.lower,
     upper: v.upper,
+    rangeSource: textOrNull(v.range_source) ?? '',
     log: v.log === true,
     calibrated: v.calibrated === true,
   }
@@ -214,6 +217,13 @@ export function perYear(values: MonthlyValues): YearRow[] {
       flow: flow === null ? null : flow / at.length,
     }
   })
+}
+
+/** “mm/step” as “mm per day” or “mm per hour”, for the step of the basin. */
+export function unitPerStep(unit: string, hours: number): string {
+  const step = hours === 24 ? 'day' : hours === 1 ? 'hour' : `${hours} hours`
+  if (unit === '1/step') return `part per ${step}`
+  return unit.replace('/step', ` per ${step}`)
 }
 
 export function stepName(hours: number): string {

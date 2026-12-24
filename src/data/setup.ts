@@ -217,6 +217,8 @@ export interface ParameterRow {
   /** The numbers of the two fields; null when a field holds no number. */
   range: [number, number] | null
   error: string
+  /** The modeler gave another range than the suggested one. */
+  changed: boolean
   /** The range goes beyond the usual one. This is allowed. */
   beyond: string
 }
@@ -246,14 +248,16 @@ export function parameterRows(setup: Setup, data: Inspection): ParameterRow[] {
         else if (range[0] >= range[1]) error = 'The lowest must be below the highest.'
         else if (parameter.log && range[0] <= 0) error = 'The lowest must be above 0.'
         else if (parameter.value < range[0] || parameter.value > range[1]) {
-          error = 'The present value is outside the range.'
+          error =
+            'The present value is outside the range. Give a wider range, or change the value in the settings file of the basin.'
         }
       }
       const beyond =
         on && range && !error && (range[0] < parameter.lower || range[1] > parameter.upper)
           ? `This goes beyond the usual range, ${parameter.lower} to ${parameter.upper}. Values out there are rarely realistic.`
           : ''
-      return { parameter, on, lower, upper, range, error, beyond }
+      const changed = lo !== parameter.lower || hi !== parameter.upper
+      return { parameter, on, lower, upper, range, error, changed, beyond }
     })
 }
 
