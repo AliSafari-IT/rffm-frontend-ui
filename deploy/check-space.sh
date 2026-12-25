@@ -13,7 +13,7 @@ ROOT=${RFFM_WEB_ROOT:-/var/www/rffm.cloud}
 MIN_MB=${RFFM_MIN_FREE_MB:-1024} # a release is a few MB; the rest is room for the other apps
 cd "$ROOT"
 
-free_mb() { df -BM --output=avail . | tail -n 1 | tr -dc '0-9'; }
+free_mb() { df -Pk . | awk 'NR == 2 { print int($4 / 1024) }'; }
 
 free=$(free_mb)
 echo "disk: $free MB free, $MIN_MB MB needed"
@@ -26,7 +26,7 @@ if ((free < MIN_MB)); then
 	rollback=""
 	while read -r r; do
 		[[ $r != "$live" && $r != placeholder ]] || continue
-		# Newest first. One without index.html is an upload that was cut off.
+		# Newest first. The workflow uploads index.html last, so one without it was cut off.
 		if [[ -z $rollback && -f releases/$r/index.html ]]; then
 			rollback=$r
 			continue

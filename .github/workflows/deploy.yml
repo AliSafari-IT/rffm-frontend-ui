@@ -5,7 +5,8 @@ name: Deploy
 #   - by hand: Actions -> Deploy -> Run workflow.
 # Each release is uploaded to /var/www/rffm.cloud/releases/<name> and goes live by
 # switching the `current` symlink (rffm-release on the server), so a deploy is atomic and
-# the last 5 releases stay on the server for rollback (the private deployment runbook).
+# the last 5 releases stay on the server for rollback (the private deployment runbook); when
+# the server is low on disk space, only the live one and one other (deploy/check-space.sh).
 #
 # Needs the server set up once with deploy/setup-server.sh, and in the repository:
 #   secrets   DEPLOY_SSH_KEY       private key of the rffm-deploy user
@@ -124,7 +125,10 @@ jobs:
         run: |
           RELEASE="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_REF_NAME//[^A-Za-z0-9._-]/_}-${GITHUB_SHA::7}"
           echo "RELEASE=$RELEASE" >> "$GITHUB_ENV"
-          rsync -rlz --delete --chmod=D755,F644 -e "$SSH" dist/ "$D_USER@$D_HOST:$D_ROOT/releases/$RELEASE/"
+          # index.html goes last: a release that has it is complete (deploy/check-space.sh).
+          DEST="$D_USER@$D_HOST:$D_ROOT/releases/$RELEASE/"
+          rsync -rlz --delete --exclude=/index.html --chmod=D755,F644 -e "$SSH" dist/ "$DEST"
+          rsync -lz --chmod=F644 -e "$SSH" dist/index.html "$DEST"
       - name: Switch to the new release
         # rffm-release (deploy/rffm-release) switches `current` and prunes old releases
         # under a lock shared with rollbacks, and never deletes the live release.
