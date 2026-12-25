@@ -60,6 +60,7 @@ jobs:
       D_USER: ${{ vars.DEPLOY_USER || 'rffm-deploy' }}
       D_ROOT: /var/www/rffm.cloud
     steps:
+      - uses: actions/checkout@v4
       - name: Check deploy credentials
         env:
           KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -111,6 +112,14 @@ jobs:
             echo "::warning::Attempt $attempt failed (${elapsed}s elapsed), retrying in ${delay}s..."
             sleep "$delay"
           done
+      # The VPS is shared with other apps. Low on space: remove this site's old releases; still
+      # low: stop here, before anything is uploaded.
+      - name: Check disk space on the VPS
+        run: |
+          if ! $SSH "$D_USER@$D_HOST" bash -s < deploy/check-space.sh; then
+            echo "::error::The disk space check on the VPS failed (see above). Nothing was deployed."
+            exit 1
+          fi
       - name: Upload release
         run: |
           RELEASE="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_REF_NAME//[^A-Za-z0-9._-]/_}-${GITHUB_SHA::7}"
