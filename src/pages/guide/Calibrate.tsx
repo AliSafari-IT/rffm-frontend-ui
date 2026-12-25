@@ -32,6 +32,7 @@ export function Calibrate() {
       <p>
         A basin that you just copied to the workspace appears after about a minute. If it does not,
         open “My basin is not in the list”. There you can also type the path of its settings file.
+        The page says at once when the file is not on your computer.
       </p>
       <p>Both choices of the model search with the semi-distributed model:</p>
       <ul>

@@ -64,7 +64,7 @@ describe('list of runs', () => {
       'POST /jobs': [422, { detail: [{ msg: 'Value error, the path must be relative' }] }],
     })
     open('/runs')
-    await userEvent.type(await screen.findByLabelText(/Settings file/), '/etc')
+    await userEvent.type(await screen.findByLabelText(/Settings file/), '/etc/config.json')
     await userEvent.click(screen.getByRole('button', { name: 'Start the run' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('The path must be relative.')
   })

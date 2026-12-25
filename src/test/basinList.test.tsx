@@ -203,6 +203,8 @@ describe('the basin of a calibration', () => {
     api([computer(ALL)])
     open(`${PAGE}?settings=new/config.json`)
     expect(await screen.findByLabelText(/Its settings file/)).toHaveValue('new/config.json')
+    expect(screen.getByText('new/config.json was not found on Laptop.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add anyway' })).toBeInTheDocument()
     expect(missing()).toHaveAttribute('open')
   })
 })
@@ -281,9 +283,38 @@ describe('a model run', () => {
   it('takes a typed path that is not in the list', async () => {
     api([computer([VALLEY])], post)
     const router = open(`/runs?settings=${encodeURIComponent(CALIBRATED.path)}`)
-    const button = await screen.findByRole('button', { name: 'Start the run with this file' })
+    const button = await screen.findByRole('button', { name: 'Start anyway' })
     expect(missing()).toHaveAttribute('open')
     await userEvent.click(button)
     await waitFor(() => expect(router.state.location.pathname).toBe('/runs/job-1'))
+  })
+
+  it('says before the start that a typed file is not there', async () => {
+    const old = computer(null, { id: 'c2', name: 'Old PC' })
+    const calls = api([computer(ALL), old])
+    open('/runs')
+    await userEvent.click(await screen.findByText('My basin is not in the list'))
+    const input = screen.getByLabelText(/Settings file of the model/)
+    const start = { name: 'Start the run with this file' }
+
+    // A folder is no settings file, and nobody is warned halfway a word.
+    await userEvent.type(input, 'wetspa')
+    expect(screen.queryByText(/was not found on/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', start))
+    expect(calls).not.toContain('POST /jobs')
+
+    await userEvent.type(input, '/config.json')
+    expect(screen.getByText('wetspa/config.json was not found on Laptop.')).toBeInTheDocument()
+    expect(screen.getByText(/Old PC gives no list/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', start)).not.toBeInTheDocument()
+
+    await userEvent.clear(input)
+    await userEvent.type(input, BROKEN.path)
+    expect(screen.getByText('old/config.json cannot be used.')).toBeInTheDocument()
+
+    await userEvent.clear(input)
+    await userEvent.type(input, ` ${VALLEY.path} `)
+    expect(screen.queryByText(/not found on|cannot be used\./)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', start)).toBeInTheDocument()
   })
 })
