@@ -5,7 +5,8 @@ name: Deploy
 #   - by hand: Actions -> Deploy -> Run workflow.
 # Each release is uploaded to /var/www/rffm.cloud/releases/<name> and goes live by
 # switching the `current` symlink (rffm-release on the server), so a deploy is atomic and
-# the last 5 releases stay on the server for rollback (the private deployment runbook).
+# the last 5 releases stay on the server for rollback (the private deployment runbook); when
+# the server is low on disk space, only the live one and one other (deploy/check-space.sh).
 #
 # Needs the server set up once with deploy/setup-server.sh, and in the repository:
 #   secrets   DEPLOY_SSH_KEY       private key of the rffm-deploy user
@@ -60,6 +61,7 @@ jobs:
       D_USER: ${{ vars.DEPLOY_USER || 'rffm-deploy' }}
       D_ROOT: /var/www/rffm.cloud
     steps:
+      - uses: actions/checkout@v4
       - name: Check deploy credentials
         env:
           KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -111,11 +113,22 @@ jobs:
             echo "::warning::Attempt $attempt failed (${elapsed}s elapsed), retrying in ${delay}s..."
             sleep "$delay"
           done
+      # The VPS is shared with other apps. Low on space: remove this site's old releases; still
+      # low: stop here, before anything is uploaded.
+      - name: Check disk space on the VPS
+        run: |
+          if ! $SSH "$D_USER@$D_HOST" bash -s < deploy/check-space.sh; then
+            echo "::error::The disk space check on the VPS failed (see above). Nothing was deployed."
+            exit 1
+          fi
       - name: Upload release
         run: |
           RELEASE="$(date -u +%Y%m%d-%H%M%S)-${GITHUB_REF_NAME//[^A-Za-z0-9._-]/_}-${GITHUB_SHA::7}"
           echo "RELEASE=$RELEASE" >> "$GITHUB_ENV"
-          rsync -rlz --delete --chmod=D755,F644 -e "$SSH" dist/ "$D_USER@$D_HOST:$D_ROOT/releases/$RELEASE/"
+          # index.html goes last: a release that has it is complete (deploy/check-space.sh).
+          DEST="$D_USER@$D_HOST:$D_ROOT/releases/$RELEASE/"
+          rsync -rlz --delete --exclude=/index.html --chmod=D755,F644 -e "$SSH" dist/ "$DEST"
+          rsync -lz --chmod=F644 -e "$SSH" dist/index.html "$DEST"
       - name: Switch to the new release
         # rffm-release (deploy/rffm-release) switches `current` and prunes old releases
         # under a lock shared with rollbacks, and never deletes the live release.
