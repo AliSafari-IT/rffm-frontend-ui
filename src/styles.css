@@ -1115,17 +1115,11 @@ button:disabled {
   color: var(--muted);
 }
 
-/* Signing out failed: shown under the bar, so it covers no links. */
+/* Signing out failed: the bar grows for the message, so it covers nothing. */
 .account-menu .app-auth-error {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  right: 1rem;
-  width: 17rem;
-  margin: 0;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid currentcolor;
-  border-radius: 8px;
-  background: var(--bg);
+  max-width: 17rem;
+  margin: 0.2rem 0 0;
+  padding: 0 0.7rem;
   font-size: 0.9rem;
 }
 
@@ -1263,11 +1257,6 @@ button:disabled {
     order: 2;
     padding-top: 0.5rem;
     border-top: 1px solid var(--line);
-  }
-
-  .account-menu .app-auth-error {
-    position: static;
-    width: auto;
   }
 }
 

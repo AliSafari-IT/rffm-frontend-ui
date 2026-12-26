@@ -52,6 +52,8 @@ describe('sign-in', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('still signed in')
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('link', { name: 'Account' }))
+    await waitFor(() => expect(screen.queryByText(/still signed in/)).not.toBeInTheDocument())
   })
 
   it('does not follow a link to another website after signing in', async () => {
