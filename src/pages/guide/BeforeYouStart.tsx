@@ -67,12 +67,10 @@ export function BeforeYouStart() {
           e-mail. There is no password.
         </li>
         <li>
-          Ask an admin of this website to give you the role <strong>modeler</strong>. Tell them that
-          you have registered, because they do not get a message by themselves.
+          Open <Link to="/account">Account</Link> and press “Ask for access”. Also tell an admin,
+          because they do not get a message by themselves.
         </li>
-        <li>
-          Open <Link to="/account">Account</Link> and press “Check again”. You see your role there.
-        </li>
+        <li>Press “Check again” on that page after the admin approved it.</li>
         <li>
           If you like, add a passkey on the same page. You then sign in with your fingerprint, face
           or screen lock.
@@ -80,7 +78,7 @@ export function BeforeYouStart() {
       </ol>
       <Note title="Access to the programs.">
         The model is public on GitHub. The map tool and the runner are not public yet. Ask the admin
-        for access to them together with your role.
+        for access to them too.
       </Note>
     </>
   )

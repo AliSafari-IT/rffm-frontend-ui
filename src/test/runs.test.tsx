@@ -8,7 +8,7 @@ import { fakeApi, open } from './fakeApi'
 
 const ada = { id: 'a', email: 'ada@example.com', roles: ['modeler'] }
 const eve = { id: 'e', email: 'eve@example.com', roles: [] }
-const root = { id: 'r', email: 'root@example.com', roles: ['admin'] }
+const root = { id: 'r', email: 'root@example.com', roles: ['admin', 'modeler'] }
 const laptop = { id: 'c1', name: 'Laptop', created_at: '2026-12-21T10:00:00Z', last_seen_at: null }
 
 const run = (change: Partial<ModelRunDetail> = {}): ModelRunDetail => ({
@@ -100,7 +100,7 @@ describe('list of runs', () => {
   it('is closed to people without the role', async () => {
     const calls = fakeApi({ 'GET /me': [200, eve] })
     open('/runs')
-    expect(await screen.findByText(/an admin must first give you the role/)).toBeInTheDocument()
+    expect(await screen.findByText(/an admin must first approve your account/)).toBeInTheDocument()
     expect(calls).not.toContain(LIST)
   })
 })

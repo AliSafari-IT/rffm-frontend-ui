@@ -26,7 +26,7 @@ export function RegisterPage() {
   return (
     <Form
       title="Create an account"
-      intro="To run models, you also need the role modeler. An admin gives it to you after you register."
+      intro="To run models, you also need access. You ask for it after you register, and an admin approves it."
     >
       <Register
         basePath={AUTH_BASE_URL}

@@ -7,7 +7,7 @@ export function Connect() {
       <h1>Connect your computer</h1>
       <p className="lead">
         The runner is a small program that takes the runs you start on this website and carries them
-        out on your computer. You need the role modeler for this.
+        out on your computer. You need an approved account for this.
       </p>
 
       <h2>1. Write the settings of the runner</h2>

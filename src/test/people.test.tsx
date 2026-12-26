@@ -3,9 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi, open } from './fakeApi'
 
-const ada = { id: 'a', email: 'ada@example.com', roles: ['modeler'] }
-const eve = { id: 'e', email: 'eve@example.com', roles: [] as string[] }
-const root = { id: 'r', email: 'root@example.com', roles: ['admin'] }
+const ada = { id: 'a', email: 'ada@example.com', roles: ['modeler'], status: 'approved' }
+const eve = { id: 'e', email: 'eve@example.com', roles: [] as string[], status: 'none' }
+const root = {
+  id: 'r',
+  email: 'root@example.com',
+  roles: ['admin', 'modeler'],
+  status: 'approved',
+}
 const laptop = {
   id: 'c1',
   name: 'Laptop',
@@ -37,7 +42,7 @@ describe('sign-in', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Send code' }))
     await userEvent.type(await screen.findByLabelText('6-digit code'), '123456')
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    expect(await screen.findByText('Admin, can run models')).toBeInTheDocument()
+    expect(await screen.findByText(/Admin\. Modeler, can run models/)).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/people')
   })
 
@@ -62,16 +67,38 @@ describe('sign-in', () => {
 })
 
 describe('account', () => {
-  it('tells someone without a role to ask an admin, and sees the role once it is given', async () => {
-    let roles: string[] = []
-    fakeApi({ 'GET /me': () => [200, { ...eve, roles }], 'GET /runners': [200, []] })
+  it('lets someone ask for access, and sees when it is given', async () => {
+    let now = { ...eve }
+    fakeApi({
+      'GET /me': () => [200, now],
+      'GET /runners': [200, []],
+      'POST /auth/access/request': (body) => {
+        expect(body).toEqual({ message: 'Flood study' })
+        now = { ...eve, status: 'pending' }
+        return [200, { status: 'pending' }]
+      },
+    })
     open('/account')
-    expect(await screen.findByText(/an admin must first give you the role/)).toBeInTheDocument()
+    await userEvent.type(await screen.findByLabelText(/What do you want to use/), 'Flood study')
     expect(screen.queryByRole('heading', { name: 'Linked computers' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'People' })).not.toBeInTheDocument()
-    roles = ['modeler']
+    await userEvent.click(screen.getByRole('button', { name: 'Ask for access' }))
+    expect(await screen.findByText(/You asked for access/)).toBeInTheDocument()
+    now = { ...eve, status: 'approved', roles: ['modeler'] }
     await userEvent.click(screen.getByRole('button', { name: 'Check again' }))
     expect(await screen.findByRole('heading', { name: 'Linked computers' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['rejected', /did not approve/],
+    ['suspended', /is suspended/],
+    ['revoked', /was taken away/],
+  ])('says so on a page for modelers when the access is %s', async (status, text) => {
+    const calls = fakeApi({ 'GET /me': [200, { ...eve, status }] })
+    open('/runs')
+    expect(await screen.findByText(text)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ask for access' })).not.toBeInTheDocument()
+    expect(calls).toEqual(['GET /me'])
   })
 
   it('links a computer and shows its token until it is saved', async () => {
@@ -113,33 +140,68 @@ describe('account', () => {
 })
 
 describe('people', () => {
-  it('lets an admin give the role modeler', async () => {
+  const zoe = { ...eve, id: 'z', email: 'zoe@example.com', status: 'pending', message: 'My thesis' }
+
+  it('shows requests first, and lets an admin approve one', async () => {
+    let people = [eve, root, zoe]
     fakeApi({
       'GET /me': [200, root],
-      'GET /users': [200, [eve, root]],
-      'PUT /users/e/modeler': (body) => {
-        expect(body).toEqual({ modeler: true })
-        return [200, { ...eve, roles: ['modeler'] }]
+      'GET /users': () => [200, people],
+      'POST /auth/access/admin/status': (body) => {
+        expect(body).toEqual({ userId: 'z', to: 'approved', expected: 'pending' })
+        people = [eve, root, { ...zoe, status: 'approved', roles: ['modeler'] }]
+        return [200, { status: 'approved' }]
       },
     })
     open('/people')
-    const role = await screen.findByRole('switch', { name: 'Modeler: eve@example.com' })
-    expect(role).not.toBeChecked()
-    await userEvent.click(role)
-    await waitFor(() => expect(role).toBeChecked())
+    await screen.findByText('“My thesis”')
+    const rows = within(screen.getByRole('main')).getAllByRole('listitem')
+    expect(rows.map((row) => row.querySelector('strong')?.textContent)).toEqual([
+      zoe.email,
+      eve.email,
+      root.email,
+    ])
+    // Nobody changes their own access.
+    expect(within(rows[2]!).queryByRole('button')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: `Approve ${zoe.email}` }))
+    expect(
+      await screen.findByRole('button', { name: `Take access away from ${zoe.email}` }),
+    ).toBeInTheDocument()
   })
 
-  it('keeps the old value and says why when a change fails', async () => {
-    fakeApi({
+  it('asks before it suspends, and shows what another admin did in the meantime', async () => {
+    let people = [zoe, root]
+    const calls = fakeApi({
       'GET /me': [200, root],
-      'GET /users': [200, [eve, root]],
-      'PUT /users/e/modeler': [404, { detail: 'There is no user with this id.' }],
+      'GET /users': () => [200, people],
+      'POST /auth/access/admin/status': () => {
+        people = [{ ...zoe, status: 'rejected' }, root]
+        return [409, { error: 'status_changed', status: 'rejected' }]
+      },
     })
     open('/people')
-    const role = await screen.findByRole('switch', { name: 'Modeler: eve@example.com' })
-    await userEvent.click(role)
-    expect(await screen.findByRole('alert')).toHaveTextContent('There is no user with this id.')
-    expect(role).not.toBeChecked()
+    await userEvent.click(await screen.findByRole('button', { name: `Suspend ${zoe.email}` }))
+    expect(calls).not.toContain('POST /auth/access/admin/status')
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, suspend' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Another admin already changed')
+    expect(screen.getByText('Request not approved')).toBeInTheDocument()
+  })
+
+  it('keeps the reason of a refusal when the list cannot be loaded again', async () => {
+    let refused = false
+    const calls = fakeApi({
+      'GET /me': [200, root],
+      'GET /users': () => (refused ? [503, {}] : [200, [zoe, root]]),
+      'POST /auth/access/admin/status': () => {
+        refused = true
+        return [403, { error: 'access_denied', reason: 'permission_missing' }]
+      },
+    })
+    open('/people')
+    await userEvent.click(await screen.findByRole('button', { name: `Reject ${zoe.email}` }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('You are not allowed to do this.')
+    // The session is read again, because the role may be gone.
+    await waitFor(() => expect(calls.filter((call) => call === 'GET /me')).toHaveLength(2))
   })
 
   it('is closed to everyone else', async () => {
