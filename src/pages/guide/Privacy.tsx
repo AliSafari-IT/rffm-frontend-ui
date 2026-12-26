@@ -65,15 +65,23 @@ export function Privacy() {
         head={['Role', 'Can do']}
         rows={[
           ['Without an account', 'Read the pages and use the results explorer'],
-          ['User', 'The same, and has an account'],
+          ['User', 'The same, has an account, and can ask an admin for access'],
           ['Modeler', 'Link computers, start runs, and see and cancel their own runs'],
           [
             'Admin',
-            'The same, see and cancel the runs of everybody, and give or take away the role modeler',
+            'The same, see and cancel the runs of everybody, and see the e-mail address of everybody who registered. An admin approves, rejects, suspends or takes away access',
           ],
         ]}
       />
-      <p>Other modelers do not see your runs. A run cannot be deleted on the website yet.</p>
+      <p>
+        A modeler is somebody whose access was approved. Other modelers do not see your runs. A run
+        cannot be deleted on the website yet.
+      </p>
+      <p>
+        When you ask for access, this website keeps your message, the decision, who took it and
+        when. Only admins see them. It also counts the runs that you start and the size of their
+        results, for the limits.
+      </p>
 
       <h2>What the website can do on your computer</h2>
       <p>

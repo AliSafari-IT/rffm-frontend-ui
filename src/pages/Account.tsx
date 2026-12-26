@@ -1,37 +1,28 @@
 import { Passkeys, SignOut } from '@asafarim/app-auth/react'
 import { useEffect, useState, type FormEvent } from 'react'
+import { AskForAccess } from '../components/AskForAccess'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { SignedIn } from '../components/SignedIn'
 import { AUTH_BASE_URL } from '../config'
 import { api, isAdmin, isModeler, type Computer } from '../data/api'
-import { useSession } from '../data/session'
 import { useAction } from '../data/useAction'
 
 export function Account() {
-  const { refresh } = useSession()
   return (
     <SignedIn title="Your account">
       {(user) => (
         <>
           <p className="lead">{user.email}</p>
-          <h2>Role</h2>
+          <h2>Access</h2>
           {isModeler(user) ? (
             <p>
               You are <strong>{isAdmin(user) ? 'admin' : 'modeler'}</strong>.{' '}
               {isAdmin(user)
-                ? 'You can run models, and give other people the role modeler.'
+                ? 'You can run models, and decide who else can.'
                 : 'You can run models on your linked computers.'}
             </p>
           ) : (
-            <div className="note">
-              <p>
-                You have no role yet. To run models, an admin must first give you the role{' '}
-                <strong>modeler</strong>.
-              </p>
-              <button type="button" className="button small" onClick={() => void refresh()}>
-                Check again
-              </button>
-            </div>
+            <AskForAccess status={user.status ?? 'none'} />
           )}
           {isModeler(user) && <Computers />}
           <Passkeys basePath={AUTH_BASE_URL} />

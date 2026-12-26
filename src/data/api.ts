@@ -1,9 +1,21 @@
 import { API_BASE_URL } from '../config'
 
+/** Of the access to model runs. An admin approves it. */
+export type AccessStatus = 'none' | 'pending' | 'approved' | 'rejected' | 'suspended' | 'revoked'
+
 export interface User {
   id: string
   email: string
+  /** "modeler" is there when the account is approved. */
   roles: string[]
+  /** Older versions of the API do not tell it. */
+  status?: AccessStatus
+}
+
+/** Someone in the list of an admin. */
+export interface Person extends User {
+  /** What they wrote when they asked for access. */
+  message?: string | null
 }
 
 /** A settings file that the runner found in its folder. */
@@ -157,8 +169,18 @@ export class ApiError extends Error {
   }
 }
 
+/** Errors of the routes for access, which answer with a code. */
+const ACCESS_ERRORS: Record<string, string> = {
+  own_account: 'You cannot change your own access.',
+  status_changed: 'Another admin already changed this account. The list is up to date again.',
+  access_denied: 'You are not allowed to do this.',
+}
+
 /** The text of an error answer of the API. */
 function reason(data: unknown): string {
+  const code = (data as { error?: unknown } | null)?.error
+  const known = typeof code === 'string' ? ACCESS_ERRORS[code] : undefined
+  if (known) return known
   const detail = (data as { detail?: unknown } | null)?.detail
   if (typeof detail === 'string') return detail
   // A field that was not accepted: [{ msg: "Value error, the path must be relative…" }]
@@ -193,9 +215,16 @@ const CHECKS_PAGE = 100
 
 export const api = {
   me: () => call<User>('GET', '/me'),
-  users: () => call<User[]>('GET', '/users'),
-  setModeler: (id: string, modeler: boolean) =>
-    call<User>('PUT', `/users/${id}/modeler`, { modeler }),
+  users: () => call<Person[]>('GET', '/users'),
+  askForAccess: (message: string) =>
+    call<{ status: AccessStatus }>('POST', '/auth/access/request', { message }),
+  /** `from` is the status on the screen: the change is refused when it is no longer that one. */
+  setAccess: (userId: string, from: AccessStatus, to: AccessStatus) =>
+    call<{ status: AccessStatus }>('POST', '/auth/access/admin/status', {
+      userId,
+      to,
+      expected: from,
+    }),
   computers: () => call<Computer[]>('GET', '/runners'),
   linkComputer: (name: string) => call<Computer & { token: string }>('POST', '/runners', { name }),
   runs: (page: number) =>
@@ -234,7 +263,7 @@ export const api = {
 }
 
 export const isAdmin = (user: User) => user.roles.includes('admin')
-export const isModeler = (user: User) => isAdmin(user) || user.roles.includes('modeler')
+export const isModeler = (user: User) => user.roles.includes('modeler')
 
 export const resultsUrl = (id: string) => `${API_BASE_URL}/jobs/${encodeURIComponent(id)}/results`
 

@@ -19,11 +19,15 @@ export function Problems() {
         rows={[
           [
             'You cannot open Runs or start one',
-            'You are not signed in, or you do not have the role modeler',
+            'You are not signed in, or an admin has not approved your account',
             <>
-              Look at your role on the <Link to="/account">Account</Link> page, and ask an admin for
-              the role modeler.
+              The <Link to="/account">Account</Link> page tells which, and lets you ask for access
             </>,
+          ],
+          [
+            '“You reached the limit” or “not enough space” when you start a run',
+            'Everybody can start 100 runs and checks a day, and store 2 GB of results',
+            'Wait until midnight UTC, or ask an admin for a higher limit',
           ],
           [
             'Your computer is not connected',
