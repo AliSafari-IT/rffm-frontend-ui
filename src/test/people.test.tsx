@@ -187,6 +187,23 @@ describe('people', () => {
     expect(screen.getByText('Request not approved')).toBeInTheDocument()
   })
 
+  it('keeps the reason of a refusal when the list cannot be loaded again', async () => {
+    let refused = false
+    const calls = fakeApi({
+      'GET /me': [200, root],
+      'GET /users': () => (refused ? [503, {}] : [200, [zoe, root]]),
+      'POST /auth/access/admin/status': () => {
+        refused = true
+        return [403, { error: 'access_denied', reason: 'permission_missing' }]
+      },
+    })
+    open('/people')
+    await userEvent.click(await screen.findByRole('button', { name: `Reject ${zoe.email}` }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('You are not allowed to do this.')
+    // The session is read again, because the role may be gone.
+    await waitFor(() => expect(calls.filter((call) => call === 'GET /me')).toHaveLength(2))
+  })
+
   it('is closed to everyone else', async () => {
     const calls = fakeApi({ 'GET /me': [200, ada] })
     open('/people')

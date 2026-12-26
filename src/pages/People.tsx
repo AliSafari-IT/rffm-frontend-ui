@@ -44,10 +44,12 @@ function PeopleList({ me }: { me: User }) {
     run(async () => {
       try {
         await api.setAccess(person.id, statusOf(person), to)
-      } finally {
-        // Also after a refusal: another admin may have been faster.
-        await load()
+      } catch (refusal) {
+        // Another admin may have been faster. The refusal is what counts, also when this fails.
+        await load().catch(() => {})
+        throw refusal
       }
+      await load()
     })
 
   return (
