@@ -1115,6 +1115,14 @@ button:disabled {
   color: var(--muted);
 }
 
+/* Signing out failed: the bar grows for the message, so it covers nothing. */
+.account-menu .app-auth-error {
+  max-width: 17rem;
+  margin: 0.2rem 0 0;
+  padding: 0 0.7rem;
+  font-size: 0.9rem;
+}
+
 .rows,
 .app-auth-list {
   margin: 1rem 0;

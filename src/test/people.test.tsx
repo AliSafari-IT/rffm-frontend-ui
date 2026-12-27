@@ -46,6 +46,16 @@ describe('sign-in', () => {
     expect(router.state.location.pathname).toBe('/people')
   })
 
+  it('says so when signing out failed', async () => {
+    fakeApi({ 'GET /me': [200, eve], 'POST /auth/logout': [503, { error: 'unavailable' }] })
+    open('/')
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('still signed in')
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('link', { name: 'Account' }))
+    await waitFor(() => expect(screen.queryByText(/still signed in/)).not.toBeInTheDocument())
+  })
+
   it('does not follow a link to another website after signing in', async () => {
     fakeApi({ 'GET /me': [200, eve] })
     const router = open('/sign-in?next=//evil.example')
