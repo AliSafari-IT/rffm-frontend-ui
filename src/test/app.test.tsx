@@ -23,7 +23,9 @@ describe('app', () => {
   it('shows a hydrograph on the home page and says that its basin is invented', () => {
     renderAt('/')
     const picture = screen.getByRole('img', { name: /hydrograph of an invented basin/i })
-    for (const path of picture.querySelectorAll('path')) {
+    const paths = picture.querySelectorAll('path')
+    expect(paths).toHaveLength(4) // rain, water, observed and modelled flow
+    for (const path of paths) {
       expect(path.getAttribute('d')).toMatch(/^M[\d.,MLhvZ]+$/)
     }
     expect(screen.getByText(/example with an invented basin/i)).toBeInTheDocument()
