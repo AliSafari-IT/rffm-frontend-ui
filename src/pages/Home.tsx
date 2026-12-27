@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { HeroHydrograph } from '../components/HeroHydrograph'
 
 type Status = 'ready' | 'first' | 'planned'
 
@@ -82,6 +83,7 @@ export function Home() {
             </Link>
           </div>
         </div>
+        <HeroHydrograph />
       </section>
 
       <section className="page">
