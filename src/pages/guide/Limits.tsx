@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { Page, Table } from './parts'
 
 export function Limits() {
@@ -67,14 +68,20 @@ export function Limits() {
         rows={[
           [
             'Water levels and flooded areas',
-            'The model gives river flow only. A hydraulic model is planned.',
+            'The model gives river flow only. A hydraulic model is being tested on one river, see the map page.',
           ],
           ['Dams, pumping, irrigation and sewers', 'Take care in basins where these are large'],
           [
             'Forecasts',
             'The model runs over a period in your files. You can put forecast rainfall in them yourself.',
           ],
-          ['Maps and scenarios on the website', 'Open the maps in QGIS, and write a scenario file'],
+          [
+            'Your own maps on the website',
+            <>
+              Open them in QGIS. The <Link to="/map">map page</Link> only shows a sample flood.
+            </>,
+          ],
+          ['Scenarios on the website', 'Write a scenario file'],
         ]}
       />
       <p>

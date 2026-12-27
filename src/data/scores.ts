@@ -1,6 +1,10 @@
 export const fixed = (v: number | null, digits: number) =>
   v === null ? '–' : v.toFixed(digits).replace('-', '−')
 
+/** With its sign, also above 0. */
+export const signed = (v: number, digits: number) =>
+  `${Number(v.toFixed(digits)) > 0 ? '+' : ''}${fixed(v, digits)}`
+
 /** Classes of the aggregated measure (Safari et al. 2012; Safari & De Smedt 2015, Table 5). */
 export const AM_CLASSES = [
   { name: 'excellent', range: 'above 0.85' },

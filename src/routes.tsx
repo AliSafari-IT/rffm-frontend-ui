@@ -5,6 +5,7 @@ import { Calibration } from './pages/Calibration'
 import { Explorer } from './pages/Explorer'
 import { GuideRoute } from './pages/guide'
 import { Home } from './pages/Home'
+import { MapPage } from './pages/MapPage'
 import { NewCalibration } from './pages/NewCalibration'
 import { NotFound } from './pages/NotFound'
 import { People } from './pages/People'
@@ -27,14 +28,7 @@ export const routes: RouteObject[] = [
       { path: 'explorer', element: <Explorer /> },
       { path: 'guide', element: <GuideRoute /> },
       { path: 'guide/:page', element: <GuideRoute /> },
-      {
-        path: 'map',
-        element: (
-          <Planned title="Map">
-            River networks, gauges, model domains and flood layers on an interactive map.
-          </Planned>
-        ),
-      },
+      { path: 'map', element: <MapPage /> },
       {
         path: 'scenarios',
         element: (

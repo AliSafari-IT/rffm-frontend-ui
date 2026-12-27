@@ -26,7 +26,9 @@ npm run lint && npm run typecheck && npm test -- --run && npm run build
 
 | Path | |
 |---|---|
-| `src/pages/` | Home, the RFFM model page, results explorer, and placeholders for map and scenarios |
+| `src/pages/` | Home, the RFFM model page, results explorer, and a placeholder for scenarios |
+| `src/pages/MapPage.tsx`, `src/components/FloodMap.tsx`, `src/data/floodMap.ts` | The flood map (MapLibre GL). The background comes from [OpenFreeMap](https://openfreemap.org) |
+| `public/data/sample-flood-map.*` | Sample flood, made by `scripts/make_sample_flood_map.py` from a run of the Illinois River pilot in [rffm-simulation-engine](https://github.com/AliSafari-IT/rffm-simulation-engine). The grey picture holds the depths: value × `step_m`, 0 is dry |
 | `src/pages/Runs.tsx`, `RunPage.tsx` | Start a model run, follow it, and open its results. The model runs on the modeler's computer, by the runner from [rffm-simulation-engine](https://github.com/AliSafari-IT/rffm-simulation-engine) |
 | `src/pages/NewCalibration.tsx`, `src/components/setup/` | Set up a calibration step by step, and start it from the review |
 | `src/components/Calibration*.tsx`, `src/data/calibration.ts` | What can be chosen for a calibration, its progress and its result |

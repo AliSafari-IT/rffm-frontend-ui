@@ -58,6 +58,12 @@ export function Privacy() {
         A results file that you open in the results explorer from your own disk is read in your
         browser and is not sent.
       </p>
+      <p>
+        The streets and place names on the map page come from{' '}
+        <a href="https://openfreemap.org/privacy/">OpenFreeMap</a>. When you open that page, your
+        browser asks their server for the part of the map that you look at, so it learns your
+        internet address. No other page does this.
+      </p>
 
       <h2>Who can see your runs</h2>
       <Table
