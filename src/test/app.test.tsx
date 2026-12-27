@@ -20,6 +20,15 @@ describe('app', () => {
     expect(within(stages[0]!).getByText('Available')).toBeInTheDocument()
   })
 
+  it('shows a hydrograph on the home page and says that its basin is invented', () => {
+    renderAt('/')
+    const picture = screen.getByRole('img', { name: /hydrograph of an invented basin/i })
+    for (const path of picture.querySelectorAll('path')) {
+      expect(path.getAttribute('d')).toMatch(/^M[\d.,MLhvZ]+$/)
+    }
+    expect(screen.getByText(/example with an invented basin/i)).toBeInTheDocument()
+  })
+
   it('navigates to the RFFM model page', async () => {
     const router = renderAt('/')
     const nav = screen.getByRole('navigation', { name: 'Main' })
