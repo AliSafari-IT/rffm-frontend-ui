@@ -4,7 +4,13 @@ import { Hydrograph, type Line } from '../components/Hydrograph'
 import { api } from '../data/api'
 import { readBundle, readResultsFile, ResultsFileError } from '../data/resultsFile'
 import { AM_CLASSES, fixed } from '../data/scores'
-import { loadSampleRuns, type ModelResults, type Run, type Scores } from '../data/sampleRuns'
+import {
+  loadSampleRuns,
+  type Gauge,
+  type ModelResults,
+  type Run,
+  type Scores,
+} from '../data/sampleRuns'
 
 const RUN_COLORS: Record<string, string> = { distributed: '#0b6e99', semi: '#d9822b' }
 const COMPONENTS = [
@@ -159,14 +165,20 @@ function stepText(hours: number): string {
 function Results({ data, onOpenFile }: { data: ModelResults; onOpenFile?: () => void }) {
   const [hidden, setHidden] = useState<Record<string, boolean>>({})
   const [components, setComponents] = useState<string>('')
+  // The place in the basin that the scores and the chart are about: a gauge, or the outlet.
+  const [place, setPlace] = useState<number | null>(null)
+  const gauges = data.gauges ?? []
+  const gauge = place === null ? undefined : data.gauges?.[place]
+  const observed = gauge ? gauge.observed : data.observed
+  const scores = gauge ? gauge.scores : data.scores
 
   const lines = useMemo(() => {
     const out: Line[] = []
-    if (data.observed && !hidden.observed) {
+    if (observed && !hidden.observed) {
       out.push({
         id: 'observed',
         label: 'Observed',
-        values: data.observed,
+        values: observed,
         color: OBSERVED_COLOR,
       })
     }
@@ -175,12 +187,13 @@ function Results({ data, onOpenFile }: { data: ModelResults; onOpenFile?: () => 
       out.push({
         id: r.id,
         label: r.label,
-        values: r.series.q,
+        values: gauge?.q ?? r.series.q,
         color: RUN_COLORS[r.id] ?? '#333',
       })
     }
     // Components of a hidden run stay hidden; the choice is kept for when it is shown again.
-    const split = data.runs.find((r) => r.id === components && !hidden[r.id])
+    // The results hold the parts of the flow at the outlet only.
+    const split = gauge ? undefined : data.runs.find((r) => r.id === components && !hidden[r.id])
     if (split) {
       for (const c of COMPONENTS) {
         out.push({
@@ -193,28 +206,56 @@ function Results({ data, onOpenFile }: { data: ModelResults; onOpenFile?: () => 
       }
     }
     return out
-  }, [data, hidden, components])
+  }, [data, gauge, observed, hidden, components])
 
   const semi = data.runs.find((r) => r.vs_distributed)
   const step = stepText(data.basin.dt_hours)
   const toggles = [
-    ...(data.observed ? [{ id: 'observed', label: 'Observed', color: OBSERVED_COLOR }] : []),
+    ...(observed ? [{ id: 'observed', label: 'Observed', color: OBSERVED_COLOR }] : []),
     ...data.runs.map((r) => ({ id: r.id, label: r.label, color: RUN_COLORS[r.id] })),
   ]
 
   return (
     <>
-      {data.scores && (
+      {gauges.length > 0 && (
         <>
-          <h2>Agreement with observed discharge</h2>
+          <h2>Places in the basin</h2>
+          <PlacesTable outlet={data.scores} gauges={gauges} />
+          <div className="controls">
+            <label className="select">
+              Show the results at
+              <select
+                value={place ?? ''}
+                onChange={(e) => setPlace(e.target.value === '' ? null : Number(e.target.value))}
+              >
+                <option value="">The outlet of the basin</option>
+                {gauges.map((g, i) => (
+                  <option key={g.name} value={i}>
+                    Gauge {g.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </>
+      )}
+
+      {scores && (
+        <>
+          <h2>Agreement with observed discharge{gauge && ` at gauge ${gauge.name}`}</h2>
           <AggregatedMeasure
-            am={data.scores.am}
-            category={data.scores.am_category}
-            rmod={data.scores.rmod}
-            nse={data.scores.nse}
-            pbias={data.scores.pbias}
+            am={scores.am}
+            category={scores.am_category}
+            rmod={scores.rmod}
+            nse={scores.nse}
+            pbias={scores.pbias}
           />
         </>
+      )}
+      {gauge && !scores && (
+        <p>
+          Gauge {gauge.name} has no scores, because it has no measured flow, or too little of it.
+        </p>
       )}
 
       <dl className="facts">
@@ -254,17 +295,19 @@ function Results({ data, onOpenFile }: { data: ModelResults; onOpenFile?: () => 
             </label>
           ))}
         </fieldset>
-        <label className="select">
-          Split into flow components
-          <select value={components} onChange={(e) => setComponents(e.target.value)}>
-            <option value="">No split</option>
-            {data.runs.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        {!gauge && (
+          <label className="select">
+            Split into flow components
+            <select value={components} onChange={(e) => setComponents(e.target.value)}>
+              <option value="">No split</option>
+              {data.runs.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
 
       <Hydrograph
@@ -272,7 +315,7 @@ function Results({ data, onOpenFile }: { data: ModelResults; onOpenFile?: () => 
         rain={data.rain_mm}
         lines={lines}
         stepName={data.basin.dt_hours === 24 ? 'Day' : 'Time'}
-        title={`Rainfall and discharge (${step}) at the outlet of ${data.basin.name}`}
+        title={`Rainfall and discharge (${step}) at ${gauge ? `gauge ${gauge.name}` : 'the outlet'} of ${data.basin.name}`}
       />
 
       {semi?.vs_distributed && (
@@ -309,16 +352,57 @@ function Results({ data, onOpenFile }: { data: ModelResults; onOpenFile?: () => 
         </>
       )}
 
-      {data.scores && (
+      {scores && (
         <>
           <h2>Other measures of the agreement</h2>
-          <ScoresTable scores={data.scores} />
+          <ScoresTable scores={scores} />
         </>
       )}
 
-      <h2>Water balance over the period</h2>
+      <h2>Water balance of the whole basin over the period</h2>
       <BalanceTable runs={data.runs} />
     </>
+  )
+}
+
+/** The fit at the outlet and at every gauge, side by side. */
+function PlacesTable({ outlet, gauges }: { outlet?: Scores; gauges: Gauge[] }) {
+  const rows = [
+    { key: 'outlet', name: 'Outlet of the basin', scores: outlet },
+    ...gauges.map((g) => ({
+      key: `gauge-${g.name}`,
+      name: `Gauge ${g.name} (subbasin ${g.subbasin})`,
+      scores: g.scores,
+    })),
+  ]
+  return (
+    <div className="table-wrap results">
+      <table>
+        <caption>Agreement with observed discharge at each place. 1 is perfect.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Place</th>
+            <th scope="col" className="num">
+              AM
+            </th>
+            <th scope="col">Class</th>
+            <th scope="col" className="num">
+              NS
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.key}>
+              <th scope="row">{row.name}</th>
+              <td className="num">{row.scores ? fixed(row.scores.am, 2) : '–'}</td>
+              <td>{row.scores ? (row.scores.am_category ?? '–') : 'no scores'}</td>
+              <td className="num">{row.scores ? fixed(row.scores.nse, 2) : '–'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }
 

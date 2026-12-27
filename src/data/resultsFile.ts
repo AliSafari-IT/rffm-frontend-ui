@@ -2,7 +2,7 @@
  * Results bundle of a model run, written by `rffm-wetspa bundle`.
  * Format: WetSpa docs, io-spec.md, "Results bundle". The file is only read in the browser.
  */
-import type { ModelResults, Scores, Variant } from './sampleRuns'
+import type { Gauge, ModelResults, Scores, Variant } from './sampleRuns'
 
 const FORMAT = 'rffm-results'
 const SCHEMA = 1
@@ -82,6 +82,24 @@ function scores(data: Json): Scores | undefined {
   }
 }
 
+/** The gauges of a bundle; a file from an older model has none. */
+function gauges(data: Json, length: number): Gauge[] | undefined {
+  if (data.gauges === undefined) return undefined
+  if (!Array.isArray(data.gauges)) throw damaged('“gauges” is not a list')
+  return data.gauges.map((g: unknown) => {
+    if (!isObject(g) || typeof g.name !== 'string') throw damaged('a gauge has no name')
+    const discharge = object(g, 'discharge')
+    return {
+      name: g.name,
+      subbasin: number(g, 'subbasin'),
+      q: series(discharge, 'q_m3s', length),
+      observed:
+        discharge.q_obs_m3s === undefined ? undefined : observed(discharge, 'q_obs_m3s', length),
+      scores: scores(g),
+    }
+  })
+}
+
 /** The results in a bundle's text; throws a ResultsFileError that says what is wrong with it. */
 export function parseResults(text: string): ModelResults {
   let data: unknown
@@ -137,6 +155,7 @@ export function readBundle(data: unknown): ModelResults {
     rain_mm: series(data, 'rain_mm', n),
     observed: discharge.q_obs_m3s === undefined ? undefined : observed(discharge, 'q_obs_m3s', n),
     scores: scores(data),
+    gauges: gauges(data, n),
     runs: [
       {
         id: variant,

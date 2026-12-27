@@ -89,6 +89,10 @@ export function FirstRun() {
         alt="The results explorer with the hydrograph of mybasin"
         text="The first run of mybasin. Rainfall hangs from the top, and below it are measured and simulated flow."
       />
+      <p>
+        If your settings file has gauges, the explorer also shows a table with the scores at each of
+        them. Choose a gauge below the table to see its hydrograph.
+      </p>
       <p>Ask yourself:</p>
       <ul>
         <li>

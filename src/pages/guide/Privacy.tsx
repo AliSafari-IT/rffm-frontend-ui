@@ -25,7 +25,7 @@ export function Privacy() {
           ],
           [
             'Results of a run',
-            'Yes: simulated flow and the mean rainfall of the basin for every step, totals of the water balance, parameter values and scores',
+            'Yes: simulated flow and the mean rainfall of the basin for every step, totals of the water balance, parameter values and scores. With gauges inside the basin also their names, sub-basin numbers, simulated flow and scores',
           ],
           [
             'Result of the input check',

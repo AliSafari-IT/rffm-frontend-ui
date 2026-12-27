@@ -42,6 +42,17 @@ export interface Scores {
   am_category: string | null
 }
 
+/** Flow at a place inside the basin where it is measured or asked for. */
+export interface Gauge {
+  name: string
+  /** The gauge is at the outlet of this subbasin. */
+  subbasin: number
+  /** Total simulated discharge, m³/s, one value per step of the results. */
+  q: number[]
+  observed?: (number | null)[]
+  scores?: Scores
+}
+
 /** What the results explorer shows: the sample, or a results file the user opened. */
 export interface ModelResults {
   basin: {
@@ -59,6 +70,8 @@ export interface ModelResults {
   /** Observed discharge at the outlet, m³/s; null where missing. */
   observed?: (number | null)[]
   scores?: Scores
+  /** Gauges inside the basin; left out when it has none or the file is from an older model. */
+  gauges?: Gauge[]
 }
 
 export async function loadSampleRuns(signal?: AbortSignal): Promise<ModelResults> {

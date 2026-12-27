@@ -108,6 +108,49 @@ describe('Explorer with a results file', () => {
     expect(screen.queryByText('Area')).not.toBeInTheDocument()
   })
 
+  it('shows the flow and the scores at each gauge', async () => {
+    const scores = { ...(bundle().metrics as { scores: object }).scores, nse: 0.52, am: 0.61 }
+    const b = {
+      ...bundle(),
+      gauges: [
+        {
+          name: 'upper',
+          subbasin: 4,
+          discharge: { q_m3s: [0.2, 0.4, 0.3], q_obs_m3s: [0.3, null, 0.2] },
+          metrics: { ...bundle().metrics, scores: { ...scores, am_category: 'good' } },
+        },
+        { name: 'side', subbasin: 2, discharge: { q_m3s: [0.1, 0.1, 0.1] }, metrics: null },
+      ],
+    }
+    await open(file(b))
+    expect(await screen.findByRole('row', { name: /Outlet of the basin/ })).toHaveTextContent(
+      '0.75very good0.71',
+    )
+    expect(screen.getByRole('row', { name: /Gauge upper/ })).toHaveTextContent('0.61good0.52')
+    expect(screen.getByRole('row', { name: /Gauge side/ })).toHaveTextContent('no scores')
+    expect(screen.queryByTestId('line-observed')).not.toBeInTheDocument()
+
+    const place = screen.getByRole('combobox', { name: 'Show the results at' })
+    await userEvent.selectOptions(place, 'Gauge upper')
+    const am = within(screen.getByRole('region', { name: 'Aggregated measure' }))
+    expect(am.getByText('0.61')).toBeInTheDocument()
+    expect(screen.getByTestId('line-observed')).toBeInTheDocument()
+    expect(screen.getByText(/at gauge upper of My basin/)).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: /Split/ })).not.toBeInTheDocument()
+
+    await userEvent.selectOptions(place, 'Gauge side')
+    expect(screen.getByText(/Gauge side has no scores/)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Aggregated measure' })).not.toBeInTheDocument()
+
+    await userEvent.selectOptions(place, 'The outlet of the basin')
+    expect(screen.getByRole('combobox', { name: /Split/ })).toBeInTheDocument()
+  })
+
+  it('refuses gauges that do not fit the time steps', () => {
+    const b = { ...bundle(), gauges: [{ name: 'a', subbasin: 1, discharge: { q_m3s: [1] } }] }
+    expect(() => parseResults(JSON.stringify(b))).toThrow(/one value per time step/)
+  })
+
   it('explains a wrong file and keeps what is shown', async () => {
     await open(file('not json', 'notes.json'))
     expect(await screen.findByRole('alert')).toHaveTextContent('notes.json: This is not a results')

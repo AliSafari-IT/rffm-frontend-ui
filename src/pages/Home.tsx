@@ -19,19 +19,19 @@ const STAGES: { n: number; title: string; text: string; status: Status }[] = [
     n: 3,
     title: 'Model setup',
     text: 'Parameters, time step, routing and calibration ranges for a catchment.',
-    status: 'planned',
+    status: 'first',
   },
   {
     n: 4,
     title: 'Execution',
-    text: 'Scenario runs on the platform, followed while they run.',
-    status: 'planned',
+    text: 'Model runs and calibrations, started here, carried out on your own computer and followed while they run.',
+    status: 'first',
   },
   {
     n: 5,
     title: 'Evaluation',
     text: 'Goodness of fit against observed discharge, at the outlet and at inner gauges.',
-    status: 'planned',
+    status: 'first',
   },
   {
     n: 6,
