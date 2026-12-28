@@ -146,7 +146,8 @@ function Connection({ computers }: { computers: Computer[] | undefined }) {
   if (!last) {
     return (
       <p role="status" className="note">
-        Models run on your own computer. <Link to="/account">Link a computer</Link> first.
+        Models run on your own computer. <Link to="/account/computer">Set up a computer</Link>{' '}
+        first.
       </p>
     )
   }

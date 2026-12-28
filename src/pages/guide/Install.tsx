@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { Code, Note, Page } from './parts'
 
 export function Install() {
@@ -7,6 +8,11 @@ export function Install() {
       <p className="lead">
         You do this once. All commands go into a terminal, one block after the other.
       </p>
+      <Note title="Do you want to start runs on this website?">
+        <Link to="/account/computer">Set up a computer</Link> installs the model and the runner in
+        fewer steps, and links your computer. You then need only step 6 of this page, for the map
+        tool.
+      </Note>
 
       <h2>1. Get the tools that build the model</h2>
       <p>On Ubuntu, Debian and WSL:</p>

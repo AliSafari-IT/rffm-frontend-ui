@@ -12,6 +12,7 @@ import { People } from './pages/People'
 import { Planned } from './pages/Planned'
 import { RffmModel } from './pages/RffmModel'
 import { RunPage } from './pages/RunPage'
+import { SetUpComputer } from './pages/SetUpComputer'
 import { Runs } from './pages/Runs'
 import { RegisterPage, SignInPage } from './pages/SignIn'
 
@@ -43,6 +44,7 @@ export const routes: RouteObject[] = [
       { path: 'sign-in', element: <SignInPage /> },
       { path: 'register', element: <RegisterPage /> },
       { path: 'account', element: <Account /> },
+      { path: 'account/computer', element: <SetUpComputer /> },
       { path: 'people', element: <People /> },
       { path: '*', element: <NotFound /> },
     ],

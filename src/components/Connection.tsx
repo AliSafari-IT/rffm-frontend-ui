@@ -32,7 +32,7 @@ export function Connection({ run, mine }: { run: ModelRunDetail; mine: boolean }
     return (
       <p role="status" className="note">
         <strong>No computer is linked.</strong> Models run on your own computer.{' '}
-        <Link to="/account">Link a computer</Link>, and the run starts by itself.
+        <Link to="/account/computer">Set up a computer</Link>, and the run starts by itself.
       </p>
     )
   }

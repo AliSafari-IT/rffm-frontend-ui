@@ -60,6 +60,7 @@ it.each([
   '/runs/run-1',
   '/guide',
   '/account',
+  '/account/computer',
   '/people',
   '/sign-in',
   '/nothing-here',

@@ -1,5 +1,6 @@
 import { Passkeys, SignOut } from '@asafarim/app-auth/react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { AskForAccess } from '../components/AskForAccess'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { SignedIn } from '../components/SignedIn'
@@ -39,21 +40,10 @@ export function Account() {
 
 function Computers() {
   const [computers, setComputers] = useState<Computer[]>()
-  const [name, setName] = useState('')
-  const [linked, setLinked] = useState<{ name: string; token: string }>()
   const { busy, error, run } = useAction()
 
   useEffect(() => void run(async () => setComputers(await api.computers())), [run])
 
-  const link = (event: FormEvent) => {
-    event.preventDefault()
-    void run(async () => {
-      const { token, ...computer } = await api.linkComputer(name)
-      setComputers((before = []) => [...before, computer])
-      setLinked({ name: computer.name, token })
-      setName('')
-    })
-  }
   const unlink = (id: string) =>
     run(async () => {
       await api.unlinkComputer(id)
@@ -64,38 +54,24 @@ function Computers() {
     <section aria-labelledby="computers">
       <h2 id="computers">Linked computers</h2>
       <p>
-        Models run on your own computer, by a small program called the runner. Link each computer
-        that runs models for you. It receives only your runs.
+        Models run on your own computer, by a small program called the runner. The setup page takes
+        you through it: install the runner, link the computer with a token, and run a model. A
+        linked computer receives only your runs.
       </p>
       {error && (
         <p role="alert" className="error">
           {error}
         </p>
       )}
-      {linked && <Token {...linked} onClose={() => setLinked(undefined)} />}
       {computers?.length === 0 && <p className="muted">No computers yet.</p>}
       <ul className="rows">
         {computers?.map((computer) => (
           <ComputerRow key={computer.id} computer={computer} busy={busy} onUnlink={unlink} />
         ))}
       </ul>
-      <form className="link-form" onSubmit={link}>
-        <label>
-          Name of the computer
-          <input
-            className="app-auth-input"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            maxLength={100}
-            pattern=".*\S.*"
-            placeholder="Office PC"
-            required
-          />
-        </label>
-        <button className="button primary" disabled={busy}>
-          Link a computer
-        </button>
-      </form>
+      <Link className="button primary" to="/account/computer">
+        Set up a computer
+      </Link>
     </section>
   )
 }
@@ -112,7 +88,14 @@ function ComputerRow(props: {
       <span>
         <strong>{computer.name}</strong>
         <small>
-          {seen ? `Last contact: ${new Date(seen).toLocaleString()}` : 'Not connected yet'}
+          {seen ? (
+            `Last contact: ${new Date(seen).toLocaleString()}`
+          ) : (
+            <>
+              Not connected yet.{' '}
+              <Link to={`/account/computer?computer=${computer.id}`}>Finish the setup</Link>
+            </>
+          )}
         </small>
       </span>
       <ConfirmButton
@@ -125,41 +108,5 @@ function ComputerRow(props: {
         onConfirm={() => void onUnlink(computer.id)}
       />
     </li>
-  )
-}
-
-function Token({ name, token, onClose }: { name: string; token: string; onClose: () => void }) {
-  const [message, setMessage] = useState('')
-  const copy = () =>
-    navigator.clipboard.writeText(token).then(
-      () => setMessage('Copied.'),
-      () => setMessage('Your browser did not allow copying. Select the token and copy it.'),
-    )
-  return (
-    <div className="note" role="group" aria-label={`Token for ${name}`}>
-      <p>
-        <strong>{name} is linked.</strong> This is its token. You see it only once, so save it now.
-        Anyone who has it can receive your runs.
-      </p>
-      <code className="token">{token}</code>
-      <p>
-        On that computer, make a file that only you can read, and paste the token in it. Then start
-        the runner. If it is on already, restart it, because it still uses the old token:
-      </p>
-      <pre className="code">
-        {
-          'install -m 600 /dev/null ~/.config/rffm/token\nnano ~/.config/rffm/token\nsystemctl --user restart rffm-runner'
-        }
-      </pre>
-      <div className="row-actions">
-        <button type="button" className="button small primary" onClick={() => void copy()}>
-          Copy the token
-        </button>
-        <button type="button" className="button small" onClick={onClose}>
-          I saved it
-        </button>
-        <span role="status">{message}</span>
-      </div>
-    </div>
   )
 }
