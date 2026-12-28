@@ -88,7 +88,7 @@ function api(computers: Computer[], more: Parameters<typeof fakeApi>[0] = {}) {
     'GET /me': [200, ada] as Answer,
     'GET /runners': [200, computers] as Answer,
     [CHECKS]: [200, []] as Answer,
-    'GET /jobs?limit=50&offset=0': [200, []] as Answer,
+    'GET /jobs?limit=50&offset=0&map_steps=false': [200, []] as Answer,
     ...more,
   })
 }

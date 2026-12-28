@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, Navigate, useParams } from 'react-router'
 import { CalibrationProgress, SearchCharts } from '../components/CalibrationProgress'
 import { CalibrationResult } from '../components/CalibrationResult'
 import { Connection } from '../components/Connection'
@@ -14,6 +14,7 @@ import {
   calibrationOptions,
   folderOf,
   isActive,
+  projectLink,
   resultsUrl,
   RUN_TYPES,
   searchProgress,
@@ -46,6 +47,9 @@ function Run({ id, user }: { id: string; user: User }) {
   const load = useCallback(() => api.run(id), [id])
   const { data: run, error, reload } = usePolling(load, isActive)
   const calibration = run?.type === 'calibrate_basin'
+  if (run?.type === 'map_step') {
+    return <Navigate to={projectLink(run.config_path)} replace />
+  }
 
   return (
     <>

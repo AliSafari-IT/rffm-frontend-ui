@@ -94,7 +94,7 @@ const answers = (more: Parameters<typeof fakeApi>[0] = {}) => ({
   [CHECKS]: [200, [check()]] as Answer,
   'GET /jobs/check-1': [200, check()] as Answer,
   'GET /jobs/check-1/results': [200, file()] as Answer,
-  'GET /jobs?limit=50&offset=0': [200, []] as Answer,
+  'GET /jobs?limit=50&offset=0&map_steps=false': [200, []] as Answer,
   ...more,
 })
 
@@ -542,7 +542,7 @@ describe('objective, parameters and search', () => {
       options: { ...options, warmup_days: 365, validation_suffix: null, distributed: false },
     })
     await openStep('search', READY, {
-      'GET /jobs?limit=50&offset=0': [200, [earlier]],
+      'GET /jobs?limit=50&offset=0&map_steps=false': [200, [earlier]],
       'GET /jobs/cal-0': [200, earlier],
     })
     expect((await screen.findAllByText(/About 2\.0 hours/)).length).toBeGreaterThan(0)
