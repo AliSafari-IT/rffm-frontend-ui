@@ -29,7 +29,7 @@ const run = (change: Partial<ModelRunDetail> = {}): ModelRunDetail => ({
   ...change,
 })
 
-const LIST = 'GET /jobs?limit=50&offset=0'
+const LIST = 'GET /jobs?limit=50&offset=0&map_steps=false'
 const nextPoll = () => act(() => vi.advanceTimersByTimeAsync(POLL_MS))
 
 afterEach(() => {
@@ -86,7 +86,7 @@ describe('list of runs', () => {
       'GET /users': [200, [ada, root]],
       'GET /runners': [200, [laptop]],
       [LIST]: [200, many],
-      'GET /jobs?limit=50&offset=50': [200, [run({ config_path: 'config.json' })]],
+      'GET /jobs?limit=50&offset=50&map_steps=false': [200, [run({ config_path: 'config.json' })]],
     })
     open('/runs')
     expect(await screen.findAllByText(/ada@example.com/)).toHaveLength(50)
