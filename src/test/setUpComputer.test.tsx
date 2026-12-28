@@ -18,7 +18,7 @@ const settings = (path: string) => ({
   second_tables: [],
   problem: null,
 })
-const online = (paths = ['practice/config.json']) => ({
+const online = (paths = ['illinois-river/wetspa.json']) => ({
   ...laptop,
   last_seen_at: new Date().toISOString(),
   basins: { settings: paths.map(settings), truncated: false },
@@ -39,7 +39,7 @@ describe('set up a computer', () => {
         return [201, { ...laptop, token: 'rffm_secret' }]
       },
       'POST /jobs': (body) => {
-        expect(body).toEqual({ type: 'run_package', config_path: 'practice/config.json' })
+        expect(body).toEqual({ type: 'run_package', config_path: 'illinois-river/wetspa.json' })
         return [201, { id: 'j1' }]
       },
     })
@@ -52,7 +52,7 @@ describe('set up a computer', () => {
       'Start the runner',
       'Run a model',
     ])
-    expect(screen.getByRole('button', { name: 'Run the practice basin' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Run the example basin' })).toBeDisabled()
 
     await user.type(screen.getByLabelText('Name of the computer'), 'Laptop')
     await user.click(screen.getByRole('button', { name: 'Link this computer' }))
@@ -66,7 +66,7 @@ describe('set up a computer', () => {
     expect(
       await screen.findByText('Laptop is connected.', undefined, { timeout: 5000 }),
     ).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Run the practice basin' }))
+    await user.click(screen.getByRole('button', { name: 'Run the example basin' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/runs/j1'))
   }, 10_000)
 
@@ -85,11 +85,11 @@ describe('set up a computer', () => {
     expect(router.state.location.search).toBe('?computer=c2')
   })
 
-  it('says so when the computer has no practice basin', async () => {
+  it('says so when the computer has no example basin', async () => {
     fakeApi({ 'GET /me': [200, ada], 'GET /runners': [200, [online(['mine/wetspa.json'])]] })
     open('/account/computer?computer=c1')
     expect(await screen.findByText(/not in the list of Laptop yet/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Run the practice basin' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Run the example basin' })).toBeDisabled()
     expect(screen.queryByRole('button', { name: 'Get a new token' })).not.toBeInTheDocument()
   })
 })

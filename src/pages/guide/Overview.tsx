@@ -62,7 +62,7 @@ export function Overview() {
           [
             <Page to="install">1. Install</Page>,
             'Your computer',
-            'The model runs on a small practice basin',
+            'The model runs on a real example basin',
           ],
           [<Page to="connect">2. Connect</Page>, 'Both', 'The website can reach your computer'],
           [

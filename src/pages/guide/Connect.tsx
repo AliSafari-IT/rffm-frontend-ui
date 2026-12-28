@@ -116,13 +116,13 @@ systemctl --user enable --now rffm-runner`}</Code>
           Open <Link to="/runs">Runs</Link>.
         </li>
         <li>
-          Under “Run a model once”, choose the practice basin with the path{' '}
-          <code>practice/config.json</code>. The list appears within about a minute after the runner
-          started.
+          Under “Run a model once”, choose the example basin with the path{' '}
+          <code>illinois-river/wetspa.json</code>. The list appears within about a minute after the
+          runner started.
         </li>
         <li>
           Press “Start the run”. The page of the run opens. It says that your computer is connected,
-          and after some seconds that the run is finished.
+          and after about a minute that the run is finished.
         </li>
         <li>Press “Open the results” to see the hydrograph.</li>
       </ol>

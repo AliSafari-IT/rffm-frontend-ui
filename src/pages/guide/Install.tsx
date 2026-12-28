@@ -17,7 +17,7 @@ export function Install() {
       <h2>1. Get the tools that build the model</h2>
       <p>On Ubuntu, Debian and WSL:</p>
       <Code>{`sudo apt update
-sudo apt install git cmake gfortran python3-venv`}</Code>
+sudo apt install git cmake gfortran python3-venv xz-utils`}</Code>
       <p>
         On another Linux, install the packages with the same purpose: Git, CMake, the GNU Fortran
         compiler and Python 3.11 or newer.
@@ -54,21 +54,22 @@ export RFFM_WETSPA_BIN="$HOME/rffm-wetspa/build/wetspa"
 END
 source ~/.bashrc`}</Code>
 
-      <h2>5. Test it with a practice basin</h2>
+      <h2>5. Test it with an example basin</h2>
       <p>
-        The model can make a small invented basin. Make the folder that will hold all your basins,
-        the <strong>workspace</strong>, and put four years of practice data in it:
+        The model comes with a real basin, the Illinois River at Tahlequah in Oklahoma, with eleven
+        years of hourly measured flow. Make the folder that will hold all your basins, the{' '}
+        <strong>workspace</strong>, and unpack the example in it:
       </p>
       <Code>{`mkdir -p ~/rffm-workspace
-rffm-wetspa synthetic ~/rffm-workspace/practice --steps 1461
-rffm-wetspa run ~/rffm-workspace/practice/config.json`}</Code>
+tar -xJf ~/rffm-wetspa/testbasins/examples/illinois-river.tar.xz -C ~/rffm-workspace
+rffm-wetspa run ~/rffm-workspace/illinois-river/wetspa.json`}</Code>
       <p>
-        The last command ends with a list of scores, and the results are in{' '}
-        <code>~/rffm-workspace/practice/output</code>. The installation works.
+        The run takes about a minute. It ends with a list of scores, and the results are in{' '}
+        <code>~/rffm-workspace/illinois-river/output</code>. The installation works.
       </p>
-      <Note title="The scores of the practice basin are very bad, and that is normal.">
-        Its measured flow was invented without the model. Use this basin only to test the
-        installation and the website.
+      <Note title="What the scores of the example mean.">
+        The example is already calibrated. The aggregated measure (AM) at the outlet is about 0.85,
+        “very good”. Most flood peaks are still too low, so do not use it to forecast floods.
       </Note>
 
       <h2>6. Install the map tool</h2>
