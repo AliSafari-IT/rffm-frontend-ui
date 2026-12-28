@@ -7,7 +7,7 @@ import {
   GITHUB,
   INSTALL,
   LOG,
-  PRACTICE,
+  EXAMPLE,
   SAVE_TOKEN,
   START,
   STAY_ON,
@@ -110,10 +110,10 @@ function Install() {
       <p>Get the model and the runner, and build them. This takes a few minutes:</p>
       <Code name="Model and runner">{INSTALL}</Code>
       <p>
-        Make the settings of the runner, and a small invented basin to practise with. Your basins go
-        in the folder <code>rffm-workspace</code> in your home folder:
+        Make the settings of the runner, and get a real example basin. Your basins go in the folder{' '}
+        <code>rffm-workspace</code> in your home folder:
       </p>
-      <Code name="Settings and practice basin">{CONFIGURE}</Code>
+      <Code name="Settings and example basin">{CONFIGURE}</Code>
       <p>
         The last two blocks each end with a line that starts with “Ready”. If you do not see it,
         read the message above it, solve that, and paste the block again.
@@ -282,20 +282,21 @@ function FirstRun({ computer, connected }: { computer?: Computer; connected: boo
   const navigate = useNavigate()
   const { busy, error, run } = useAction()
   const files = computer?.basins?.settings
-  const practice = files?.some((file) => file.path === PRACTICE && !file.problem)
+  const example = files?.some((file) => file.path === EXAMPLE && !file.problem)
   // A runner that shares no list may still have the basin.
-  const missing = connected && files !== undefined && !practice
+  const missing = connected && files !== undefined && !example
   const start = () =>
     run(async () => {
-      const started = await api.startRun(PRACTICE)
+      const started = await api.startRun(EXAMPLE)
       await navigate(`/runs/${started.id}`)
     })
   return (
     <>
       <p>
-        Test everything with the practice basin. The page of the run shows how far it is. When it is
-        finished, press “Open the results” there. The scores are very bad, and that is normal: the
-        measured flow of this basin is invented.
+        Test everything with the example basin, the Illinois River at Tahlequah in Oklahoma. The
+        page of the run shows how far it is. When it is finished, press “Open the results” there.
+        The basin has measured flow and is already calibrated, so the aggregated measure (AM) should
+        be about 0.85.
       </p>
       <button
         type="button"
@@ -303,12 +304,12 @@ function FirstRun({ computer, connected }: { computer?: Computer; connected: boo
         disabled={busy || !connected || missing}
         onClick={() => void start()}
       >
-        Run the practice basin
+        Run the example basin
       </button>
       {!connected && <p className="muted">You can press this when the computer is connected.</p>}
       {missing && (
         <p className="note" role="status">
-          The practice basin is not in the list of {computer?.name} yet. The runner looks once a
+          The example basin is not in the list of {computer?.name} yet. The runner looks once a
           minute. If it stays away, paste the last block of step 1 again.
         </p>
       )}
