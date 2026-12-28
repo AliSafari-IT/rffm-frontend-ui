@@ -243,7 +243,7 @@ describe('choosing a project', () => {
   it('asks to link a computer first', async () => {
     api({}, [])
     open('/prepare')
-    expect(await screen.findByRole('link', { name: 'Link a computer' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Set up a computer' })).toBeInTheDocument()
   })
 })
 

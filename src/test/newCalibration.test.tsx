@@ -168,7 +168,7 @@ describe('basin and model', () => {
   it('says when no computer is linked, or when it is switched off', async () => {
     fakeApi(answers({ 'GET /runners': [200, []] }))
     open(PAGE)
-    expect(await screen.findByRole('link', { name: 'Link a computer' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Set up a computer' })).toBeInTheDocument()
 
     document.body.innerHTML = ''
     fakeApi(answers({ 'GET /runners': [200, [computer('2026-12-01T10:00:00Z')]] }))

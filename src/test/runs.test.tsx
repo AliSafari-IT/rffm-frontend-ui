@@ -72,9 +72,9 @@ describe('list of runs', () => {
   it('asks for a computer first', async () => {
     fakeApi({ 'GET /me': [200, ada], 'GET /runners': [200, []], [LIST]: [200, []] })
     open('/runs')
-    expect(await screen.findByRole('link', { name: 'Link a computer' })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Set up a computer' })).toHaveAttribute(
       'href',
-      '/account',
+      '/account/computer',
     )
     expect(screen.queryByRole('button', { name: 'Start the run' })).not.toBeInTheDocument()
   })

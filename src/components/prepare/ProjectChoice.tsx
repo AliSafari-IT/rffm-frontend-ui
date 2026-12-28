@@ -15,8 +15,9 @@ export function ProjectChoice({ computers }: { computers: Computer[] }) {
   if (computers.length === 0) {
     return (
       <p className="note">
-        The maps are made on your own computer. <Link to="/account">Link a computer</Link> first,
-        then you can prepare your data here.
+        The maps are made on your own computer.{' '}
+        <Link to="/account/computer">Set up a computer</Link> first, then you can prepare your data
+        here.
       </p>
     )
   }

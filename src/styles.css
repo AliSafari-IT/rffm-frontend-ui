@@ -2574,6 +2574,84 @@ section + section > h3,
   opacity: 0.85; /* as on the map */
 }
 
+/* ---- set up a computer ---- */
+
+.setup-steps {
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.setup-steps > li {
+  position: relative;
+  padding: 0 0 2rem 3.25rem;
+  counter-increment: step;
+}
+
+.setup-steps > li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.setup-steps > li.done::before {
+  background: var(--ready);
+}
+
+/* The line from one number to the next. */
+.setup-steps > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 2.6rem;
+  bottom: 0.5rem;
+  left: 1rem;
+  width: 2px;
+  background: var(--line);
+}
+
+.setup-steps h2 {
+  margin: 0.2rem 0 0.75rem;
+}
+
+.setup-steps h2 small {
+  margin-left: 0.6rem;
+  color: var(--ready);
+  font-size: 0.9rem;
+}
+
+.setup-steps h3 {
+  margin-top: 1.5rem;
+}
+
+.setup-steps summary {
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .setup-steps > li {
+    padding-left: 0;
+  }
+
+  .setup-steps > li::before {
+    position: static;
+    margin-bottom: 0.5rem;
+  }
+
+  .setup-steps > li:not(:last-child)::after {
+    content: none;
+  }
+}
+
 /* ---- prepare data ---- */
 
 .new-project {

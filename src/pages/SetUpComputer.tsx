@@ -1,0 +1,343 @@
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { ModelersOnly } from '../components/ModelersOnly'
+import { api, type Computer } from '../data/api'
+import {
+  CONFIGURE,
+  GITHUB,
+  INSTALL,
+  LOG,
+  PRACTICE,
+  SAVE_TOKEN,
+  START,
+  STAY_ON,
+  TOOLS,
+} from '../data/computerSetup'
+import { agoText } from '../data/dates'
+import { useAction } from '../data/useAction'
+import { isConnected, useLinked } from '../data/useBasins'
+import { useNow } from '../data/useNow'
+import { Code, Page } from './guide/parts'
+
+/** From a computer with nothing on it to a first run, in the order in which it must be done. */
+export function SetUpComputer() {
+  return <ModelersOnly title="Set up a computer">{() => <Steps />}</ModelersOnly>
+}
+
+function Steps() {
+  // The address keeps the computer, so that a reload does not lose the place.
+  const [search, setSearch] = useSearchParams()
+  const id = search.get('computer')
+  /** The computer that was linked just now, with its token, which exists nowhere else. */
+  const [fresh, setFresh] = useState<Computer & { token: string }>()
+  const { computers, error } = useLinked()
+  const now = useNow(true, 1000)
+  const computer =
+    computers?.find((each) => each.id === id) ?? (fresh?.id === id ? fresh : undefined)
+  const connected = computer !== undefined && isConnected(computer, now)
+
+  const token = fresh?.id === id ? fresh?.token : undefined
+
+  const linked = (added: Computer & { token: string }) => {
+    setFresh(added)
+    setSearch({ computer: added.id }, { replace: true })
+  }
+
+  return (
+    <>
+      <p className="lead">
+        Models run on your own computer, by a small program called the runner. Install it first,
+        then link the computer with a token, start the runner, and run a model.
+      </p>
+      <p>
+        Do this on the computer that will run the models. It needs Linux, or{' '}
+        <a href="https://learn.microsoft.com/windows/wsl/install">WSL</a> on Windows. Open a
+        terminal there, and paste each block of commands as a whole.
+      </p>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      <ol className="setup-steps">
+        <Step title="Install the model and the runner" done={connected}>
+          <Install />
+        </Step>
+        <Step title="Link this computer with a token" done={connected}>
+          {computer ? (
+            <Token key={computer.id} computer={computer} token={token} onLinked={linked} />
+          ) : (
+            <LinkForm onLinked={linked} />
+          )}
+        </Step>
+        <Step title="Start the runner" done={connected}>
+          <Start computer={computer} connected={connected} now={now} />
+        </Step>
+        <Step title="Run a model" done={false}>
+          <FirstRun computer={computer} connected={connected} />
+        </Step>
+      </ol>
+    </>
+  )
+}
+
+function Step(props: { title: string; done: boolean; children: ReactNode }) {
+  return (
+    <li className={props.done ? 'done' : undefined}>
+      <h2>
+        {props.title}
+        {props.done && <small>Done</small>}
+      </h2>
+      {props.children}
+    </li>
+  )
+}
+
+function Install() {
+  return (
+    <>
+      <p>
+        You do this once on each computer. Is the runner on this computer already? Then go on with
+        step 2.
+      </p>
+      <p>Install the tools that build the model. This is for Ubuntu, Debian and WSL:</p>
+      <Code name="Tools">{TOOLS}</Code>
+      <p>
+        The runner is not public yet. Ask the admin to give your GitHub account access to it, and
+        sign in to GitHub once in the terminal:
+      </p>
+      <Code name="Sign in to GitHub">{GITHUB}</Code>
+      <p>Get the model and the runner, and build them. This takes a few minutes:</p>
+      <Code name="Model and runner">{INSTALL}</Code>
+      <p>
+        Make the settings of the runner, and a small invented basin to practise with. Your basins go
+        in the folder <code>rffm-workspace</code> in your home folder:
+      </p>
+      <Code name="Settings and practice basin">{CONFIGURE}</Code>
+      <p>
+        The last two blocks each end with a line that starts with “Ready”. If you do not see it,
+        read the message above it, solve that, and paste the block again.
+      </p>
+    </>
+  )
+}
+
+type OnLinked = (computer: Computer & { token: string }) => void
+
+function LinkForm({ onLinked }: { onLinked: OnLinked }) {
+  const [name, setName] = useState('')
+  const { busy, error, run } = useAction()
+  const link = (event: FormEvent) => {
+    event.preventDefault()
+    void run(async () => onLinked(await api.linkComputer(name)))
+  }
+  return (
+    <>
+      <p>
+        Give the computer a name that you recognise. You then get a token, which is the key of this
+        computer.
+      </p>
+      <form className="link-form" onSubmit={link}>
+        <label>
+          Name of the computer
+          <input
+            className="app-auth-input"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            maxLength={100}
+            pattern=".*\S.*"
+            placeholder="Office PC"
+            required
+          />
+        </label>
+        <button className="button primary" disabled={busy}>
+          Link this computer
+        </button>
+      </form>
+      <Problem text={error} />
+    </>
+  )
+}
+
+function Token(props: { computer: Computer; token: string | undefined; onLinked: OnLinked }) {
+  const { computer, token, onLinked } = props
+  const [message, setMessage] = useState('')
+  const { busy, error, run } = useAction()
+  const copy = (text: string) =>
+    navigator.clipboard.writeText(text).then(
+      () => setMessage('Copied.'),
+      () => setMessage('Your browser did not allow copying. Select the token and copy it.'),
+    )
+  // The website keeps no token, so a lost one is replaced by linking the computer again.
+  const renew = () =>
+    run(async () => {
+      await api.unlinkComputer(computer.id)
+      onLinked(await api.linkComputer(computer.name))
+    })
+
+  if (!token) {
+    return (
+      <>
+        <p>
+          <strong>{computer.name} is linked.</strong> Its token was shown once.
+        </p>
+        {!computer.last_seen_at && (
+          <p>
+            Did you not save it?{' '}
+            <button
+              type="button"
+              className="button small"
+              disabled={busy}
+              onClick={() => void renew()}
+            >
+              Get a new token
+            </button>
+          </p>
+        )}
+        <Problem text={error} />
+      </>
+    )
+  }
+  return (
+    <>
+      <div className="note" role="group" aria-label={`Token for ${computer.name}`}>
+        <p>
+          <strong>{computer.name} is linked.</strong> This is its token. You see it only once. Keep
+          it to yourself, because anyone who has it can receive your runs.
+        </p>
+        <code className="token">{token}</code>
+        <div className="row-actions">
+          <button type="button" className="button small primary" onClick={() => void copy(token)}>
+            Copy the token
+          </button>
+          <span role="status">{message}</span>
+        </div>
+      </div>
+      <p>
+        Now save it on the computer. Paste this command in the terminal and press Enter. It asks for
+        the token: copy the token above, paste it there and press Enter again. The token stays
+        invisible while you paste it.
+      </p>
+      <Code name="Save the token">{SAVE_TOKEN}</Code>
+    </>
+  )
+}
+
+function Start(props: { computer: Computer | undefined; connected: boolean; now: number }) {
+  const { computer, connected, now } = props
+  return (
+    <>
+      <p>From now on the runner starts by itself when you sign in to the computer.</p>
+      <Code name="Start the runner">{START}</Code>
+      {!computer ? (
+        <p className="muted">First link the computer in step 2.</p>
+      ) : connected ? (
+        <p role="status" className="connection">
+          <span className="done">{computer.name} is connected.</span>
+        </p>
+      ) : (
+        <div className="note">
+          <p role="status">
+            <strong>Waiting for {computer.name}.</strong>{' '}
+            {computer.last_seen_at
+              ? `Last contact ${agoText(computer.last_seen_at, now)}.`
+              : 'This changes by itself, within a minute after the runner starts.'}
+          </p>
+        </div>
+      )}
+      {!connected && (
+        <details>
+          <summary>It does not connect</summary>
+          <ul>
+            <li>
+              “Unit rffm-runner.service not found” means that step 1 is not finished. Paste its last
+              block again.
+            </li>
+            <li>
+              “Failed to connect to bus” in WSL means that systemd is off. Start the runner by hand
+              with{' '}
+              <code>
+                RFFM_WETSPA_BIN=~/rffm-wetspa/build/wetspa PATH=~/rffm/bin:$PATH rffm-runner
+              </code>
+              , and leave that terminal open.
+            </li>
+            <li>For anything else, see what the runner says:</li>
+          </ul>
+          <Code name="Log of the runner">{LOG}</Code>
+          <p>
+            The guide explains the messages in <Page to="problems">When something goes wrong</Page>.
+          </p>
+        </details>
+      )}
+      <p>
+        The runner stops when you sign out of the computer. To keep it on after that, give this
+        command once:
+      </p>
+      <Code name="Keep it on">{STAY_ON}</Code>
+    </>
+  )
+}
+
+function FirstRun({ computer, connected }: { computer?: Computer; connected: boolean }) {
+  const navigate = useNavigate()
+  const { busy, error, run } = useAction()
+  const files = computer?.basins?.settings
+  const practice = files?.some((file) => file.path === PRACTICE && !file.problem)
+  // A runner that shares no list may still have the basin.
+  const missing = connected && files !== undefined && !practice
+  const start = () =>
+    run(async () => {
+      const started = await api.startRun(PRACTICE)
+      await navigate(`/runs/${started.id}`)
+    })
+  return (
+    <>
+      <p>
+        Test everything with the practice basin. The page of the run shows how far it is. When it is
+        finished, press “Open the results” there. The scores are very bad, and that is normal: the
+        measured flow of this basin is invented.
+      </p>
+      <button
+        type="button"
+        className="button primary"
+        disabled={busy || !connected || missing}
+        onClick={() => void start()}
+      >
+        Run the practice basin
+      </button>
+      {!connected && <p className="muted">You can press this when the computer is connected.</p>}
+      {missing && (
+        <p className="note" role="status">
+          The practice basin is not in the list of {computer?.name} yet. The runner looks once a
+          minute. If it stays away, paste the last block of step 1 again.
+        </p>
+      )}
+      <Problem text={error} />
+      <h3>Then use your own basin</h3>
+      <ol>
+        <li>
+          <Page to="your-data">Collect your data</Page>: the maps, rainfall, evaporation and
+          measured flow.
+        </li>
+        <li>
+          <Page to="prepare">Prepare your basin</Page> in a folder inside{' '}
+          <code>rffm-workspace</code>. It appears on this website by itself.
+        </li>
+        <li>
+          <Link to="/runs">Run the model once</Link>, and look at the results.
+        </li>
+        <li>
+          <Link to="/runs/new-calibration">Set up a calibration</Link>, to fit the model to your
+          measured flow.
+        </li>
+      </ol>
+    </>
+  )
+}
+
+const Problem = ({ text }: { text: string }) =>
+  text ? (
+    <p role="alert" className="error">
+      {text}
+    </p>
+  ) : null
