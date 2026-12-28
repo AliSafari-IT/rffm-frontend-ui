@@ -9,6 +9,11 @@ export function Connect() {
         The runner is a small program that takes the runs you start on this website and carries them
         out on your computer. You need an approved account for this.
       </p>
+      <Note title="The quick way.">
+        <Link to="/account/computer">Set up a computer</Link> has all commands in the right order,
+        from the installation to a first run, and shows when your computer is connected. This page
+        explains the same steps and all settings.
+      </Note>
 
       <h2>1. Write the settings of the runner</h2>
       <Code>{`mkdir -p ~/.config/rffm
@@ -68,8 +73,8 @@ nano ~/.config/rffm/runner.toml`}</Code>
       <h2>2. Link the computer</h2>
       <ol>
         <li>
-          Open <Link to="/account">Account</Link>. Under “Linked computers”, type a name such as
-          Office PC and press “Link a computer”.
+          Open <Link to="/account/computer">Set up a computer</Link>. In step 2, type a name such as
+          Office PC and press “Link this computer”.
         </li>
         <li>
           You see a <strong>token</strong>, once. It is the key of this computer. Press “Copy the

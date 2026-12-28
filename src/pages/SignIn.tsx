@@ -5,7 +5,7 @@ import { AUTH_BASE_URL } from '../config'
 import { OFFLINE } from '../data/api'
 import { useSession } from '../data/session'
 
-const PAGES_AFTER_SIGN_IN = /^\/(account|people|runs(\/[\w-]+)?)$/
+const PAGES_AFTER_SIGN_IN = /^\/(account(\/computer)?|people|runs(\/[\w-]+)?)$/
 
 export function SignInPage() {
   const { refresh } = useSession()

@@ -52,8 +52,8 @@ function StartRun() {
   if (computers?.length === 0) {
     return (
       <p className="note">
-        Models run on your own computer. <Link to="/account">Link a computer</Link> first, then you
-        can start a run here.
+        Models run on your own computer. <Link to="/account/computer">Set up a computer</Link>{' '}
+        first, then you can start a run here.
       </p>
     )
   }

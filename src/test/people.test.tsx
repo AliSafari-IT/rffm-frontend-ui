@@ -111,26 +111,17 @@ describe('account', () => {
     expect(calls).toEqual(['GET /me'])
   })
 
-  it('links a computer and shows its token until it is saved', async () => {
-    const user = userEvent.setup()
-    fakeApi({
-      'GET /me': [200, ada],
-      'GET /runners': [200, []],
-      'POST /runners': (body) => {
-        expect(body).toEqual({ name: 'Laptop' })
-        return [201, { ...laptop, token: 'rffm_secret' }]
-      },
-    })
+  it('takes a computer that is not connected yet to its setup', async () => {
+    fakeApi({ 'GET /me': [200, ada], 'GET /runners': [200, [laptop]] })
     open('/account')
-    await user.type(await screen.findByLabelText('Name of the computer'), 'Laptop')
-    await user.click(screen.getByRole('button', { name: 'Link a computer' }))
-    expect(await screen.findByText('rffm_secret')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Copy the token' }))
-    expect(await screen.findByText('Copied.')).toBeInTheDocument()
-    expect(await navigator.clipboard.readText()).toBe('rffm_secret')
-    await user.click(screen.getByRole('button', { name: 'I saved it' }))
-    expect(screen.queryByText('rffm_secret')).not.toBeInTheDocument()
-    expect(screen.getByText('Laptop')).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Finish the setup' })).toHaveAttribute(
+      'href',
+      '/account/computer?computer=c1',
+    )
+    expect(screen.getByRole('link', { name: 'Set up a computer' })).toHaveAttribute(
+      'href',
+      '/account/computer',
+    )
   })
 
   it('asks before it unlinks a computer', async () => {
