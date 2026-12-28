@@ -2651,3 +2651,269 @@ section + section > h3,
     content: none;
   }
 }
+
+/* ---- prepare data ---- */
+
+.new-project {
+  margin-top: 1.75rem;
+}
+
+.prepare-step > h3,
+.prepare-step > details {
+  margin-top: 1.75rem;
+}
+
+.use-model .button {
+  margin-top: 1rem;
+}
+
+.prepare {
+  display: grid;
+  gap: 2rem;
+  margin-top: 1.5rem;
+}
+
+.prepare > * {
+  min-width: 0;
+}
+
+.prepare-step > h2,
+.project-name {
+  margin-top: 0;
+}
+
+.project-name {
+  margin-bottom: 0;
+}
+
+.prepare-steps ol {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.prepare-steps li {
+  border-bottom: 1px solid var(--line);
+  counter-increment: step;
+}
+
+.prepare-steps ol button {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  width: 100%;
+  min-height: 2.6rem;
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  border-left: 4px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.prepare-steps ol button::before {
+  content: counter(step);
+  min-width: 1.4rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.prepare-steps ol button > span {
+  flex: 1;
+}
+
+.prepare-steps ol button:hover {
+  background: var(--bg-soft);
+}
+
+.prepare-steps [aria-current] {
+  border-left-color: var(--accent);
+  background: var(--bg-soft);
+  font-weight: 700;
+}
+
+.prepare-steps small {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.prepare-steps small.done {
+  color: var(--ready);
+}
+
+.prepare-steps small.outdated {
+  color: var(--first);
+}
+
+.working {
+  margin: 1rem 0;
+}
+
+.map-options {
+  align-items: start;
+}
+
+.map-options small {
+  color: var(--muted);
+}
+
+.map-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-list button {
+  display: grid;
+  gap: 0.2rem;
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  padding: 0.6rem;
+  border: 1px solid #c3cdd5;
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.map-list button:hover {
+  border-color: var(--accent);
+}
+
+.map-list [aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.map-list small {
+  color: var(--muted);
+}
+
+.map-thumb {
+  width: 100%;
+  height: 110px;
+  object-fit: contain;
+  background: var(--bg-soft);
+  border-radius: 6px;
+}
+
+.map-view {
+  margin: 0.5rem 0 1.5rem;
+}
+
+.map-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.map-reading {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.map-box {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+}
+
+.map-box canvas {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+}
+
+.map-box canvas:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.map-view figcaption {
+  margin-top: 0.6rem;
+}
+
+.map-view figcaption p {
+  margin: 0.4rem 0 0;
+}
+
+.map-scale {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  max-width: 480px;
+  font-variant-numeric: tabular-nums;
+}
+
+.map-scale .bar {
+  flex: 0 0 100%;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.map-classes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.map-classes span {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 0.35rem;
+  border-radius: 3px;
+  vertical-align: -2px;
+}
+
+.map-classes small {
+  color: var(--muted);
+}
+
+.map-mark span {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2.5px solid #c2185b;
+  border-radius: 50%;
+  vertical-align: -2px;
+}
+
+.map-files {
+  columns: 16rem;
+}
+
+.use-model {
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1000px) {
+  .prepare {
+    grid-template-columns: 290px minmax(0, 1fr);
+  }
+
+  .prepare-steps {
+    align-self: start;
+    position: sticky;
+    top: 6rem;
+    max-height: calc(100vh - 7rem);
+    overflow-y: auto;
+  }
+}

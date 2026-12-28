@@ -10,6 +10,7 @@ import { NewCalibration } from './pages/NewCalibration'
 import { NotFound } from './pages/NotFound'
 import { People } from './pages/People'
 import { Planned } from './pages/Planned'
+import { PrepareData } from './pages/PrepareData'
 import { RffmModel } from './pages/RffmModel'
 import { RunPage } from './pages/RunPage'
 import { SetUpComputer } from './pages/SetUpComputer'
@@ -38,6 +39,7 @@ export const routes: RouteObject[] = [
           </Planned>
         ),
       },
+      { path: 'prepare', element: <PrepareData /> },
       { path: 'runs', element: <Runs /> },
       { path: 'runs/new-calibration', element: <NewCalibration /> },
       { path: 'runs/:id', element: <RunPage /> },

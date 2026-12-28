@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { Code, Note, Page, Table } from './parts'
 
 export function Prepare() {
@@ -8,6 +9,12 @@ export function Prepare() {
         The map tool turns your files into one basin folder with everything the model reads. You
         describe your data in one text file, and then give four commands.
       </p>
+      <Note title="You can also do this on the website, one step at a time.">
+        The page <Link to="/prepare">Prepare data</Link> makes each map on your linked computer and
+        shows it to you before you go on. Put your maps in a folder of the workspace, such as{' '}
+        <code>~/rffm-workspace/mybasin/dem30.asc</code>, and start there. It reads <code>.asc</code>{' '}
+        maps on one grid. For other maps, use the commands on this page.
+      </Note>
 
       <h2>1. Make a project folder</h2>
       <p>

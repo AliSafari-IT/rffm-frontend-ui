@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '../config'
+import type { Choices } from './mapSteps'
 
 /** Of the access to model runs. An admin approves it. */
 export type AccessStatus = 'none' | 'pending' | 'approved' | 'rejected' | 'suspended' | 'revoked'
@@ -38,15 +39,32 @@ export interface Computer {
   last_seen_at: string | null
   /** Of the runner. Older runners do not tell it. */
   version?: string | null
+  /** What its runner can do besides model runs, such as map_steps. */
+  features?: string[]
   /** Empty when the runner is older or may not share the list. */
   basins?: { settings: SettingsFile[]; truncated: boolean } | null
   /** When the runner sent that list. */
   basins_at?: string | null
+  /** The map projects in its folder, and folders with maps that can become one. */
+  projects?: MapProjects | null
+  projects_at?: string | null
+}
+
+export interface MapProjects {
+  projects: {
+    path: string
+    title: string | null
+    problem: string | null
+    /** Steps that are done, of all steps. */
+    done: number
+    steps: number
+  }[]
+  folders: { path: string; files: string[] }[]
 }
 
 export type RunStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'
 
-export type JobType = 'run_package' | 'calibrate_basin' | 'inspection'
+export type JobType = 'run_package' | 'calibrate_basin' | 'inspection' | 'map_step'
 
 /** What a modeler chooses for a calibration. The names are those of the API. */
 export interface CalibrationOptions {
@@ -120,6 +138,8 @@ export interface ModelRun {
   type: JobType
   owner_id: string | null
   config_path: string
+  /** Of a map step, such as flowdir. */
+  step?: string | null
   status: RunStatus
   attempts: number
   /** The computer that runs it, or ran it last. */
@@ -228,7 +248,10 @@ export const api = {
   computers: () => call<Computer[]>('GET', '/runners'),
   linkComputer: (name: string) => call<Computer & { token: string }>('POST', '/runners', { name }),
   runs: (page: number) =>
-    call<ModelRun[]>('GET', `/jobs?limit=${RUNS_PER_PAGE}&offset=${page * RUNS_PER_PAGE}`),
+    call<ModelRun[]>(
+      'GET',
+      `/jobs?limit=${RUNS_PER_PAGE}&offset=${page * RUNS_PER_PAGE}&map_steps=false`,
+    ),
   run: (id: string) => call<ModelRunDetail>('GET', `/jobs/${encodeURIComponent(id)}`),
   startRun: (configPath: string) =>
     call<ModelRunDetail>('POST', '/jobs', { type: 'run_package', config_path: configPath }),
@@ -256,6 +279,19 @@ export const api = {
       config_path: configPath,
       options,
     }),
+  /** The steps of one map project, the newest first. */
+  mapSteps: (configPath: string) =>
+    call<ModelRun[]>(
+      'GET',
+      `/jobs?type=map_step&mine=true&limit=100&config_path=${encodeURIComponent(configPath)}`,
+    ),
+  /** `set` are options to change; `maps` exist already, and are shown as well. */
+  startMapStep: (configPath: string, step: string, set: Choices = {}, maps: string[] = []) =>
+    call<ModelRunDetail>('POST', '/jobs', {
+      type: 'map_step',
+      config_path: configPath,
+      options: { step, set, maps },
+    }),
   stopSearch: (id: string) => call<ModelRunDetail>('POST', `/jobs/${encodeURIComponent(id)}/stop`),
   cancelRun: (id: string) => call<ModelRunDetail>('POST', `/jobs/${encodeURIComponent(id)}/cancel`),
   runResults: (id: string) => call<unknown>('GET', `/jobs/${encodeURIComponent(id)}/results`),
@@ -271,6 +307,7 @@ export const RUN_TYPES: Record<JobType, string> = {
   run_package: 'Model run',
   calibrate_basin: 'Calibration',
   inspection: 'Check of the input data',
+  map_step: 'Map step',
 }
 
 export const calibrationOptions = (run: ModelRunDetail) =>
@@ -281,3 +318,10 @@ export const isActive = (run: ModelRun) => run.status === 'queued' || run.status
 /** The folder of the model, which people know better than the name of its settings file. */
 export const folderOf = (path: string) => path.split('/').slice(0, -1).join('/') || path
 export const modelFolder = (run: ModelRun) => folderOf(run.config_path)
+
+/** Its runner has the map tool. */
+export const canMakeMaps = (computer: Computer) => computer.features?.includes('map_steps') ?? false
+
+/** The page that prepares the maps of a project. */
+export const projectLink = (path: string, step = '') =>
+  `/prepare?project=${encodeURIComponent(path)}${step && `&step=${step}`}`

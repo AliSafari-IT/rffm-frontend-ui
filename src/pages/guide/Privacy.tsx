@@ -6,7 +6,8 @@ export function Privacy() {
       <h1>Privacy and roles</h1>
       <p className="lead">
         Your maps, series and settings files stay on your computer. The website gets the list of
-        your basins and the results of the runs that you start here.
+        your basins, the results of the runs that you start here, and small pictures of the maps
+        that you make here.
       </p>
 
       <h2>What is sent</h2>
@@ -14,7 +15,19 @@ export function Privacy() {
         caption="What your computer sends to this website"
         head={['Data', 'Sent?']}
         rows={[
-          ['Maps, station places and station series', 'Never'],
+          ['Maps in full, station places and station series', 'Never'],
+          [
+            'Small copies of maps',
+            'Only when you use the page “Prepare data”: each map of a step that you run there, thinned to at most 480 cells a side. A map that is smaller than that is sent with all its cells',
+          ],
+          [
+            'List of the map projects in the workspace',
+            <>
+              Yes, when the map tool is installed beside the runner: titles, folders, names of data
+              files, and how many steps are done. Not when you set <code>share_basin_list</code> to
+              false
+            </>,
+          ],
           [
             'List of the basins in the workspace',
             <>
@@ -91,10 +104,10 @@ export function Privacy() {
 
       <h2>What the website can do on your computer</h2>
       <p>
-        It can ask the runner for three things: check the input data, run a model, and calibrate
-        one. The runner opens only settings files inside your workspace folder, and it makes contact
-        itself, so your computer does not have to be open to the internet. The token of a computer
-        works until you unlink it on the account page. See{' '}
+        It can ask the runner for four things: prepare maps, check the input data, run a model, and
+        calibrate one. The runner opens only settings files inside your workspace folder, and it
+        makes contact itself, so your computer does not have to be open to the internet. The token
+        of a computer works until you unlink it on the account page. See{' '}
         <Page to="connect">Connect your computer</Page>.
       </p>
     </>
