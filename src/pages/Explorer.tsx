@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Hydrograph, type Line } from '../components/Hydrograph'
+import { ObservedMissing } from '../components/ObservedMissing'
 import { api } from '../data/api'
 import { readBundle, readResultsFile, ResultsFileError } from '../data/resultsFile'
 import { AM_CLASSES, fixed } from '../data/scores'
@@ -149,6 +150,7 @@ export function Explorer() {
         <Results
           key={opened?.id ?? runId ?? 'sample'}
           data={results}
+          from={opened ? 'file' : 'run'}
           onOpenFile={opened || ofRun ? undefined : pickFile}
         />
       )}
@@ -162,7 +164,8 @@ function stepText(hours: number): string {
   return `${hours}-hour steps`
 }
 
-function Results({ data, onOpenFile }: { data: ModelResults; onOpenFile?: () => void }) {
+function Results(props: { data: ModelResults; from: 'file' | 'run'; onOpenFile?: () => void }) {
+  const { data, from, onOpenFile } = props
   const [hidden, setHidden] = useState<Record<string, boolean>>({})
   const [components, setComponents] = useState<string>('')
   // The place in the basin that the scores and the chart are about: a gauge, or the outlet.
@@ -317,6 +320,7 @@ function Results({ data, onOpenFile }: { data: ModelResults; onOpenFile?: () => 
         stepName={data.basin.dt_hours === 24 ? 'Day' : 'Time'}
         title={`Rainfall and discharge (${step}) at ${gauge ? `gauge ${gauge.name}` : 'the outlet'} of ${data.basin.name}`}
       />
+      {scores && !observed && <ObservedMissing from={from} />}
 
       {semi?.vs_distributed && (
         <>
