@@ -1,4 +1,4 @@
-import { modelRunProgress, type ModelRunDetail } from '../data/api'
+import { isFloodRun, modelRunProgress, type ModelRunDetail } from '../data/api'
 import { clockText } from '../data/dates'
 import { useNow } from '../data/useNow'
 
@@ -19,6 +19,10 @@ const STAGES = [
     about: 'Your computer writes the results and sends them to this page.',
   },
 ] as const
+
+const FLOOD_ABOUT: Partial<Record<string, string>> = {
+  simulation: 'The model lets the river flow over the ground, a few seconds at a time.',
+}
 
 /** Newer models report within this time. */
 const SILENT_MS = 40_000
@@ -54,7 +58,9 @@ export function ModelRunProgress({ run }: { run: ModelRunDetail }) {
               ? 'The model is running'
               : `Step ${at + 1} of ${STAGES.length}: ${STAGES[at]?.name}`}
       </h2>
-      {going && !silent && <p>{STAGES[at]?.about}</p>}
+      {going && !silent && (
+        <p>{(isFloodRun(run) && progress && FLOOD_ABOUT[progress.step]) || STAGES[at]?.about}</p>
+      )}
       {silent && going && (
         <p>
           <progress aria-label="The model is running" /> The model on this computer is too old to

@@ -36,6 +36,20 @@ export interface FloodMapData {
   /** The river at its usual flow, longitude and latitude. */
   river: { type: 'MultiPolygon'; coordinates: number[][][][] }
   gauges: FloodGauge[]
+  /** The simulated period, on the clock of the model. Only a run of a modeler has these parts. */
+  start?: string
+  end?: string
+  summary?: { flooded_area_km2: number; max_depth_m: number }
+  /** The river flow that went in, and the model that calculated it. */
+  inflow?: FloodInflow
+}
+
+export interface FloodInflow {
+  title: string
+  model: string
+  start: string
+  dt_hours: number
+  points: { name: string; q_m3s: number[] }[]
 }
 
 export interface DepthGrid {
@@ -115,6 +129,24 @@ function number(parent: Json, key: string): number {
   return value
 }
 
+function readInflow(data: Json): FloodInflow | undefined {
+  if (!isObject(data.inflow)) return undefined
+  const { inflow } = data
+  if (!Array.isArray(inflow.points)) throw damaged('the inflow has no points')
+  return {
+    title: text(inflow, 'title'),
+    model: text(inflow, 'model'),
+    start: text(inflow, 'start'),
+    dt_hours: number(inflow, 'dt_hours'),
+    points: inflow.points.map((point: unknown) => {
+      if (!isObject(point) || !Array.isArray(point.q_m3s) || !point.q_m3s.every(isNumber)) {
+        throw damaged('the inflow has no flow')
+      }
+      return { name: text(point, 'name'), q_m3s: point.q_m3s as number[] }
+    }),
+  }
+}
+
 /** Checks a flood map that was read as JSON. */
 export function readFloodMap(data: unknown): FloodMapData {
   if (!isObject(data) || data.format !== 'rffm-flood-map') {
@@ -143,7 +175,17 @@ export function readFloodMap(data: unknown): FloodMapData {
   if (!(layer.west < layer.east && layer.south < layer.north && layer.step_m > 0)) {
     throw damaged('the place of the depths is not right')
   }
+  const summary = isObject(data.summary) ? data.summary : undefined
   return {
+    ...(typeof data.start === 'string' && { start: data.start }),
+    ...(typeof data.end === 'string' && { end: data.end }),
+    ...(summary && {
+      summary: {
+        flooded_area_km2: number(summary, 'flooded_area_km2'),
+        max_depth_m: number(summary, 'max_depth_m'),
+      },
+    }),
+    ...(isObject(data.inflow) && { inflow: readInflow(data) }),
     title: text(data, 'title'),
     model: text(data, 'model'),
     vertical_datum: text(data, 'vertical_datum'),
@@ -199,4 +241,19 @@ export async function loadFloodMap(url: string, signal?: AbortSignal): Promise<L
   const data = readFloodMap(await (await get(url)).json())
   const picture = await get(url.slice(0, url.lastIndexOf('/') + 1) + data.depth.image)
   return { data, grid: await readDepths(await picture.blob(), data.depth) }
+}
+
+const PICTURE = 'data:image/png;base64,'
+
+/** Opens the results of a run, which hold the picture themselves. */
+export async function openFloodMap(content: unknown): Promise<LoadedFloodMap> {
+  const data = readFloodMap(content)
+  if (!data.depth.image.startsWith(PICTURE)) throw damaged('the picture with the depths is missing')
+  let bytes: Uint8Array<ArrayBuffer>
+  try {
+    bytes = Uint8Array.from(atob(data.depth.image.slice(PICTURE.length)), (c) => c.charCodeAt(0))
+  } catch {
+    throw damaged('the picture with the depths cannot be read')
+  }
+  return { data, grid: await readDepths(new Blob([bytes], { type: 'image/png' }), data.depth) }
 }

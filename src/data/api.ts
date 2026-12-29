@@ -32,6 +32,29 @@ export interface SettingsFile {
   problem: string | null
 }
 
+/** A folder with a flood model that the runner found. */
+export interface FloodModel {
+  path: string
+  title: string | null
+  crs: string | null
+  /** The period that the model names itself. Times have no zone: they follow the input data. */
+  start: string | null
+  end: string | null
+  /** The gauges of the hydrological model whose flow it takes. Empty: it does not tell. */
+  gauges: string[]
+  problem: string | null
+}
+
+/** A file with river flow for a flood model, made by a run of WetSpa. */
+export interface InflowFile {
+  path: string
+  title: string | null
+  crs: string
+  start: string
+  end: string
+  gauges: string[]
+}
+
 export interface Computer {
   id: string
   name: string
@@ -42,7 +65,14 @@ export interface Computer {
   /** What its runner can do besides model runs, such as map_steps. */
   features?: string[]
   /** Empty when the runner is older or may not share the list. */
-  basins?: { settings: SettingsFile[]; truncated: boolean } | null
+  basins?: {
+    settings: SettingsFile[]
+    truncated: boolean
+    /** Only from a runner that can run a flood model. */
+    flood_models?: FloodModel[]
+    /** The newest first. */
+    inflows?: InflowFile[]
+  } | null
   /** When the runner sent that list. */
   basins_at?: string | null
   /** The map projects in its folder, and folders with maps that can become one. */
@@ -82,8 +112,12 @@ export interface RunConfig {
   /** The id of the model. */
   solver: string
   title: string
-  /** What the model starts from. For WetSpa, the settings file of the basin. */
-  domain: { path: string }
+  /** What the model starts from: the settings file of the basin, or the folder of a flood model. */
+  domain: { path: string; crs?: string | null }
+  boundaries?: { type: 'inflow_file'; path: string }[]
+  time?: { start: string; end: string } | null
+  /** Settings that only this model has. */
+  options?: Record<string, unknown>
 }
 
 /** What a modeler chooses for a calibration. The names are those of the API. */
@@ -346,8 +380,15 @@ export const isModelRun = (run: ModelRun) => run.type === 'run_model' || run.typ
 /** The model of a run. A model that this page does not know yet has only its id. */
 export const modelName = (run: ModelRun) => {
   const id = run.solver ?? 'wetspa'
-  return id === 'wetspa' ? 'WetSpa' : id
+  return { wetspa: 'WetSpa', sfincs: 'SFINCS' }[id] ?? id
 }
+
+/** Its results are a flood map, and not river flow over time. */
+export const isFloodRun = (run: ModelRun) => run.type === 'run_model' && run.solver === 'sfincs'
+
+/** The page with the results of a finished model run. */
+export const resultsPage = (run: ModelRun) =>
+  `${isFloodRun(run) ? '/map' : '/explorer'}?run=${encodeURIComponent(run.id)}`
 
 export const calibrationOptions = (run: ModelRunDetail) =>
   run.type === 'calibrate_basin' ? (run.options as CalibrationOptions | null) : null
@@ -356,7 +397,8 @@ export const isActive = (run: ModelRun) => run.status === 'queued' || run.status
 
 /** The folder of the model, which people know better than the name of its settings file. */
 export const folderOf = (path: string) => path.split('/').slice(0, -1).join('/') || path
-export const modelFolder = (run: ModelRun) => folderOf(run.config_path)
+export const modelFolder = (run: ModelRun) =>
+  isFloodRun(run) ? run.config_path : folderOf(run.config_path)
 
 /** Its runner has the map tool. */
 export const canMakeMaps = (computer: Computer) => computer.features?.includes('map_steps') ?? false

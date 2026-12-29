@@ -14,14 +14,17 @@ import {
   calibrationOptions,
   folderOf,
   isActive,
+  isFloodRun,
   isModelRun,
   modelName,
   projectLink,
+  resultsPage,
   resultsUrl,
   RUN_TYPES,
   searchProgress,
   type DatePeriod,
   type ModelRunDetail,
+  type RunConfig,
   type User,
 } from '../data/api'
 import { METHODS, OBJECTIVES, runsAfterStop } from '../data/calibration'
@@ -92,8 +95,8 @@ function Run({ id, user }: { id: string; user: User }) {
           {run.status === 'succeeded' && (
             <div className="actions">
               {isModelRun(run) && (
-                <Link className="button primary" to={`/explorer?run=${encodeURIComponent(id)}`}>
-                  Open the results
+                <Link className="button primary" to={resultsPage(run)}>
+                  {isFloodRun(run) ? 'Open the flood map' : 'Open the results'}
                 </Link>
               )}
               <a className="button" href={resultsUrl(id)} download>
@@ -125,7 +128,8 @@ function Facts({ run }: { run: ModelRunDetail }) {
   const facts = [
     ['Type', RUN_TYPES[run.type]],
     ['Model', isModelRun(run) && modelName(run)],
-    ['Settings file', run.config_path],
+    [isFloodRun(run) ? 'Flood model' : 'Settings file', run.config_path],
+    ['River flow', isFloodRun(run) && (run.options as RunConfig | null)?.boundaries?.[0]?.path],
     ['Computer', run.runner],
     ['Objective', calibrates && OBJECTIVES[options.objective]],
     ['Method', calibrates && METHODS[options.method]],

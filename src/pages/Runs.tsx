@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { FloodStart } from '../components/FloodStart'
 import { ModelChoice } from '../components/ModelChoice'
 import { ModelersOnly } from '../components/ModelersOnly'
 import { RunStatusBadge } from '../components/RunStatusBadge'
@@ -14,11 +15,12 @@ import {
   RUN_TYPES,
   RUNS_PER_PAGE,
   type Computer,
+  type FloodModel,
   type ModelRun,
   type User,
 } from '../data/api'
 import { basinLists, byBasin, pathProblem, SETTINGS_PATTERN } from '../data/basinList'
-import { canRun, startModelRun, useModels, WETSPA } from '../data/models'
+import { canRun, startModelRun, useModels, waitingFloodModels, WETSPA } from '../data/models'
 import { useAction } from '../data/useAction'
 import { useLinked } from '../data/useBasins'
 import { usePolling } from '../data/usePolling'
@@ -48,6 +50,10 @@ function StartRun() {
   const models = useModels()
   const [picked, setPicked] = useState(WETSPA)
   const model = canRun(picked, computers) ? picked : WETSPA
+  // The river flow of this run is wanted for this flood model.
+  const [floodPath, setFloodPath] = useState('')
+  const floods = waitingFloodModels(computers)
+  const flood = model === WETSPA ? floods.find(({ path }) => path === floodPath) : undefined
   const lists = basinLists(computers)
   const files = lists.flatMap((list) => list.files)
   const usable = (path: string | null) =>
@@ -69,6 +75,7 @@ function StartRun() {
       model={model}
       path={typed}
       computers={computers}
+      flood={flood}
       onChange={setTyped}
       button={lists.length > 0 ? 'Start the run with this file' : undefined}
     />
@@ -87,11 +94,16 @@ function StartRun() {
       {models && models.length > 0 && (
         <ModelChoice models={models} computers={computers} chosen={model} onChoose={setPicked} />
       )}
-      {!computers && !lost ? (
+      {model === WETSPA && floods.length > 0 && (
+        <FlowFor floods={floods} chosen={flood?.path ?? ''} onChoose={setFloodPath} />
+      )}
+      {model === 'sfincs' ? (
+        <FloodStart computers={computers} />
+      ) : !computers && !lost ? (
         <p role="status">Looking for your computer…</p>
       ) : lists.length > 0 ? (
         <>
-          <StartForm model={model} path={chosen} computers={computers}>
+          <StartForm model={model} path={chosen} computers={computers} flood={flood}>
             <fieldset className="options">
               <legend>Which settings file?</legend>
               <SettingsCards
@@ -112,10 +124,42 @@ function StartRun() {
         </>
       )}
       <p className="muted">
-        The model files stay on your computer. Only the results, with the measured flow, and the
-        last lines of the log are sent to this website.
+        The model files stay on your computer.{' '}
+        {model === 'sfincs'
+          ? 'Only the flood map, with the flow behind it,'
+          : 'Only the results, with the measured flow,'}{' '}
+        and the last lines of the log are sent to this website.
       </p>
     </section>
+  )
+}
+
+/** Lets a run of WetSpa also write its river flow for a flood model. */
+function FlowFor(props: {
+  floods: FloodModel[]
+  chosen: string
+  onChoose: (path: string) => void
+}) {
+  const { floods, chosen, onChoose } = props
+  return (
+    <p className="start-form">
+      <label>
+        Also save the river flow for a flood model
+        <select value={chosen} onChange={(event) => onChoose(event.target.value)}>
+          <option value="">No</option>
+          {floods.map(({ path, title, gauges }) => (
+            <option key={path} value={path}>
+              {title ?? path} (flow at {gauges.join(', ')})
+            </option>
+          ))}
+        </select>
+      </label>
+      {chosen && (
+        <small className="muted">
+          The basin must have these gauges in its settings file. After the run, choose SFINCS above.
+        </small>
+      )}
+    </p>
   )
 }
 
@@ -123,10 +167,11 @@ function TypedRun(props: {
   model: string
   path: string
   computers: Computer[] | undefined
+  flood?: FloodModel
   onChange: (path: string) => void
   button?: string
 }) {
-  const { model, path, computers, onChange, button } = props
+  const { model, path, computers, flood, onChange, button } = props
   // The list can lack a file, such as a link or a very new one, so it does not have the last word.
   const doubtful = pathProblem(path, computers) !== null
   return (
@@ -134,6 +179,7 @@ function TypedRun(props: {
       model={model}
       path={path.trim()}
       computers={computers}
+      flood={flood}
       button={doubtful ? 'Start anyway' : button}
       primary={!doubtful}
     >
@@ -162,18 +208,20 @@ function StartForm(props: {
   model: string
   path: string | null
   computers: Computer[] | undefined
+  flood?: FloodModel
   children: ReactNode
   button?: string
   primary?: boolean
 }) {
-  const { model, path, computers, children, button = 'Start the run', primary = true } = props
+  const { model, path, computers, flood, children } = props
+  const { button = 'Start the run', primary = true } = props
   const navigate = useNavigate()
   const { busy, error, run } = useAction()
   const start = (event: FormEvent) => {
     event.preventDefault()
     if (!path) return
     void run(async () => {
-      const started = await startModelRun(model, path, computers)
+      const started = await startModelRun(model, path, computers, flood)
       await navigate(`/runs/${started.id}`)
     })
   }
