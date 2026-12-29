@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi, open } from './fakeApi'
@@ -18,7 +18,11 @@ const laptop = {
   last_seen_at: null,
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  // First the page, or a part that just appeared asks the real network.
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 describe('sign-in', () => {
   it('signs in with a code and opens the page that was asked for', async () => {
