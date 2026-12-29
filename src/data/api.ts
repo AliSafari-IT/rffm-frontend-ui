@@ -258,8 +258,12 @@ const CHECKS_PAGE = 100
 export const api = {
   me: () => call<User>('GET', '/me'),
   users: () => call<Person[]>('GET', '/users'),
-  askForAccess: (message: string) =>
-    call<{ status: AccessStatus }>('POST', '/auth/access/request', { message }),
+  /** `emailMe` in the answer: whether the wish was saved. Older versions of the API do not tell it. */
+  askForAccess: (message: string, emailMe: boolean) =>
+    call<{ status: AccessStatus; emailMe?: boolean }>('POST', '/auth/access/request', {
+      message,
+      emailMe,
+    }),
   /** `from` is the status on the screen: the change is refused when it is no longer that one. */
   setAccess: (userId: string, from: AccessStatus, to: AccessStatus) =>
     call<{ status: AccessStatus }>('POST', '/auth/access/admin/status', {

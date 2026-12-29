@@ -107,8 +107,9 @@ export function Privacy() {
       </p>
       <p>
         When you ask for access, this website keeps your message, the decision, who took it and
-        when. Only admins see them. It also counts the runs that you start and the size of their
-        results, for the limits.
+        when. Only admins see them. If you ask for an e-mail about the answer, it goes to the
+        address of your account. The website also counts the runs that you start and the size of
+        their results, for the limits.
       </p>
 
       <h2>What the website can do on your computer</h2>

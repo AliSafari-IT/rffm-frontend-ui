@@ -70,7 +70,10 @@ export function BeforeYouStart() {
           Open <Link to="/account">Account</Link> and press “Ask for access”. Also tell an admin,
           because they do not get a message by themselves.
         </li>
-        <li>Press “Check again” on that page after the admin approved it.</li>
+        <li>
+          Press “Check again” on that page after the admin approved it. You can choose to get an
+          e-mail about the answer when you ask.
+        </li>
         <li>
           If you like, add a passkey on the same page. You then sign in with your fingerprint, face
           or screen lock.
