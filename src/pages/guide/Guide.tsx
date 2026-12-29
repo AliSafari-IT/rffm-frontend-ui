@@ -7,6 +7,7 @@ import { Calibrate } from './Calibrate'
 import { Commands } from './Commands'
 import { Connect } from './Connect'
 import { Files } from './Files'
+import { FloodMap } from './FloodMap'
 import { FirstRun } from './FirstRun'
 import { Glossary } from './Glossary'
 import { Install } from './Install'
@@ -31,6 +32,7 @@ const TEXTS: Record<string, ComponentType> = {
   'first-run': FirstRun,
   calibrate: Calibrate,
   results: Results,
+  'flood-map': FloodMap,
   problems: Problems,
   model: Model,
   parameters: Parameters,

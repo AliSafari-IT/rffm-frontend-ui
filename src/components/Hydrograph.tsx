@@ -12,7 +12,8 @@ export interface Line {
 
 interface Props {
   time: string[]
-  rain: number[]
+  /** Left out: the chart has no part for the rain. */
+  rain?: number[]
   lines: Line[]
   title: string
   /** What one step is called in the controls. */
@@ -30,7 +31,11 @@ const Q_H = H - Q_TOP - M.bottom
 
 const xAt = (i: number, n: number) => M.left + (n > 1 ? (i / (n - 1)) * PLOT_W : 0)
 
-export function Hydrograph({ time, rain, lines, title, stepName = 'Day' }: Props) {
+const NO_RAIN: number[] = []
+
+export function Hydrograph({ time, rain: given, lines, title, stepName = 'Day' }: Props) {
+  const rain = given ?? NO_RAIN
+  const top = given ? 0 : Q_TOP - M.top // cuts the part for the rain off
   const titleId = useId()
   const sliderId = useId()
   const [hoverStep, setHover] = useState<number | null>(null)
@@ -76,7 +81,7 @@ export function Hydrograph({ time, rain, lines, title, stepName = 'Day' }: Props
       {/* Scrolls sideways on narrow screens, so the labels stay readable. */}
       <div className="plot">
         <svg
-          viewBox={`0 0 ${W} ${H}`}
+          viewBox={`0 ${top} ${W} ${H - top}`}
           role="img"
           aria-labelledby={titleId}
           preserveAspectRatio="xMidYMid meet"
@@ -161,9 +166,11 @@ export function Hydrograph({ time, rain, lines, title, stepName = 'Day' }: Props
 
       <figcaption>
         <ul className="legend">
-          <li>
-            <span className="swatch rain" /> Rainfall
-          </li>
+          {given && (
+            <li>
+              <span className="swatch rain" /> Rainfall
+            </li>
+          )}
           {lines.map((l) => (
             <li key={l.id}>
               <span className="swatch" style={{ background: l.color }} /> {l.label}
@@ -188,7 +195,8 @@ export function Hydrograph({ time, rain, lines, title, stepName = 'Day' }: Props
             `Point at the chart, or use the ${stepName.toLowerCase()} slider, to read values.`
           ) : (
             <>
-              <strong>{time[hover]}</strong> · rain {rain[hover]?.toFixed(1)} mm
+              <strong>{time[hover]}</strong>
+              {given && ` · rain ${rain[hover]?.toFixed(1)} mm`}
               {lines.map((l) => (
                 <span key={l.id}>
                   {' '}

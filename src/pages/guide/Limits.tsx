@@ -68,7 +68,11 @@ export function Limits() {
         rows={[
           [
             'Water levels and flooded areas',
-            'The model gives river flow only. A hydraulic model is being tested on one river, see the map page.',
+            <>
+              WetSpa gives river flow only. A second model, SFINCS, makes a{' '}
+              <Page to="flood-map">flood map</Page> from it. You make the flood model of your place
+              yourself.
+            </>,
           ],
           ['Dams, pumping, irrigation and sewers', 'Take care in basins where these are large'],
           [
@@ -78,7 +82,7 @@ export function Limits() {
           [
             'Your own maps on the website',
             <>
-              Open them in QGIS. The <Link to="/map">map page</Link> only shows a sample flood.
+              Open them in QGIS. The <Link to="/map">map page</Link> only shows floods.
             </>,
           ],
           ['Scenarios on the website', 'Write a scenario file'],

@@ -57,6 +57,12 @@ export const GUIDE_PAGES: GuidePage[] = [
     part: 'User guide',
   },
   {
+    slug: 'flood-map',
+    title: 'Make a flood map',
+    about: 'Let the river flow of WetSpa go over the land with the flood model SFINCS.',
+    part: 'User guide',
+  },
+  {
     slug: 'problems',
     title: 'When something goes wrong',
     about: 'Messages you can meet, what they mean and what to do.',

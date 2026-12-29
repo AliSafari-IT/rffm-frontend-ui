@@ -190,6 +190,62 @@ describe('readFloodMap', () => {
   })
 })
 
+describe('the flood map of a run', () => {
+  const result = {
+    ...sample,
+    title: 'Flood of April 2004',
+    river: { type: 'MultiPolygon', coordinates: [] },
+    gauges: [{ ...sample.gauges[2], peak_measured_m: null, peak_simulated_m: 278.84 }],
+    depth: { ...sample.depth, image: 'data:image/png;base64,AAAA' },
+    start: '2004-04-22T00:00',
+    end: '2004-04-27T00:00',
+    summary: { flooded_area_km2: 6.944, max_depth_m: 6.94 },
+    inflow: {
+      title: 'Illinois River',
+      model: 'WetSpa 2.0.0 (semi)',
+      start: '2004-04-22T00:00',
+      dt_hours: 1,
+      points: [{ name: 'siloam_springs', q_m3s: [10, 686, 300] }],
+    },
+  }
+  const show = (content: unknown) => {
+    vi.stubGlobal('fetch', async (url: string) =>
+      url.endsWith('/jobs/run-1/results')
+        ? new Response(JSON.stringify(content))
+        : new Response('', { status: 503 }),
+    )
+    render(
+      <MemoryRouter initialEntries={['/map?run=run-1']}>
+        <MapPage />
+      </MemoryRouter>,
+    )
+  }
+
+  it('shows the flood, the flow that caused it and what not to use it for', async () => {
+    show(result)
+    expect(await screen.findByRole('heading', { name: 'Flood of April 2004' })).toBeInTheDocument()
+    expect(screen.getByText(/not a flood forecast/)).toBeInTheDocument()
+    expect(screen.getByText(/flood peaks are often much too low/)).toBeInTheDocument()
+    expect(screen.getByText('6.94 km²')).toBeInTheDocument()
+    expect(screen.getByText('686 m³/s')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'River flow into the flood model' })).toBeInTheDocument()
+    expect(screen.queryByText('Rainfall')).not.toBeInTheDocument()
+    // No measured levels and no outline of the river, so nothing about them
+    expect(screen.queryByRole('columnheader', { name: 'Measured' })).not.toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /Watts/ })).toHaveTextContent('278.84')
+    expect(screen.queryByRole('checkbox', { name: /River/ })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [{ format: 'rffm-results', schema: 1 }, 'not a flood map'],
+    [{ ...result, depth: sample.depth }, 'picture with the depths is missing'],
+    [{ ...result, inflow: { ...result.inflow, points: [{ name: 'a' }] } }, 'has no flow'],
+  ])('refuses other results (%#)', async (content, message) => {
+    show(content)
+    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+  })
+})
+
 describe('MapPage', () => {
   const show = () => render(<MapPage />, { wrapper: MemoryRouter })
 

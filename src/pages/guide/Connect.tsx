@@ -68,6 +68,13 @@ nano ~/.config/rffm/runner.toml`}</Code>
             'The model program, when the runner cannot find it.',
             'rffm-wetspa',
           ],
+          [
+            <code>sfincs_command</code>,
+            <>
+              "docker": this computer can also <Page to="flood-map">make flood maps</Page>.
+            </>,
+            'No flood maps',
+          ],
         ]}
       />
       <p>
