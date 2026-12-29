@@ -65,9 +65,9 @@ export function FirstRun() {
 
       <h2>2. Run the model once</h2>
       <p>
-        On this website, open <Link to="/runs">Runs</Link>, choose mybasin under “Run a model once”,
-        and press “Start the run”. The page of the run shows if your computer is connected, which of
-        the three stages it is in, and the time that is left.
+        On this website, open <Link to="/runs">Runs</Link>, go to “Run a model once”, choose the
+        model WetSpa and then mybasin, and press “Start the run”. The page of the run shows if your
+        computer is connected, which of the three stages it is in, and the time that is left.
       </p>
       <p>Or in the terminal:</p>
       <Code>{`rffm-wetspa run ~/rffm-workspace/mybasin/wetspa.json`}</Code>
@@ -122,7 +122,7 @@ export function FirstRun() {
 
       <h2>The files of a run</h2>
       <Table
-        caption="Files in the folder output"
+        caption="Files of a run"
         head={['File', 'Content']}
         rows={[
           [
@@ -137,8 +137,11 @@ export function FirstRun() {
         ]}
       />
       <p>
-        Every new run replaces these files. To try other settings and keep both results, make a{' '}
-        <strong>scenario</strong>, see <Page to="files">Files and settings</Page>.
+        A run in the terminal writes them into the folder <code>output</code>, and every new run
+        replaces them. With a runner from version 0.3.0, each run from the website keeps them in a
+        new folder in <code>runs</code>, beside the settings file. You can delete old ones there. To
+        try other settings and keep both results, make a <strong>scenario</strong>, see{' '}
+        <Page to="files">Files and settings</Page>.
       </p>
     </>
   )

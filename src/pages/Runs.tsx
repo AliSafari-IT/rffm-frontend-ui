@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { ModelChoice } from '../components/ModelChoice'
 import { ModelersOnly } from '../components/ModelersOnly'
 import { RunStatusBadge } from '../components/RunStatusBadge'
 import { NoList, NotInList, PathNote, SettingsCards } from '../components/SettingsCards'
@@ -7,7 +8,9 @@ import {
   api,
   isActive,
   isAdmin,
+  isModelRun,
   modelFolder,
+  modelName,
   RUN_TYPES,
   RUNS_PER_PAGE,
   type Computer,
@@ -15,6 +18,7 @@ import {
   type User,
 } from '../data/api'
 import { basinLists, byBasin, pathProblem, SETTINGS_PATTERN } from '../data/basinList'
+import { canRun, startModelRun, useModels, WETSPA } from '../data/models'
 import { useAction } from '../data/useAction'
 import { useLinked } from '../data/useBasins'
 import { usePolling } from '../data/usePolling'
@@ -41,6 +45,9 @@ function StartRun() {
   const { computers, error: lost } = useLinked()
   const [choice, setChoice] = useState<string | null>(null)
   const [typed, setTyped] = useState(link)
+  const models = useModels()
+  const [picked, setPicked] = useState(WETSPA)
+  const model = canRun(picked, computers) ? picked : WETSPA
   const lists = basinLists(computers)
   const files = lists.flatMap((list) => list.files)
   const usable = (path: string | null) =>
@@ -59,6 +66,7 @@ function StartRun() {
   }
   const type = (
     <TypedRun
+      model={model}
       path={typed}
       computers={computers}
       onChange={setTyped}
@@ -76,11 +84,14 @@ function StartRun() {
         Set up a calibration
       </Link>
       <h2>Run a model once</h2>
+      {models && models.length > 0 && (
+        <ModelChoice models={models} computers={computers} chosen={model} onChoose={setPicked} />
+      )}
       {!computers && !lost ? (
         <p role="status">Looking for your computer…</p>
       ) : lists.length > 0 ? (
         <>
-          <StartForm path={chosen}>
+          <StartForm model={model} path={chosen} computers={computers}>
             <fieldset className="options">
               <legend>Which settings file?</legend>
               <SettingsCards
@@ -109,16 +120,23 @@ function StartRun() {
 }
 
 function TypedRun(props: {
+  model: string
   path: string
   computers: Computer[] | undefined
   onChange: (path: string) => void
   button?: string
 }) {
-  const { path, computers, onChange, button } = props
+  const { model, path, computers, onChange, button } = props
   // The list can lack a file, such as a link or a very new one, so it does not have the last word.
   const doubtful = pathProblem(path, computers) !== null
   return (
-    <StartForm path={path.trim()} button={doubtful ? 'Start anyway' : button} primary={!doubtful}>
+    <StartForm
+      model={model}
+      path={path.trim()}
+      computers={computers}
+      button={doubtful ? 'Start anyway' : button}
+      primary={!doubtful}
+    >
       <label>
         Settings file of the model, in the runner's folder
         <input
@@ -141,19 +159,21 @@ function TypedRun(props: {
 }
 
 function StartForm(props: {
+  model: string
   path: string | null
+  computers: Computer[] | undefined
   children: ReactNode
   button?: string
   primary?: boolean
 }) {
-  const { path, children, button = 'Start the run', primary = true } = props
+  const { model, path, computers, children, button = 'Start the run', primary = true } = props
   const navigate = useNavigate()
   const { busy, error, run } = useAction()
   const start = (event: FormEvent) => {
     event.preventDefault()
     if (!path) return
     void run(async () => {
-      const started = await api.startRun(path)
+      const started = await startModelRun(model, path, computers)
       await navigate(`/runs/${started.id}`)
     })
   }
@@ -199,7 +219,7 @@ function RunList({ user }: { user: User }) {
               </Link>
               <small>
                 {[
-                  run.type !== 'run_package' && RUN_TYPES[run.type],
+                  isModelRun(run) ? modelName(run) : RUN_TYPES[run.type],
                   new Date(run.created_at).toLocaleString(),
                   run.runner,
                   run.owner_id && run.owner_id !== user.id && owners?.get(run.owner_id),

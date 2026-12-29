@@ -105,7 +105,7 @@ export function ModelRunProgress({ run }: { run: ModelRunDetail }) {
         )}
         {progress?.model && (
           <div>
-            <dt>Model</dt>
+            <dt>Variant</dt>
             <dd>{progress.model === 'semi' ? 'Semi-distributed' : 'Fully distributed'}</dd>
           </div>
         )}

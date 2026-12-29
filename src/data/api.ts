@@ -64,7 +64,27 @@ export interface MapProjects {
 
 export type RunStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'
 
-export type JobType = 'run_package' | 'calibrate_basin' | 'inspection' | 'map_step'
+export type JobType = 'run_model' | 'run_package' | 'calibrate_basin' | 'inspection' | 'map_step'
+
+/** A model of the platform, for the model selector. */
+export interface Model {
+  id: string
+  name: string
+  type: 'hydrological' | 'hydraulic'
+  version: string
+  description: string
+}
+
+/** What a run is, for any model. rffm-simulation-engine describes all of it. */
+export interface RunConfig {
+  format: 'rffm-run'
+  schema: 1
+  /** The id of the model. */
+  solver: string
+  title: string
+  /** What the model starts from. For WetSpa, the settings file of the basin. */
+  domain: { path: string }
+}
 
 /** What a modeler chooses for a calibration. The names are those of the API. */
 export interface CalibrationOptions {
@@ -140,6 +160,8 @@ export interface ModelRun {
   config_path: string
   /** Of a map step, such as flowdir. */
   step?: string | null
+  /** The model, when the run names one. Older runs do not, and are WetSpa runs. */
+  solver?: string | null
   status: RunStatus
   attempts: number
   /** The computer that runs it, or ran it last. */
@@ -156,7 +178,7 @@ export interface ModelRunDetail extends ModelRun {
   /** The last lines of the log. */
   log: string[]
   /** Only for a calibration. A check of the input data has other options. */
-  options: CalibrationOptions | InspectionOptions | null
+  options: CalibrationOptions | InspectionOptions | RunConfig | null
   progress: CalibrationProgress | ModelRunProgress | null
   /** Of every run of the search: the minimised value and AM. null: it could not be computed. */
   scores?: [value: number | null, am: number | null][]
@@ -255,6 +277,9 @@ export const api = {
   run: (id: string) => call<ModelRunDetail>('GET', `/jobs/${encodeURIComponent(id)}`),
   startRun: (configPath: string) =>
     call<ModelRunDetail>('POST', '/jobs', { type: 'run_package', config_path: configPath }),
+  models: () => call<Model[]>('GET', '/models'),
+  startModel: (config: RunConfig) =>
+    call<ModelRunDetail>('POST', '/jobs', { type: 'run_model', config }),
   startCalibration: (configPath: string, options: Partial<CalibrationOptions>) =>
     call<ModelRunDetail>('POST', '/jobs', {
       type: 'calibrate_basin',
@@ -304,10 +329,20 @@ export const isModeler = (user: User) => user.roles.includes('modeler')
 export const resultsUrl = (id: string) => `${API_BASE_URL}/jobs/${encodeURIComponent(id)}/results`
 
 export const RUN_TYPES: Record<JobType, string> = {
+  run_model: 'Model run',
   run_package: 'Model run',
   calibrate_basin: 'Calibration',
   inspection: 'Check of the input data',
   map_step: 'Map step',
+}
+
+/** One run of a model, and not a calibration, a check or a map step. */
+export const isModelRun = (run: ModelRun) => run.type === 'run_model' || run.type === 'run_package'
+
+/** The model of a run. A model that this page does not know yet has only its id. */
+export const modelName = (run: ModelRun) => {
+  const id = run.solver ?? 'wetspa'
+  return id === 'wetspa' ? 'WetSpa' : id
 }
 
 export const calibrationOptions = (run: ModelRunDetail) =>
