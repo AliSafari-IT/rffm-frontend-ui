@@ -1274,11 +1274,16 @@ button:disabled {
   gap: 0.75rem;
 }
 
-.access-form label {
+.access-message,
+.access-message label {
   display: grid;
   gap: 0.25rem;
   width: 100%;
   max-width: 34rem;
+}
+
+.access-message textarea {
+  resize: vertical;
 }
 
 .row-actions {

@@ -83,7 +83,7 @@ describe('account', () => {
       'GET /me': () => [200, now],
       'GET /runners': [200, []],
       'POST /auth/access/request': (body) => {
-        expect(body).toEqual({ message: 'Flood study' })
+        expect(body).toEqual({ message: 'Flood study', emailMe: false })
         now = { ...eve, status: 'pending' }
         return [200, { status: 'pending' }]
       },
@@ -97,6 +97,40 @@ describe('account', () => {
     now = { ...eve, status: 'approved', roles: ['modeler'] }
     await userEvent.click(screen.getByRole('button', { name: 'Check again' }))
     expect(await screen.findByRole('heading', { name: 'Linked computers' })).toBeInTheDocument()
+  })
+
+  it('tells how many characters are left, and stops at the limit', async () => {
+    fakeApi({ 'GET /me': [200, eve] })
+    open('/account')
+    const field = await screen.findByLabelText(/What do you want to use/)
+    expect(field).toHaveAccessibleDescription('1000 of 1000 characters left')
+    await userEvent.type(field, 'Flood study')
+    expect(field).toHaveAccessibleDescription('989 of 1000 characters left')
+    await userEvent.clear(field)
+    await userEvent.click(field)
+    await userEvent.paste('x'.repeat(1200))
+    expect(field).toHaveValue('x'.repeat(1000))
+    expect(field).toHaveAccessibleDescription('0 of 1000 characters left')
+    expect(screen.getByText(/longest message/)).toBeInTheDocument()
+  })
+
+  it.each([
+    ['says so when the answer comes by e-mail', { emailMe: true }, /You get an e-mail when/],
+    ['says so when the API did not save that wish', {}, /will not get an e-mail/],
+  ])('%s', async (_, saved, text) => {
+    let now = { ...eve }
+    fakeApi({
+      'GET /me': () => [200, now],
+      'POST /auth/access/request': (body) => {
+        expect(body).toEqual({ message: '', emailMe: true })
+        now = { ...eve, status: 'pending' }
+        return [200, { status: 'pending', ...saved }]
+      },
+    })
+    open('/account')
+    await userEvent.click(await screen.findByRole('checkbox', { name: /E-mail me when/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ask for access' }))
+    expect(await screen.findByText(text)).toBeInTheDocument()
   })
 
   it.each([
