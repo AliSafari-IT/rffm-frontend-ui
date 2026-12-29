@@ -181,6 +181,10 @@ export function Files() {
             'river goes through the sub-basins. outlet goes straight to the outlet, without inner gauges.',
           ],
           [
+            <code>drainage_exponent</code>,
+            'How fast water leaves the soil. brooks_corey keeps wet soil wet for longer. The map tool writes it for steps shorter than a day. table is used when you leave it out.',
+          ],
+          [
             <code>precip_grid_file</code>,
             'Rainfall as a grid for every step, instead of stations. Also pet_grid_file and temp_grid_file.',
           ],

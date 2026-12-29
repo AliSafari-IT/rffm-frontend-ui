@@ -223,7 +223,7 @@ describe('MapPage', () => {
     answers(() => new Response('', { status: 503 }))
     show()
     expect(await screen.findByText(/background map could not be loaded/)).toBeInTheDocument()
-    expect(map.state.visibility.depth).toBe('visible')
+    await waitFor(() => expect(map.state.visibility.depth).toBe('visible'))
   })
 
   it('keeps the table when the browser cannot draw a map', async () => {

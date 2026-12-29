@@ -209,7 +209,11 @@ rffm-maps elevation downloads/tile1.tif downloads/tile2.tif \\
       </p>
 
       <h2>Soil classes</h2>
-      <p>The soil map holds the texture of the soil, in the 12 classes of the USDA.</p>
+      <p>
+        The soil map holds the texture of the soil, in the 12 classes of the USDA. Use the texture
+        over the top 100 cm where your source gives several depths, because that is where most roots
+        take their water.
+      </p>
       <Table
         caption="Soil numbers that the model knows"
         head={['Number', 'Texture', 'Water passes through (mm/h)']}
