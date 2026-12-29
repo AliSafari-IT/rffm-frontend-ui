@@ -97,6 +97,16 @@ describe('Explorer with a results file', () => {
     expect(screen.getByRole('heading', { name: 'Sample catchment' })).toBeInTheDocument()
   })
 
+  it('says why the observed flow is missing when the run was scored against it', async () => {
+    await open(file(bundle()))
+    expect(await screen.findByText(/observed flow is not in this file/)).toBeInTheDocument()
+    const b = bundle()
+    b.discharge.q_obs_m3s = [1.1, null, 1.4]
+    await userEvent.upload(screen.getByLabelText('Results file'), file(b, 'new.json'))
+    await screen.findByText(/new\.json/)
+    expect(screen.queryByText(/observed flow is not in/)).not.toBeInTheDocument()
+  })
+
   it('works without observed discharge, scores and area', async () => {
     const b = bundle()
     b.metrics = null
@@ -106,6 +116,8 @@ describe('Explorer with a results file', () => {
     expect(screen.queryByTestId('line-observed')).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /Agreement/ })).not.toBeInTheDocument()
     expect(screen.queryByText('Area')).not.toBeInTheDocument()
+    // Nothing was measured, so nothing is missing.
+    expect(screen.queryByText(/observed flow is not in/)).not.toBeInTheDocument()
   })
 
   it('shows the flow and the scores at each gauge', async () => {

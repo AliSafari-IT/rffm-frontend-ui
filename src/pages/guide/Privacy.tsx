@@ -5,9 +5,10 @@ export function Privacy() {
     <>
       <h1>Privacy and roles</h1>
       <p className="lead">
-        Your maps, series and settings files stay on your computer. The website gets the list of
-        your basins, the results of the runs that you start here, and small pictures of the maps
-        that you make here.
+        Your maps, station tables and settings files stay on your computer. The website gets the
+        list of your basins, the results of the runs that you start here with the measured flow
+        beside the simulated flow, and small pictures of the maps that you make here. You can keep
+        the measured flow of all basins, or of single ones, on your computer.
       </p>
 
       <h2>What is sent</h2>
@@ -15,7 +16,10 @@ export function Privacy() {
         caption="What your computer sends to this website"
         head={['Data', 'Sent?']}
         rows={[
-          ['Maps in full, station places and station series', 'Never'],
+          [
+            'Maps in full, station places, and the series of rainfall, evaporation and temperature stations',
+            'Never',
+          ],
           [
             'Small copies of maps',
             'Only when you use the page “Prepare data”: each map of a step that you run there, thinned to at most 480 cells a side. A map that is smaller than that is sent with all its cells',
@@ -52,13 +56,18 @@ export function Privacy() {
           [
             'Measured flow for every step',
             <>
-              Only when you set <code>include_observed</code> to true
+              Yes, with the results of a run or a calibration, at the outlet and at the gauges
+              inside the basin, so that the charts can compare it with the simulated flow. Not for
+              the basins in <code>private_basins</code>, and not at all when you set{' '}
+              <code>include_observed</code> to false. A runner older than version 0.2.0 sends it
+              only when <code>include_observed</code> is true
             </>,
           ],
           [
             'Monthly rainfall, evaporation and flow',
             <>
-              Only when you set <code>share_monthly_values</code> to true
+              Only when you set <code>share_monthly_values</code> to true, and never for the basins
+              in <code>private_basins</code>
             </>,
           ],
         ]}

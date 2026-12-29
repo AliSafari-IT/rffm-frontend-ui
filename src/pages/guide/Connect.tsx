@@ -40,8 +40,13 @@ nano ~/.config/rffm/runner.toml`}</Code>
           ],
           [
             <code>include_observed</code>,
-            'true: also send your measured flow with the results, so that you see it in the charts here.',
-            'false',
+            'false: do not send your measured flow with the results. The charts here then show only the simulated flow.',
+            'true: you see measured and simulated flow together (a runner older than version 0.2.0: false)',
+          ],
+          [
+            <code>private_basins</code>,
+            'Basins whose measured flow and monthly values are never sent: a list of folders in the workspace, for example ["my-basin"]. A folder covers everything in it.',
+            'No basin is private',
           ],
           [
             <code>share_monthly_values</code>,
@@ -66,7 +71,7 @@ nano ~/.config/rffm/runner.toml`}</Code>
         ]}
       />
       <p>
-        Read <Page to="privacy">Privacy and roles</Page> before you change one of the three sharing
+        Read <Page to="privacy">Privacy and roles</Page> before you change one of the sharing
         settings.
       </p>
 

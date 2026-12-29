@@ -89,9 +89,8 @@ export function Results() {
       </ul>
       <h3>3. Look at the hydrograph</h3>
       <p>
-        A good number can hide a bad peak. Look at some floods and some dry summers. Measured flow
-        is only in the chart when you set <code>include_observed</code> to true in the settings of
-        the runner.
+        A good number can hide a bad peak. Look at some floods and some dry summers. If the measured
+        flow is not in the chart, a note below it says why.
       </p>
       <h3>4. Look at the parameter values</h3>
       <ul>

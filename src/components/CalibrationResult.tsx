@@ -6,6 +6,7 @@ import { meaning } from '../data/parameters'
 import type { Variant } from '../data/sampleRuns'
 import { amClass, fixed, validationVerdict } from '../data/scores'
 import { Hydrograph, type Line } from './Hydrograph'
+import { ObservedMissing } from './ObservedMissing'
 import { ParameterRanges } from './ParameterRanges'
 import { SensitivityBars } from './SensitivityBars'
 
@@ -156,6 +157,7 @@ function Result({ data, stopAsked }: { data: CalibrationResults; stopAsked?: boo
           calibrated ? 'with the calibrated values' : 'with the values before a calibration'
         }`}
       />
+      {!results.observed && <ObservedMissing from="calibration" />}
 
       <h2>Parameters</h2>
       <div className="table-wrap results">
