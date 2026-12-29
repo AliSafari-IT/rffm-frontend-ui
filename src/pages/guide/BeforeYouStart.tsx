@@ -80,8 +80,8 @@ export function BeforeYouStart() {
         </li>
       </ol>
       <Note title="Access to the programs.">
-        The model is public on GitHub. The map tool and the runner are not public yet. Ask the admin
-        for access to them too.
+        The runner is public on GitHub, but the model and the map tool are not public yet. Ask the
+        admin to give your GitHub account access to them too.
       </Note>
     </>
   )

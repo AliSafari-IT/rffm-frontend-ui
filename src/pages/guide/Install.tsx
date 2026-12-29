@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { GITHUB } from '../../data/computerSetup'
 import { Code, Note, Page } from './parts'
 
 export function Install() {
@@ -17,21 +18,28 @@ export function Install() {
       <h2>1. Get the tools that build the model</h2>
       <p>On Ubuntu, Debian and WSL:</p>
       <Code>{`sudo apt update
-sudo apt install git cmake gfortran python3-venv xz-utils`}</Code>
+sudo apt install git gh cmake gfortran python3-venv xz-utils`}</Code>
       <p>
-        On another Linux, install the packages with the same purpose: Git, CMake, the GNU Fortran
-        compiler and Python 3.11 or newer.
+        On another Linux, install the packages with the same purpose: Git, the GitHub command line
+        program, CMake, the GNU Fortran compiler and Python 3.11 or newer.
       </p>
 
       <h2>2. Get the programs</h2>
+      <p>
+        The model and the map tool are not public yet. Ask the admin to give your GitHub account
+        access to them, and sign in to GitHub once in the terminal:
+      </p>
+      <Code>{GITHUB}</Code>
+      <p>Then get the programs:</p>
       <Code>{`cd ~
 git clone https://github.com/AliSafari-IT/rffm-wetspa.git
 git clone https://github.com/AliSafari-IT/rffm-simulation-engine.git
 git clone https://github.com/AliSafari-IT/rffm-data-pipeline.git`}</Code>
       <p>
         The first one is the model, the second the runner and the third the map tool. When GitHub
-        says that the second or the third does not exist, you do not have access yet. See{' '}
-        <Page to="before-you-start">Before you start</Page>. You can go on with the model alone.
+        says that the first or the third does not exist, you do not have access yet. See{' '}
+        <Page to="before-you-start">Before you start</Page>. You can go on without the map tool, but
+        not without the model.
       </p>
 
       <h2>3. Build the model</h2>
@@ -44,10 +52,7 @@ cmake --build ~/rffm-wetspa/build`}</Code>
       <h2>4. Install the commands</h2>
       <Code>{`python3 -m venv ~/rffm
 ~/rffm/bin/pip install ~/rffm-wetspa/python ~/rffm-simulation-engine`}</Code>
-      <p>
-        Without access to the runner, leave out <code>~/rffm-simulation-engine</code>. Now tell your
-        terminal where everything is:
-      </p>
+      <p>Now tell your terminal where everything is:</p>
       <Code>{`cat >> ~/.bashrc <<'END'
 export PATH="$HOME/rffm/bin:$PATH"
 export RFFM_WETSPA_BIN="$HOME/rffm-wetspa/build/wetspa"
