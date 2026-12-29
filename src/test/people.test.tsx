@@ -133,8 +133,10 @@ describe('account', () => {
     })
     open('/account')
     await userEvent.click(await screen.findByRole('checkbox', { name: /E-mail me when/ }))
+    const announced = screen.getAllByRole('status')
     await userEvent.click(screen.getByRole('button', { name: 'Ask for access' }))
-    expect(await screen.findByText(text)).toBeInTheDocument()
+    // In an element that was already on the page, or a screen reader stays silent.
+    expect(announced).toContain((await screen.findByText(text)).parentElement)
   })
 
   it.each([

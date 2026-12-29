@@ -72,13 +72,6 @@ export function AskForAccess({ status }: { status: AccessStatus }) {
       ) : (
         <>
           <p>{TEXT[status]}</p>
-          {status === 'pending' && emailSaved !== undefined && (
-            <p>
-              {emailSaved
-                ? 'You get an e-mail when an admin answers.'
-                : 'Your request was sent, but you will not get an e-mail about the answer. Please check this page again later.'}
-            </p>
-          )}
           <button
             type="button"
             className="button small"
@@ -89,6 +82,16 @@ export function AskForAccess({ status }: { status: AccessStatus }) {
           </button>
         </>
       )}
+      {/* Outside the form, which goes away: screen readers only notice a change in what was there. */}
+      <div role="status">
+        {status === 'pending' && emailSaved !== undefined && (
+          <p>
+            {emailSaved
+              ? 'You get an e-mail when an admin answers.'
+              : 'Your request was sent, but you will not get an e-mail about the answer. Please check this page again later.'}
+          </p>
+        )}
+      </div>
       {error && (
         <p role="alert" className="error">
           {error}
