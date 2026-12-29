@@ -14,6 +14,8 @@ import {
   calibrationOptions,
   folderOf,
   isActive,
+  isModelRun,
+  modelName,
   projectLink,
   resultsUrl,
   RUN_TYPES,
@@ -63,7 +65,7 @@ function Run({ id, user }: { id: string; user: User }) {
           <Status run={run} />
           <RunAlerts run={run} />
           {isActive(run) && <Connection run={run} mine={run.owner_id === user.id} />}
-          {run.type === 'run_package' && <ModelRunProgress run={run} />}
+          {isModelRun(run) && <ModelRunProgress run={run} />}
           {!calibration && <Facts run={run} />}
           {calibration && <CalibrationProgress run={run} />}
           {isActive(run) && <EndRun run={run} reload={reload} />}
@@ -89,7 +91,7 @@ function Run({ id, user }: { id: string; user: User }) {
           )}
           {run.status === 'succeeded' && (
             <div className="actions">
-              {run.type === 'run_package' && (
+              {isModelRun(run) && (
                 <Link className="button primary" to={`/explorer?run=${encodeURIComponent(id)}`}>
                   Open the results
                 </Link>
@@ -122,6 +124,7 @@ function Facts({ run }: { run: ModelRunDetail }) {
   const calibrates = options !== null && options.budget > 0
   const facts = [
     ['Type', RUN_TYPES[run.type]],
+    ['Model', isModelRun(run) && modelName(run)],
     ['Settings file', run.config_path],
     ['Computer', run.runner],
     ['Objective', calibrates && OBJECTIVES[options.objective]],
