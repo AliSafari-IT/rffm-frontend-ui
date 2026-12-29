@@ -245,6 +245,45 @@ describe('people', () => {
     await waitFor(() => expect(calls.filter((call) => call === 'GET /me')).toHaveLength(2))
   })
 
+  it('lets an admin put the WetSpa program there and take it away', async () => {
+    const program = {
+      platform: 'linux-x86_64',
+      version: '2.0.0',
+      size: 6_900_000,
+      uploaded_at: '2026-12-30T10:00:00Z',
+      licence: 'Do not share.',
+      licence_sha256: 'l1',
+      accepted_at: null,
+    }
+    let programs: unknown[] = []
+    let refuse = true
+    fakeApi({
+      'GET /me': [200, root],
+      'GET /users': [200, [root]],
+      'GET /programs': () => [200, programs],
+      'PUT /programs': () => {
+        if (refuse) return [422, { detail: 'The file holds source code (a.f90).' }]
+        programs = [program]
+        return [200, programs]
+      },
+      'DELETE /programs/linux-x86_64': () => {
+        programs = []
+        return [204]
+      },
+    })
+    open('/people')
+    expect(await screen.findByText(/There is no program yet/)).toBeInTheDocument()
+    const file = new File(['x'], 'wetspa-2.0.0-linux-x86_64.tar.gz', { type: 'application/gzip' })
+    await userEvent.upload(screen.getByLabelText(/Put a new file here/), file)
+    expect(await screen.findByRole('alert')).toHaveTextContent('holds source code')
+    refuse = false
+    await userEvent.upload(screen.getByLabelText(/Put a new file here/), file)
+    expect(await screen.findByText('WetSpa 2.0.0 for Linux')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove WetSpa for Linux' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, remove' }))
+    expect(await screen.findByText(/There is no program yet/)).toBeInTheDocument()
+  })
+
   it('is closed to everyone else', async () => {
     const calls = fakeApi({ 'GET /me': [200, ada] })
     open('/people')

@@ -96,6 +96,20 @@ export type RunStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancell
 
 export type JobType = 'run_model' | 'run_package' | 'calibrate_basin' | 'inspection' | 'map_step'
 
+/** A ready-to-run WetSpa that approved people can download. */
+export interface Program {
+  platform: 'linux-x86_64' | 'windows-x86_64'
+  version: string
+  /** In bytes. */
+  size: number
+  uploaded_at: string
+  licence: string
+  /** Names the text of the licence, to accept it. */
+  licence_sha256: string
+  /** null: this person did not accept this licence yet. */
+  accepted_at: string | null
+}
+
 /** A model of the platform, for the model selector. */
 export interface Model {
   id: string
@@ -273,8 +287,11 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     response = await fetch(`${API_BASE_URL}${path}`, {
       method,
       credentials: 'same-origin',
-      headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      headers:
+        body === undefined
+          ? {}
+          : { 'Content-Type': body instanceof Blob ? 'application/gzip' : 'application/json' },
+      body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body),
     })
     // Without an API, the web server can answer with the page itself: that is not JSON.
     data = response.status === 204 ? undefined : await response.json()
@@ -305,6 +322,10 @@ export const api = {
       to,
       expected: from,
     }),
+  programs: () => call<Program[]>('GET', '/programs'),
+  acceptLicence: (sha256: string) => call<void>('POST', '/programs/licence', { sha256 }),
+  putProgram: (file: File) => call<Program[]>('PUT', '/programs', file),
+  removeProgram: (platform: Program['platform']) => call<void>('DELETE', `/programs/${platform}`),
   computers: () => call<Computer[]>('GET', '/runners'),
   linkComputer: (name: string) => call<Computer & { token: string }>('POST', '/runners', { name }),
   runs: (page: number) =>
@@ -365,6 +386,8 @@ export const isAdmin = (user: User) => user.roles.includes('admin')
 export const isModeler = (user: User) => user.roles.includes('modeler')
 
 export const resultsUrl = (id: string) => `${API_BASE_URL}/jobs/${encodeURIComponent(id)}/results`
+
+export const programUrl = (platform: Program['platform']) => `${API_BASE_URL}/programs/${platform}`
 
 export const RUN_TYPES: Record<JobType, string> = {
   run_model: 'Model run',

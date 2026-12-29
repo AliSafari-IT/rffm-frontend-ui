@@ -66,6 +66,19 @@ export function Problems() {
             </>,
           ],
           [
+            'curl: … error: 403, while you install the model',
+            'You did not accept the licence of the model yet, or it changed',
+            <>
+              Read and accept it on <Link to="/account/computer">Set up a computer</Link>, and paste
+              the block again
+            </>,
+          ],
+          [
+            'curl: … error: 401, while you install the model',
+            'The token on this computer is wrong, or the computer was unlinked',
+            'Save the token again, or link the computer again',
+          ],
+          [
             'The workspace folder … does not exist',
             'A typing error in runner.toml',
             'Write the full path, starting with /',

@@ -24,10 +24,20 @@ const online = (paths = ['illinois-river/wetspa.json']) => ({
   basins: { settings: paths.map(settings), truncated: false },
 })
 
+const program = {
+  platform: 'linux-x86_64',
+  version: '2.0.0',
+  size: 6_900_000,
+  uploaded_at: '2026-12-30T10:00:00Z',
+  licence: 'Do not share the Fortran code.',
+  licence_sha256: 'l1',
+  accepted_at: null as string | null,
+}
+
 afterEach(() => vi.unstubAllGlobals())
 
 describe('set up a computer', () => {
-  it('goes from the installation to the token, the connection and a first run', async () => {
+  it('goes from the token to the installation, the connection and a first run', async () => {
     const user = userEvent.setup()
     let computers: unknown[] = []
     fakeApi({
@@ -47,8 +57,8 @@ describe('set up a computer', () => {
     await screen.findByLabelText('Name of the computer')
     const titles = screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)
     expect(titles).toEqual([
-      'Install the model and the runner',
       'Link this computer with a token',
+      'Install the model and the runner',
       'Start the runner',
       'Run a model',
     ])
@@ -69,6 +79,51 @@ describe('set up a computer', () => {
     await user.click(screen.getByRole('button', { name: 'Run the example basin' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/runs/j1'))
   }, 10_000)
+
+  it('gives the model only after its licence is accepted, also when that text changes', async () => {
+    const user = userEvent.setup()
+    let now = { ...program }
+    const accepted: unknown[] = []
+    fakeApi({
+      'GET /me': [200, ada],
+      'GET /runners': [200, [laptop]],
+      'GET /programs': () => [200, [now]],
+      'POST /programs/licence': (body) => {
+        accepted.push(body)
+        if (accepted.length === 1) {
+          now = { ...now, licence: 'Do not share anything.', licence_sha256: 'l2' }
+          return [409, { detail: 'The licence changed.' }]
+        }
+        now = { ...now, accepted_at: '2026-12-30T11:00:00Z' }
+        return [204]
+      },
+    })
+    open('/account/computer?computer=c1')
+    expect(await screen.findByText('Do not share the Fortran code.')).toBeInTheDocument()
+    expect(screen.queryByText('Model and runner')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
+    await user.click(screen.getByRole('checkbox', { name: /accept it/ }))
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+
+    expect(await screen.findByText('Do not share anything.')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('The licence changed.')
+    expect(screen.getByRole('checkbox', { name: /accept it/ })).not.toBeChecked()
+    await user.click(screen.getByRole('checkbox', { name: /accept it/ }))
+    await user.click(screen.getByRole('button', { name: 'Continue' }))
+
+    expect(await screen.findByText('Model and runner')).toBeInTheDocument()
+    expect(accepted).toEqual([{ sha256: 'l1' }, { sha256: 'l2' }])
+    expect(screen.getByRole('link', { name: 'download the file' })).toHaveAttribute(
+      'href',
+      '/api/programs/linux-x86_64',
+    )
+  })
+
+  it('says so when the model is not on the website yet', async () => {
+    fakeApi({ 'GET /me': [200, ada], 'GET /runners': [200, []] })
+    open('/account/computer')
+    expect(await screen.findByText(/not on this website yet/)).toBeInTheDocument()
+  })
 
   it('gives a new token when the first one was not saved', async () => {
     const calls = fakeApi({

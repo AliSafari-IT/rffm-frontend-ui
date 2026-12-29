@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ConfirmButton } from '../components/ConfirmButton'
+import { ProgramFiles } from '../components/ProgramFiles'
 import { SignedIn } from '../components/SignedIn'
 import { api, isAdmin, type AccessStatus, type Person, type User } from '../data/api'
 import { useAction } from '../data/useAction'
@@ -9,7 +10,10 @@ export function People() {
     <SignedIn title="People">
       {(user) =>
         isAdmin(user) ? (
-          <PeopleList me={user} />
+          <>
+            <PeopleList me={user} />
+            <ProgramFiles />
+          </>
         ) : (
           <p className="lead">Only an admin can see this page.</p>
         )

@@ -12,7 +12,12 @@ export function fakeApi(answers: Record<string, Answer | ((body: unknown) => Ans
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     const key = `${init.method ?? 'GET'} ${url.replace('/api', '')}`
     calls.push(key)
-    const answer = answers[key] ?? (key.includes('/passkeys') ? [200, { passkeys: [] }] : [401, {}])
+    const empty: Answer = key.includes('/passkeys')
+      ? [200, { passkeys: [] }]
+      : key === 'GET /programs'
+        ? [200, []]
+        : [401, {}]
+    const answer = answers[key] ?? empty
     const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
     const [status, data] = typeof answer === 'function' ? answer(body) : answer
     return new Response(status === 204 ? null : JSON.stringify(data), { status })
