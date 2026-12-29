@@ -103,7 +103,7 @@ function Install() {
       <p>Install the tools that build the model. This is for Ubuntu, Debian and WSL:</p>
       <Code name="Tools">{TOOLS}</Code>
       <p>
-        The runner is not public yet. Ask the admin to give your GitHub account access to it, and
+        The model is not public yet. Ask the admin to give your GitHub account access to it, and
         sign in to GitHub once in the terminal:
       </p>
       <Code name="Sign in to GitHub">{GITHUB}</Code>

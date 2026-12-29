@@ -20,8 +20,8 @@ export function Limits() {
             </>,
           ],
           [
-            'Map tool and runner for everybody',
-            'Ask an admin for access. The model itself is public.',
+            'Model and map tool for everybody',
+            'Ask an admin for access. The documentation of the model is public already.',
           ],
           [
             'Ready translations of soil maps',
