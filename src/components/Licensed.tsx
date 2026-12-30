@@ -2,14 +2,24 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type Program } from '../data/api'
 import { useAction } from '../data/useAction'
 
-/** Shows its content only after the person accepted the licence of the WetSpa program for Linux. */
-export function Licensed({ children }: { children: (program: Program) => ReactNode }) {
+/**
+ * Shows its content only after the person accepted the licence of the WetSpa program for Linux. The
+ * program for Windows comes along when it is there under the same licence.
+ */
+export function Licensed({
+  children,
+}: {
+  children: (program: Program, windows?: Program) => ReactNode
+}) {
   const [programs, setPrograms] = useState<Program[]>()
   const { busy, error, run } = useAction()
   const load = useCallback(async () => setPrograms(await api.programs()), [])
   useEffect(() => void run(load), [run, load])
 
   const program = programs?.find((each) => each.platform === 'linux-x86_64')
+  const windows = programs?.find(
+    (each) => each.platform === 'windows-x86_64' && each.accepted_at !== null,
+  )
   const accept = (sha256: string) =>
     run(async () => {
       try {
@@ -38,7 +48,7 @@ export function Licensed({ children }: { children: (program: Program) => ReactNo
         // A changed text is another licence, with a new box to tick.
         <Licence key={program.licence_sha256} program={program} busy={busy} onAccept={accept} />
       )}
-      {program?.accepted_at && children(program)}
+      {program?.accepted_at && children(program, windows)}
     </>
   )
 }
