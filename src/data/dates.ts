@@ -3,7 +3,10 @@
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export const isDay = (text: string) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text))
+  /^\d{4}-\d{2}-\d{2}$/.test(text) &&
+  !Number.isNaN(Date.parse(text)) &&
+  // Date.parse can turn 29 February of a common year into 1 March.
+  addDays(text, 0) === text
 
 export const addDays = (day: string, n: number) =>
   new Date(Date.parse(day) + n * DAY_MS).toISOString().slice(0, 10)

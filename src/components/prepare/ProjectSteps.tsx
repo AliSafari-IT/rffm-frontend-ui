@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, folderOf, isActive, type Computer, type ModelRun, type User } from '../../data/api'
 import {
   nextStep,
+  periodQuery,
   shownValue,
   typedValue,
   type Choices,
@@ -13,9 +14,10 @@ import {
 import { useAction } from '../../data/useAction'
 import { useMapProject } from '../../data/useMapProject'
 import { Connection } from '../Connection'
-import { MapToolNeeded } from './MapToolNeeded'
+import { MapToolNeeded, MapToolOld } from './MapToolNeeded'
 import { MapThumb, MapView } from './MapView'
 import { OptionFields } from './OptionFields'
+import { StepTables } from './StepTables'
 
 const STATUS: Record<StepStatus, string> = {
   todo: 'To do',
@@ -82,26 +84,32 @@ export function ProjectSteps({ path, user, computers }: Props) {
           </button>
         </>
       )}
+      {project && !project.steps.some((each) => each.group) && computers && <MapToolOld />}
       {project && step && (
         <div className="prepare">
           <nav aria-label="Steps of the preparation" className="prepare-steps">
             <ol>
-              {project.steps.map((each) => (
-                <li key={each.name}>
-                  <button
-                    type="button"
-                    aria-current={each.name === step.name ? 'step' : undefined}
-                    onClick={() => go(each.name)}
-                  >
-                    <span>
-                      {each.title}
-                      {each.optional && <small> optional</small>}
-                    </span>
-                    <small className={each.status}>
-                      {active?.step === each.name ? 'Working' : STATUS[each.status]}
-                    </small>
-                  </button>
-                </li>
+              {project.steps.map((each, i) => (
+                <Fragment key={each.name}>
+                  {each.group && each.group !== project.steps[i - 1]?.group && (
+                    <li className="group">{each.group}</li>
+                  )}
+                  <li>
+                    <button
+                      type="button"
+                      aria-current={each.name === step.name ? 'step' : undefined}
+                      onClick={() => go(each.name)}
+                    >
+                      <span>
+                        {each.title}
+                        {each.optional && <small> optional</small>}
+                      </span>
+                      <small className={each.status}>
+                        {active?.step === each.name ? 'Working' : STATUS[each.status]}
+                      </small>
+                    </button>
+                  </li>
+                </Fragment>
               ))}
             </ol>
             <button
@@ -235,7 +243,17 @@ function Step(props: {
   const maps = previewsOf(step)
   const map = maps.find((each) => each.name === shown) ?? maps[0]
   const known = Object.entries(step.done?.maps ?? {})
-  const missing = known.filter(([name, { file }]) => file && !maps.some((m) => m.name === name))
+  const has = (name: string) => maps.some((m) => m.name === name)
+  const missing = known.filter(([name, { file }]) => file && !has(name)).map(([name]) => name)
+  const tables = data.tablesOf(step)
+  const lost = Object.keys(step.done?.tables ?? {}).filter(
+    (name) => !tables.some((table) => table.name === name),
+  )
+  // The tables are also shown on the map of the sub-basins, which another step made.
+  const sheds = maps.find((each) => each.name === 'watershed')
+  const onMap = step.done?.tables && 'watershed' in step.done.maps
+  if (lost.length > 0 && onMap && !sheds) missing.push('watershed')
+  const wanted = [...lost, ...missing]
   const reading = maker && !data.results[maker.id]
   const failed = jobs?.find((job) => job.step === step.name && !isActive(job))
   const next = steps[steps.indexOf(step) + 1]
@@ -311,7 +329,8 @@ function Step(props: {
               {note}
             </p>
           ))}
-          {map && (
+          <StepTables tables={tables} sheds={sheds} />
+          {map && !(onMap && tables.length > 0) && (
             <Maps
               maps={maps}
               shown={map}
@@ -319,18 +338,24 @@ function Step(props: {
               onShow={(name) => setShown(name)}
             />
           )}
-          {missing.length > 0 && (
+          {wanted.length > 0 && (
             <p>
               {reading ? (
-                <span role="status">Loading the maps…</span>
+                <span role="status">Loading the results…</span>
               ) : (
                 <button
                   type="button"
                   className="button small"
                   disabled={busy}
-                  onClick={() => onStart('look', {}, missing.map(([name]) => name).slice(0, 12))}
+                  onClick={() => onStart('look', {}, wanted.slice(0, 12))}
                 >
-                  Get {missing.length === 1 ? 'the map' : `${missing.length} maps`} from my computer
+                  Get{' '}
+                  {lost.length > 0
+                    ? 'the tables'
+                    : missing.length === 1
+                      ? 'the map'
+                      : `${missing.length} maps`}{' '}
+                  from my computer
                 </button>
               )}
             </p>
@@ -351,7 +376,10 @@ function Step(props: {
       )}
 
       {typeof config === 'string' && step.status === 'done' ? (
-        <UseModel config={`${folderOf(path)}/${config}`} />
+        <UseModel
+          config={`${folderOf(path)}/${config}`}
+          periods={steps.find((each) => each.name === 'basin_data')?.done?.info.periods}
+        />
       ) : (
         next && (
           <div className="actions">
@@ -400,8 +428,9 @@ function Maps(props: {
 }
 
 /** After the last step: the model is ready, so calibrate it, check it and predict with it. */
-function UseModel({ config }: { config: string }) {
+function UseModel({ config, periods }: { config: string; periods: unknown }) {
   const settings = encodeURIComponent(config)
+  const chosen = periodQuery(periods)
   return (
     <>
       <h3>The model is ready</h3>
@@ -414,8 +443,12 @@ function UseModel({ config }: { config: string }) {
           <p>
             Choose the two periods, and let the model search the parameter values that fit your
             measured flow.
+            {chosen && ' The periods that you chose for this project are filled in.'}
           </p>
-          <Link className="button primary" to={`/runs/new-calibration?settings=${settings}`}>
+          <Link
+            className="button primary"
+            to={`/runs/new-calibration?settings=${settings}${chosen}`}
+          >
             Set up a calibration
           </Link>
         </li>

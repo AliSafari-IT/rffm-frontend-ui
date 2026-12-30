@@ -2703,6 +2703,99 @@ section + section > h3,
   counter-increment: step;
 }
 
+.prepare-steps li.group {
+  padding: 1rem 0.6rem 0.35rem;
+  counter-increment: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.prepare-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1.5rem 2rem;
+  margin: 1rem 0 1.5rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: part;
+}
+
+.prepare-overview li {
+  padding-top: 0.75rem;
+  border-top: 3px solid var(--accent);
+  counter-increment: part;
+}
+
+.prepare-overview h3 {
+  margin: 0;
+}
+
+.prepare-overview h3::before {
+  content: counter(part) '. ';
+}
+
+.prepare-overview dt {
+  margin-top: 0.6rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.prepare-overview dd {
+  margin: 0;
+}
+
+.prepare-about summary {
+  cursor: pointer;
+}
+
+.step-table {
+  margin-top: 1.75rem;
+}
+
+.step-table .table-wrap {
+  max-height: 30rem;
+  overflow: auto;
+}
+
+.step-table th,
+.step-table td {
+  padding-right: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.step-table thead th {
+  position: sticky;
+  top: 0;
+  min-width: 6.5rem;
+  background: var(--bg);
+  vertical-align: bottom;
+}
+
+.step-table thead small {
+  display: block;
+  font-weight: 400;
+}
+
+.step-table tr > th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bg);
+}
+
+.step-table thead tr > th:first-child {
+  z-index: 2;
+}
+
+.colour-by {
+  display: grid;
+  gap: 0.3rem;
+  max-width: 24rem;
+  margin-bottom: 0.75rem;
+}
+
 .prepare-steps ol button {
   display: flex;
   gap: 0.6rem;

@@ -17,8 +17,8 @@ function Prepare({ user }: { user: User }) {
   return (
     <>
       <p className="lead">
-        Make every map that WetSpa needs from your own files, one step at a time, and look at each
-        map before you go on.
+        Turn your own maps and measurements into a basin that a model can use. You go one step at a
+        time, and see each map and table before you go on.
       </p>
       {error && (
         <p role="alert" className="error">

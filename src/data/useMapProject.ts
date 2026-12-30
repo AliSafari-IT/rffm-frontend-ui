@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, isActive, type ModelRun } from './api'
-import { readMapStep, type MapPreview, type MapStep, type MapStepResult } from './mapSteps'
+import {
+  readMapStep,
+  type MapPreview,
+  type MapStep,
+  type MapStepResult,
+  type StepTable,
+} from './mapSteps'
 import { usePolling } from './usePolling'
 
 const anyActive = (jobs: ModelRun[]) => jobs.some(isActive)
@@ -62,5 +68,29 @@ export function useMapProject(path: string) {
     return Object.keys(step.done.maps).flatMap((name) => found.get(name) ?? [])
   }
 
-  return { jobs, error, problem, reload, project, last, results, read, makerOf, previewsOf }
+  /** The tables of the last time that the step was done. */
+  const tablesOf = (step: MapStep): StepTable[] => {
+    const all = (done ?? []).flatMap((job) => {
+      const result = results[job.id]
+      const then = result?.project.steps.find((each) => each.name === step.name)?.done
+      return then && then.at === step.done?.at ? result.tables : []
+    })
+    return Object.keys(step.done?.tables ?? {}).flatMap(
+      (name) => all.find((table) => table.name === name) ?? [],
+    )
+  }
+
+  return {
+    jobs,
+    error,
+    problem,
+    reload,
+    project,
+    last,
+    results,
+    read,
+    makerOf,
+    previewsOf,
+    tablesOf,
+  }
 }
