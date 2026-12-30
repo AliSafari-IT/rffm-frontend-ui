@@ -1,0 +1,3 @@
+# api:check compares these byte for byte, also on Windows.
+api/openapi.browser.yaml text eol=lf
+src/data/api.generated.ts text eol=lf

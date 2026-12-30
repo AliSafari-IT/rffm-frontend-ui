@@ -5,3 +5,5 @@ package-lock.json
 public/data/
 *.md
 src/data/heroExample.json
+src/data/api.generated.ts
+api/openapi.browser.yaml

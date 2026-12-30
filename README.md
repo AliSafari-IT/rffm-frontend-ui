@@ -35,6 +35,7 @@ npm run lint && npm run typecheck && npm test -- --run && npm run build
 | `src/pages/guide/`, `src/data/guide.ts` | The user guide and manual at `/guide`. When a screen, a command or a setting changes, change its page here too. The pictures are in `public/guide-pictures/`, and show an invented basin |
 | `src/components/` | Layout and the hydrograph chart |
 | `public/data/sample-runs.json` | Sample WetSpa results on a synthetic catchment, made by `scripts/make_sample_data.py` from [rffm-wetspa](https://github.com/AliSafari-IT/rffm-wetspa) |
+| `src/data/api.ts`, `src/data/api.generated.ts`, `api/`, `tools/api-client/` | The requests to the API: see [The API client](#the-api-client) |
 | `src/data/resultsFile.ts` | Reads a results file (`rffm-wetspa bundle`) opened in the results explorer; nothing is uploaded |
 | `src/pages/SignIn.tsx`, `Account.tsx`, `People.tsx` | Sign-in with [`@asafarim/app-auth`](vendor/README.md), linked computers, and the role `modeler`. Only these pages need the API |
 | `deploy/` | Server setup and deployment to **rffm.cloud** |
@@ -43,6 +44,28 @@ To try the sign-in pages, start [rffm-backend-api](https://github.com/AliSafari-
 `docker compose up`. The sign-in codes are in its log: `docker compose logs auth`.
 
 The backend URL comes from `VITE_API_BASE_URL` (see `.env.example`).
+
+## The API client
+
+`src/data/api.ts` is the only file that calls the API. Its paths, parameters, request bodies and answers are checked
+against `src/data/api.generated.ts`, which is made from the OpenAPI description of rffm-backend-api. After a change of
+the API:
+
+```bash
+npm run api:install                          # once: the generator, with its own TypeScript 5
+npm run api:sync -- ../rffm-backend-api      # copies the description of its last commit, and generates
+npm run typecheck                            # shows what no longer fits
+```
+
+`api/source.json` names the commit of the API that the description comes from. CI runs `npm run api:check`, which fails
+when the copy was changed here or the generated file is old. It cannot see that the API has moved on, because
+rffm-backend-api is private and this repository has no key for it.
+
+- The paths in the description start with `/api`, and so does `VITE_API_BASE_URL`. The client takes it off once.
+- Requests use the session cookie of this website (`credentials: 'same-origin'`), and never a token.
+- An `ApiError` has the text for people, the HTTP status, and the `code` of the API, such as `job_not_found`. The older
+  error answers of the API before 0.2.0 are read too, so the website and the API can be updated one after the other.
+- The routes of the sign-in service, `/api/auth/*`, are not in the description.
 
 ## Deployment
 
