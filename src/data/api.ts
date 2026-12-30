@@ -1,4 +1,6 @@
+import createClient from 'openapi-fetch'
 import { API_BASE_URL } from '../config'
+import type { components, paths } from './api.generated'
 import type { Choices } from './mapSteps'
 
 /** Of the access to model runs. An admin approves it. */
@@ -120,19 +122,7 @@ export interface Model {
 }
 
 /** What a run is, for any model. rffm-simulation-engine describes all of it. */
-export interface RunConfig {
-  format: 'rffm-run'
-  schema: 1
-  /** The id of the model. */
-  solver: string
-  title: string
-  /** What the model starts from: the settings file of the basin, or the folder of a flood model. */
-  domain: { path: string; crs?: string | null }
-  boundaries?: { type: 'inflow_file'; path: string }[]
-  time?: { start: string; end: string } | null
-  /** Settings that only this model has. */
-  options?: Record<string, unknown>
-}
+export type RunConfig = components['schemas']['RunConfig-Input']
 
 /** What a modeler chooses for a calibration. The names are those of the API. */
 export interface CalibrationOptions {
@@ -162,6 +152,9 @@ export interface DatePeriod {
 export interface InspectionOptions {
   validation_suffix: string | null
 }
+
+/** What someone chose for one step of the maps. */
+export type MapStepOptions = components['schemas']['MapStepOptions-Output']
 
 export interface CalibrationProgress {
   step: 'reference' | 'sensitivity' | 'calibration' | 'validation'
@@ -225,8 +218,8 @@ export interface ModelRun {
 export interface ModelRunDetail extends ModelRun {
   /** The last lines of the log. */
   log: string[]
-  /** Only for a calibration. A check of the input data has other options. */
-  options: CalibrationOptions | InspectionOptions | RunConfig | null
+  /** Each type of run has its own. */
+  options: CalibrationOptions | InspectionOptions | MapStepOptions | RunConfig | null
   progress: CalibrationProgress | ModelRunProgress | null
   /** Of every run of the search: the minimised value and AM. null: it could not be computed. */
   scores?: [value: number | null, am: number | null][]
@@ -252,10 +245,13 @@ export const OFFLINE = 'The RFFM server is not available right now. Please try a
 export class ApiError extends Error {
   /** The HTTP status, or 0 when there was no usable answer. */
   readonly status: number
+  /** The kind of the error, such as job_not_found. docs/api.md of rffm-backend-api lists them. */
+  readonly code: string | undefined
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: string) {
     super(message)
     this.status = status
+    this.code = code
   }
 }
 
@@ -273,77 +269,126 @@ function reason(data: unknown): string {
   if (known) return known
   const detail = (data as { detail?: unknown } | null)?.detail
   if (typeof detail === 'string') return detail
-  // A field that was not accepted: [{ msg: "Value error, the path must be relative…" }]
+  // The API before 0.2.0, for a field that was not accepted: [{ msg: "Value error, the path…" }]
   const text = Array.isArray(detail) ? (detail[0] as { msg?: unknown } | undefined)?.msg : undefined
   if (typeof text !== 'string') return 'That did not work. Please try again.'
   const plain = text.replace(/^Value error, /, '')
   return `${plain.charAt(0).toUpperCase()}${plain.slice(1)}.`
 }
 
-async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
-  let response: Response
-  let data: unknown
+function failure(status: number, data: unknown) {
+  // Without an API, the web server can answer with the page itself: that is not JSON.
+  if (typeof data !== 'object' || data === null) return new ApiError(OFFLINE, 0)
+  const code = (data as { code?: unknown }).code
+  const text = status >= 500 ? OFFLINE : reason(data)
+  return new ApiError(text, status, typeof code === 'string' ? code : undefined)
+}
+
+/** The paths of the generated client, without the /api that API_BASE_URL already has. */
+type Routes = {
+  [Path in keyof paths as Path extends `/api${infer Rest}` ? Rest : never]: paths[Path]
+}
+
+const client = createClient<Routes>({
+  baseUrl: new URL(API_BASE_URL, window.location.origin).href,
+  credentials: 'same-origin',
+  // Looked up for each request, so that the tests can replace it.
+  fetch: (request) => globalThis.fetch(request),
+})
+
+/** The data of an answer, or an ApiError with a text for people. */
+async function answer<T>(request: Promise<{ data?: T; error?: unknown; response: Response }>) {
+  let result: Awaited<typeof request>
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      method,
-      credentials: 'same-origin',
-      headers:
-        body === undefined
-          ? {}
-          : { 'Content-Type': body instanceof Blob ? 'application/gzip' : 'application/json' },
-      body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body),
-    })
-    // Without an API, the web server can answer with the page itself: that is not JSON.
-    data = response.status === 204 ? undefined : await response.json()
+    result = await request
   } catch {
     throw new ApiError(OFFLINE, 0)
   }
-  if (!response.ok) {
-    throw new ApiError(response.status >= 500 ? OFFLINE : reason(data), response.status)
+  if (!result.response.ok) throw failure(result.response.status, result.error)
+  return result.data as T
+}
+
+/** For the sign-in service, which openapi.yaml does not describe. */
+async function callAccess<T>(path: string, body: unknown): Promise<T> {
+  let response: Response
+  let data: unknown
+  try {
+    response = await fetch(`${API_BASE_URL}/auth/access${path}`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    data = await response.json()
+  } catch {
+    throw new ApiError(OFFLINE, 0)
   }
+  if (!response.ok) throw failure(response.status, data)
   return data as T
 }
+
+const job = (id: string) => ({ params: { path: { job_id: id } } })
+
+type JobDetail = components['schemas']['JobDetail']
+type Vague = 'progress' | 'scores'
+
+/**
+ * The generated types cannot say all of a run: that each score is a pair, and which steps belong to
+ * which progress. Only those two are taken from the types here. The rest is still compared.
+ */
+const runAnswer = (
+  request: Promise<{ data?: JobDetail; error?: unknown; response: Response }>,
+): Promise<ModelRunDetail> =>
+  answer(request) as Promise<Omit<JobDetail, Vague> & Pick<ModelRunDetail, Vague>>
+
+type NewJob = paths['/api/jobs']['post']['requestBody']['content']['application/json']
+const start = (body: NewJob) => runAnswer(client.POST('/jobs', { body }))
 
 const CHECKS_PAGE = 100
 
 export const api = {
-  me: () => call<User>('GET', '/me'),
-  users: () => call<Person[]>('GET', '/users'),
+  me: (): Promise<User> => answer(client.GET('/me')),
+  users: (): Promise<Person[]> => answer(client.GET('/users')),
   /** `emailMe` in the answer: whether the wish was saved. Older versions of the API do not tell it. */
   askForAccess: (message: string, emailMe: boolean) =>
-    call<{ status: AccessStatus; emailMe?: boolean }>('POST', '/auth/access/request', {
-      message,
-      emailMe,
-    }),
+    callAccess<{ status: AccessStatus; emailMe?: boolean }>('/request', { message, emailMe }),
   /** `from` is the status on the screen: the change is refused when it is no longer that one. */
   setAccess: (userId: string, from: AccessStatus, to: AccessStatus) =>
-    call<{ status: AccessStatus }>('POST', '/auth/access/admin/status', {
-      userId,
-      to,
-      expected: from,
-    }),
-  programs: () => call<Program[]>('GET', '/programs'),
-  acceptLicence: (sha256: string) => call<void>('POST', '/programs/licence', { sha256 }),
-  putProgram: (file: File) => call<Program[]>('PUT', '/programs', file),
-  removeProgram: (platform: Program['platform']) => call<void>('DELETE', `/programs/${platform}`),
-  computers: () => call<Computer[]>('GET', '/runners'),
-  linkComputer: (name: string) => call<Computer & { token: string }>('POST', '/runners', { name }),
-  runs: (page: number) =>
-    call<ModelRun[]>(
-      'GET',
-      `/jobs?limit=${RUNS_PER_PAGE}&offset=${page * RUNS_PER_PAGE}&map_steps=false`,
+    callAccess<{ status: AccessStatus }>('/admin/status', { userId, to, expected: from }),
+  programs: (): Promise<Program[]> => answer(client.GET('/programs')),
+  acceptLicence: (sha256: string) => answer(client.POST('/programs/licence', { body: { sha256 } })),
+  putProgram: (file: File): Promise<Program[]> =>
+    answer(
+      client.PUT('/programs', {
+        // The description can only say "binary" for a file, which becomes a text here.
+        body: file as unknown as string,
+        bodySerializer: (body) => body,
+        headers: { 'Content-Type': 'application/gzip' },
+      }),
     ),
-  run: (id: string) => call<ModelRunDetail>('GET', `/jobs/${encodeURIComponent(id)}`),
-  startRun: (configPath: string) =>
-    call<ModelRunDetail>('POST', '/jobs', { type: 'run_package', config_path: configPath }),
-  models: () => call<Model[]>('GET', '/models'),
-  startModel: (config: RunConfig) =>
-    call<ModelRunDetail>('POST', '/jobs', { type: 'run_model', config }),
+  removeProgram: (platform: Program['platform']) =>
+    answer(client.DELETE('/programs/{platform}', { params: { path: { platform } } })),
+  computers: (): Promise<Computer[]> => answer(client.GET('/runners')),
+  linkComputer: (name: string): Promise<Computer & { token: string }> =>
+    answer(client.POST('/runners', { body: { name } })),
+  runs: (page: number): Promise<ModelRun[]> =>
+    answer(
+      client.GET('/jobs', {
+        params: {
+          query: { limit: RUNS_PER_PAGE, offset: page * RUNS_PER_PAGE, map_steps: false },
+        },
+      }),
+    ),
+  run: (id: string) => runAnswer(client.GET('/jobs/{job_id}', job(id))),
+  startRun: (configPath: string) => start({ type: 'run_package', config_path: configPath }),
+  models: (): Promise<Model[]> => answer(client.GET('/models')),
+  startModel: (config: RunConfig) => start({ type: 'run_model', config }),
   startCalibration: (configPath: string, options: Partial<CalibrationOptions>) =>
-    call<ModelRunDetail>('POST', '/jobs', {
+    start({
       type: 'calibrate_basin',
       config_path: configPath,
-      options,
+      // The setup page keeps the names as text. The API refuses one that it does not know.
+      options: options as components['schemas']['CalibrationOptions-Input'],
     }),
   /** The checks of the input data of this person, the newest first. */
   /** All of them, so that many checks of one basin do not hide another basin. */
@@ -351,35 +396,41 @@ export const api = {
     const all: ModelRun[] = []
     let page: ModelRun[]
     do {
-      const offset = all.length ? `&offset=${all.length}` : ''
-      page = await call('GET', `/jobs?type=inspection&mine=true&limit=${CHECKS_PAGE}${offset}`)
+      page = await answer(
+        client.GET('/jobs', {
+          params: {
+            query: {
+              type: 'inspection',
+              mine: true,
+              limit: CHECKS_PAGE,
+              offset: all.length || undefined,
+            },
+          },
+        }),
+      )
       all.push(...page)
     } while (page.length === CHECKS_PAGE)
     return all
   },
   startCheck: (configPath: string, options: InspectionOptions) =>
-    call<ModelRunDetail>('POST', '/jobs', {
-      type: 'inspection',
-      config_path: configPath,
-      options,
-    }),
+    start({ type: 'inspection', config_path: configPath, options }),
   /** The steps of one map project, the newest first. */
-  mapSteps: (configPath: string) =>
-    call<ModelRun[]>(
-      'GET',
-      `/jobs?type=map_step&mine=true&limit=100&config_path=${encodeURIComponent(configPath)}`,
+  mapSteps: (configPath: string): Promise<ModelRun[]> =>
+    answer(
+      client.GET('/jobs', {
+        params: { query: { type: 'map_step', mine: true, limit: 100, config_path: configPath } },
+      }),
     ),
   /** `set` are options to change; `maps` exist already, and are shown as well. */
   startMapStep: (configPath: string, step: string, set: Choices = {}, maps: string[] = []) =>
-    call<ModelRunDetail>('POST', '/jobs', {
-      type: 'map_step',
-      config_path: configPath,
-      options: { step, set, maps },
-    }),
-  stopSearch: (id: string) => call<ModelRunDetail>('POST', `/jobs/${encodeURIComponent(id)}/stop`),
-  cancelRun: (id: string) => call<ModelRunDetail>('POST', `/jobs/${encodeURIComponent(id)}/cancel`),
-  runResults: (id: string) => call<unknown>('GET', `/jobs/${encodeURIComponent(id)}/results`),
-  unlinkComputer: (id: string) => call<void>('DELETE', `/runners/${id}`),
+    start({ type: 'map_step', config_path: configPath, options: { step, set, maps } }),
+  stopSearch: (id: string) => runAnswer(client.POST('/jobs/{job_id}/stop', job(id))),
+  cancelRun: (id: string) => runAnswer(client.POST('/jobs/{job_id}/cancel', job(id))),
+  /** The page that opens the file checks what is in it. */
+  runResults: (id: string): Promise<unknown> =>
+    answer(client.GET('/jobs/{job_id}/results', job(id))),
+  unlinkComputer: (id: string) =>
+    answer(client.DELETE('/runners/{runner_id}', { params: { path: { runner_id: id } } })),
 }
 
 export const isAdmin = (user: User) => user.roles.includes('admin')

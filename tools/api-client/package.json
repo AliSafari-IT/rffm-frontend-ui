@@ -1,0 +1,10 @@
+{
+  "name": "rffm-api-client-generator",
+  "private": true,
+  "description": "Makes src/data/api.generated.ts. It has a folder of its own, because the generator needs TypeScript 5 and the website uses TypeScript 7.",
+  "type": "module",
+  "dependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

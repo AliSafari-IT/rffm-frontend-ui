@@ -26,6 +26,9 @@ jobs:
       - name: Install
         if: steps.app.outputs.present == 'true'
         run: npm ci
+      - name: The API client is made from the description of the API
+        if: steps.app.outputs.present == 'true'
+        run: npm run api:install && npm run api:check
       - name: Lint
         if: steps.app.outputs.present == 'true'
         run: npm run lint

@@ -209,7 +209,7 @@ describe('the flood map of a run', () => {
     },
   }
   const show = (content: unknown) => {
-    vi.stubGlobal('fetch', async (url: string) =>
+    vi.stubGlobal('fetch', async ({ url }: Request) =>
       url.endsWith('/jobs/run-1/results')
         ? new Response(JSON.stringify(content))
         : new Response('', { status: 503 }),

@@ -1,0 +1,5209 @@
+# Made from the code of rffm-backend-api by tools/export_openapi.py. Do not edit it by hand.
+openapi: 3.1.0
+info:
+  title: RFFM API
+  summary: Model runs of the River Flow & Flood Modelling platform
+  description: |-
+    The website and the runner on the computer of a modeler use this API. It keeps the queue of the runs and their results, and never runs a model itself.
+
+    - Sign-in and access are at `/api/auth`, which another service answers. It is not described here.
+    - An error is an `application/problem+json` (RFC 9457) with a stable `code`.
+    - Paths of files are relative to the workspace folder on the computer of the modeler.
+    - Times of jobs have a time zone. Times inside a run config have none, because they follow the clock of the input data.
+  contact:
+    name: RFFM on GitHub
+    url: https://github.com/AliSafari-IT/rffm-backend-api/issues
+  version: 0.2.0
+servers:
+- url: /
+  description: The address that this description comes from
+paths:
+  /api/health:
+    get:
+      tags:
+      - health
+      summary: Health
+      description: Answer OK only when the database can be reached.
+      operationId: health
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: ok
+                version: 0.2.0
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`database_unavailable`: The database cannot be reached'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                database_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The database cannot be reached.
+                    code: database_unavailable
+  /api/jobs:
+    post:
+      tags:
+      - jobs
+      summary: Create Job
+      description: Queue a model run, a calibration, a check of the input data or a map step.
+      operationId: create_job
+      security:
+      - session:
+        - modeler
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - $ref: '#/components/schemas/NewModelRun'
+              - $ref: '#/components/schemas/NewRun'
+              - $ref: '#/components/schemas/NewCalibration'
+              - $ref: '#/components/schemas/NewInspection'
+              - $ref: '#/components/schemas/NewMapStep'
+              discriminator:
+                propertyName: type
+                mapping:
+                  run_model: '#/components/schemas/NewModelRun'
+                  run_package: '#/components/schemas/NewRun'
+                  calibrate_basin: '#/components/schemas/NewCalibration'
+                  inspection: '#/components/schemas/NewInspection'
+                  map_step: '#/components/schemas/NewMapStep'
+              title: New
+            examples:
+              wetspa:
+                summary: A WetSpa run
+                value:
+                  type: run_model
+                  config:
+                    format: rffm-run
+                    schema: 1
+                    solver: wetspa
+                    title: Mill Creek with less recharge
+                    domain:
+                      path: mill-creek/wetspa.json
+                      crs: EPSG:32615
+                    inputs: {}
+                    boundaries: []
+                    time: null
+                    outputs:
+                    - type: series
+                      variable: discharge
+                      at: []
+                    options:
+                      model: semi
+                      parameters:
+                        kg: 0.005
+                      inflow_gauges:
+                      - upper_bridge
+              sfincs:
+                summary: A flood map from the river flow of a WetSpa run
+                value:
+                  type: run_model
+                  config:
+                    format: rffm-run
+                    schema: 1
+                    solver: sfincs
+                    title: Spring flood at Mill Creek
+                    domain:
+                      path: mill-creek/flood
+                      crs: null
+                    inputs: {}
+                    boundaries:
+                    - type: inflow_file
+                      path: mill-creek/runs/spring/inflow.json
+                    time:
+                      start: '2021-04-22T00:00:00'
+                      end: '2021-04-27T00:00:00'
+                    outputs:
+                    - type: map
+                      variable: water_depth
+                      statistic: max
+                      window: null
+                    options:
+                      advection: true
+              calibration:
+                summary: A calibration
+                value:
+                  type: calibrate_basin
+                  config_path: mill-creek/wetspa.json
+                  options:
+                    method: dds
+                    objective: kge
+                    budget: 500
+                    calibration:
+                      start: '2015-01-01'
+                      end: '2018-12-31'
+                    validation:
+                      start: '2019-01-01'
+                      end: '2021-12-31'
+                    params:
+                    - k_run
+                    - ki
+                    - kg
+                    ranges:
+                      ki:
+                        lower: 0.5
+                        upper: 8
+              inspection:
+                summary: A check of the input data
+                value:
+                  type: inspection
+                  config_path: mill-creek/wetspa.json
+              map_step:
+                summary: One step of the map preparation
+                value:
+                  type: map_step
+                  config_path: mill-creek/maps.toml
+                  options:
+                    step: flowdir
+                    set:
+                      terrain.outlet:
+                      - 512300
+                      - 5671200
+              older:
+                summary: A WetSpa run for runners before 0.3.0
+                value:
+                  type: run_package
+                  config_path: mill-creek/wetspa.json
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobDetail'
+              example:
+                id: 0b9f4c1e-7a53-4a0e-8c59-6f2d1e0a9b34
+                owner_id: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                type: run_model
+                config_path: mill-creek/wetspa.json
+                step: null
+                solver: wetspa
+                status: queued
+                attempts: 0
+                runner: null
+                error: null
+                error_code: null
+                created_at: '2026-03-02T09:15:00Z'
+                started_at: null
+                finished_at: null
+                needs_newer_runner: false
+                options:
+                  format: rffm-run
+                  schema: 1
+                  solver: wetspa
+                  title: Mill Creek with less recharge
+                  domain:
+                    path: mill-creek/wetspa.json
+                    crs: EPSG:32615
+                  inputs: {}
+                  boundaries: []
+                  time: null
+                  outputs:
+                  - type: series
+                    variable: discharge
+                    at: []
+                  options:
+                    model: semi
+                    parameters:
+                      kg: 0.005
+                    inflow_gauges:
+                    - upper_bridge
+                progress: null
+                scores: []
+                can_stop: false
+                stop_requested: false
+                log: []
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '429':
+          description: '`daily_limit_reached`: The person started the most jobs that a day allows. `storage_limit_reached`:
+            The person has no space left for results'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                daily_limit_reached:
+                  value:
+                    type: about:blank
+                    title: Too Many Requests
+                    status: 429
+                    detail: The person started the most jobs that a day allows.
+                    code: daily_limit_reached
+                storage_limit_reached:
+                  value:
+                    type: about:blank
+                    title: Too Many Requests
+                    status: 429
+                    detail: The person has no space left for results.
+                    code: storage_limit_reached
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+    get:
+      tags:
+      - jobs
+      summary: List Jobs
+      description: |-
+        List your jobs, newest first. An admin sees everyone's, unless `mine` is true.
+
+        Jobs of the same moment are in the order of their ids, so the order never changes between two
+        requests. A page with less than `limit` jobs is the last one, and a page after it is an empty
+        list. A job that is queued in between moves the others one place on.
+      operationId: list_jobs
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: type
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - run_model
+            - run_package
+            - calibrate_basin
+            - inspection
+            - map_step
+            type: string
+          - type: 'null'
+          description: Only jobs of this type
+          title: Type
+        description: Only jobs of this type
+      - name: config_path
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 500
+          - type: 'null'
+          description: Only jobs with this settings file
+          title: Config Path
+        description: Only jobs with this settings file
+      - name: map_steps
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: false leaves out the map steps
+          default: true
+          title: Map Steps
+        description: false leaves out the map steps
+      - name: mine
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: Leave out the jobs of others
+          default: false
+          title: Mine
+        description: Leave out the jobs of others
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/JobSummary'
+                title: Response List Jobs
+              example:
+              - id: 0b9f4c1e-7a53-4a0e-8c59-6f2d1e0a9b34
+                owner_id: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                type: run_model
+                config_path: mill-creek/wetspa.json
+                step: null
+                solver: wetspa
+                status: running
+                attempts: 1
+                runner: office laptop
+                error: null
+                error_code: null
+                created_at: '2026-03-02T09:15:00Z'
+                started_at: '2026-03-02T09:15:08Z'
+                finished_at: null
+                needs_newer_runner: false
+              - id: c2a4e6f8-1b3d-4f5a-9c7e-0d2f4a6b8c1e
+                owner_id: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                type: run_model
+                config_path: mill-creek/flood
+                step: null
+                solver: sfincs
+                status: failed
+                attempts: 1
+                runner: office laptop
+                error: mill-creek/runs/spring/inflow.json is not in the workspace folder.
+                error_code: input_missing
+                created_at: '2026-03-02T09:15:00Z'
+                started_at: '2026-03-02T09:15:08Z'
+                finished_at: '2026-03-02T09:15:09Z'
+                needs_newer_runner: false
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/jobs/{job_id}:
+    get:
+      tags:
+      - jobs
+      summary: View Job
+      description: Show one job with the last lines of its log.
+      operationId: view_job
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobDetail'
+              example:
+                id: 0b9f4c1e-7a53-4a0e-8c59-6f2d1e0a9b34
+                owner_id: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                type: run_model
+                config_path: mill-creek/wetspa.json
+                step: null
+                solver: wetspa
+                status: running
+                attempts: 1
+                runner: office laptop
+                error: null
+                error_code: null
+                created_at: '2026-03-02T09:15:00Z'
+                started_at: '2026-03-02T09:15:08Z'
+                finished_at: null
+                needs_newer_runner: false
+                options:
+                  format: rffm-run
+                  schema: 1
+                  solver: wetspa
+                  title: Mill Creek with less recharge
+                  domain:
+                    path: mill-creek/wetspa.json
+                    crs: EPSG:32615
+                  inputs: {}
+                  boundaries: []
+                  time: null
+                  outputs:
+                  - type: series
+                    variable: discharge
+                    at: []
+                  options:
+                    model: semi
+                    parameters:
+                      kg: 0.005
+                    inflow_gauges:
+                    - upper_bridge
+                progress:
+                  step: simulation
+                  model: semi
+                  done: 40
+                  total: 100
+                  seconds_left: 90
+                  objective_value: null
+                  am: null
+                  scores_from: null
+                  best_parameters: null
+                  sensitivity: null
+                  monthly: null
+                  warnings: null
+                scores: []
+                can_stop: false
+                stop_requested: false
+                log:
+                - Reading the tables
+                - 'Simulation: 40 %'
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+        '404':
+          description: '`job_not_found`: There is no job with this id, or it is of someone else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                job_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no job with this id, or it is of someone else.
+                    code: job_not_found
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/jobs/{job_id}/cancel:
+    post:
+      tags:
+      - jobs
+      summary: Cancel Job
+      description: Cancel a job that is queued or running.
+      operationId: cancel_job
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobDetail'
+              example:
+                id: 0b9f4c1e-7a53-4a0e-8c59-6f2d1e0a9b34
+                owner_id: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                type: run_model
+                config_path: mill-creek/wetspa.json
+                step: null
+                solver: wetspa
+                status: cancelled
+                attempts: 1
+                runner: office laptop
+                error: null
+                error_code: null
+                created_at: '2026-03-02T09:15:00Z'
+                started_at: '2026-03-02T09:15:08Z'
+                finished_at: '2026-03-02T09:16:30Z'
+                needs_newer_runner: false
+                options:
+                  format: rffm-run
+                  schema: 1
+                  solver: wetspa
+                  title: Mill Creek with less recharge
+                  domain:
+                    path: mill-creek/wetspa.json
+                    crs: EPSG:32615
+                  inputs: {}
+                  boundaries: []
+                  time: null
+                  outputs:
+                  - type: series
+                    variable: discharge
+                    at: []
+                  options:
+                    model: semi
+                    parameters:
+                      kg: 0.005
+                    inflow_gauges:
+                    - upper_bridge
+                progress:
+                  step: simulation
+                  model: semi
+                  done: 40
+                  total: 100
+                  seconds_left: 90
+                  objective_value: null
+                  am: null
+                  scores_from: null
+                  best_parameters: null
+                  sensitivity: null
+                  monthly: null
+                  warnings: null
+                scores: []
+                can_stop: false
+                stop_requested: false
+                log:
+                - Reading the tables
+                - 'Simulation: 40 %'
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '404':
+          description: '`job_not_found`: There is no job with this id, or it is of someone else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                job_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no job with this id, or it is of someone else.
+                    code: job_not_found
+        '409':
+          description: '`job_state_conflict`: The job is in a state that does not allow this'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                job_state_conflict:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: The job is in a state that does not allow this.
+                    code: job_state_conflict
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/jobs/{job_id}/stop:
+    post:
+      tags:
+      - jobs
+      summary: Stop Search
+      description: End the search of a running calibration, and finish it with the best values so far.
+      operationId: stop_search
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobDetail'
+              example:
+                id: 0b9f4c1e-7a53-4a0e-8c59-6f2d1e0a9b34
+                owner_id: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                type: calibrate_basin
+                config_path: mill-creek/wetspa.json
+                step: null
+                solver: null
+                status: running
+                attempts: 1
+                runner: office laptop
+                error: null
+                error_code: null
+                created_at: '2026-03-02T09:15:00Z'
+                started_at: '2026-03-02T09:15:08Z'
+                finished_at: null
+                needs_newer_runner: false
+                options:
+                  method: dds
+                  objective: kge
+                  budget: 500
+                  trajectories: 10
+                  warmup_days: 365
+                  validation_suffix: null
+                  distributed: false
+                  calibration: null
+                  validation: null
+                  params: null
+                  ranges: null
+                  seed: null
+                  fingerprint: null
+                progress:
+                  step: calibration
+                  model: semi
+                  done: 120
+                  total: 500
+                  seconds_left: null
+                  objective_value: 0.61
+                  am: null
+                  scores_from: null
+                  best_parameters: null
+                  sensitivity: null
+                  monthly: null
+                  warnings: null
+                scores:
+                - - 0.52
+                  - 0.61
+                - - 0.31
+                  - 0.74
+                can_stop: false
+                stop_requested: true
+                log: []
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '404':
+          description: '`job_not_found`: There is no job with this id, or it is of someone else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                job_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no job with this id, or it is of someone else.
+                    code: job_not_found
+        '409':
+          description: '`job_state_conflict`: The job is in a state that does not allow this'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                job_state_conflict:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: The job is in a state that does not allow this.
+                    code: job_state_conflict
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/jobs/{job_id}/results:
+    get:
+      tags:
+      - jobs
+      summary: Download Results
+      description: Download the results file. The website's results explorer opens it.
+      operationId: download_results
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      responses:
+        '200':
+          description: The results file, as an attachment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultsFile'
+              example:
+                format: rffm-results
+                schema: 1
+                title: Mill Creek with less recharge
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+        '404':
+          description: '`job_not_found`: There is no job with this id, or it is of someone else. `results_not_found`:
+            The job has no results, or not yet'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                job_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no job with this id, or it is of someone else.
+                    code: job_not_found
+                results_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: The job has no results, or not yet.
+                    code: results_not_found
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/me:
+    get:
+      tags:
+      - people
+      summary: Me
+      description: Who is signed in, and with which roles.
+      operationId: me
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+              example:
+                id: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                email: ada@example.com
+                roles:
+                - modeler
+                status: approved
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+      security:
+      - session: []
+  /api/users:
+    get:
+      tags:
+      - people
+      summary: List Users
+      description: List everyone who registered.
+      operationId: list_users
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/PersonOut'
+                type: array
+                title: Response List Users
+              example:
+              - id: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                email: ada@example.com
+                roles:
+                - modeler
+                status: approved
+                message: I study floods at Mill Creek.
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`account_suspended`: The account is suspended. `permission_missing`: Only an admin
+            can do this'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                permission_missing:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Only an admin can do this.
+                    code: permission_missing
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+      security:
+      - session:
+        - admin
+  /api/users/{user_id}/modeler:
+    put:
+      tags:
+      - people
+      summary: Set Modeler
+      description: |-
+        Approve an account, or take its access away.
+
+        The website uses `/api/auth/access/admin/status`, which knows every status. This one stays for
+        earlier versions of the website.
+      operationId: set_modeler
+      security:
+      - session:
+        - admin
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: User Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelerRole'
+            examples:
+              approve:
+                summary: Approve the account
+                value:
+                  modeler: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserOut'
+              example:
+                id: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                email: ada@example.com
+                roles:
+                - modeler
+                status: approved
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`account_suspended`: The account is suspended. `permission_missing`: Only an admin
+            can do this. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                permission_missing:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Only an admin can do this.
+                    code: permission_missing
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '404':
+          description: '`user_not_found`: There is no user with this id'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                user_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no user with this id.
+                    code: user_not_found
+        '409':
+          description: '`own_account`: Nobody can change their own access'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                own_account:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Nobody can change their own access.
+                    code: own_account
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/runners:
+    get:
+      tags:
+      - computers
+      summary: List Runners
+      description: List the computers you linked.
+      operationId: list_runners
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/RunnerOut'
+                type: array
+                title: Response List Runners
+              example:
+              - id: e81d5a3c-6f27-4b98-b3d4-52a7c9f06e1b
+                name: office laptop
+                created_at: '2026-02-27T14:02:11Z'
+                last_seen_at: '2026-03-02T09:14:58Z'
+                version: 0.4.0
+                features:
+                - inspection
+                - calibration_setup
+                - map_steps
+                - model_wetspa
+                - model_sfincs
+                basins:
+                  settings:
+                  - path: mill-creek/wetspa.json
+                    title: Mill Creek
+                    kind: basin
+                    basin: null
+                    second_tables:
+                    - _2
+                    problem: null
+                  truncated: false
+                  flood_models:
+                  - path: mill-creek/flood
+                    title: Mill Creek, bridge to mill
+                    crs: EPSG:32615
+                    start: '2021-04-22T00:00:00'
+                    end: '2021-04-27T00:00:00'
+                    gauges:
+                    - upper_bridge
+                    problem: null
+                  inflows:
+                  - path: mill-creek/runs/spring/inflow.json
+                    title: Mill Creek with less recharge
+                    crs: EPSG:32615
+                    start: '2021-01-01T00:00:00'
+                    end: '2021-12-31T00:00:00'
+                    gauges:
+                    - upper_bridge
+                basins_at: '2026-03-02T08:00:03Z'
+                projects:
+                  projects:
+                  - path: mill-creek/maps.toml
+                    title: Mill Creek
+                    problem: null
+                    done: 7
+                    steps: 12
+                  folders:
+                  - path: new-basin
+                    files:
+                    - new-basin/dem.asc
+                projects_at: '2026-03-02T08:00:04Z'
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+      security:
+      - session:
+        - modeler
+    post:
+      tags:
+      - computers
+      summary: Link Runner
+      description: Link a computer, so that its runner receives your runs and nobody else's.
+      operationId: link_runner
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewRunner'
+            examples:
+              computer:
+                summary: Name the computer
+                value:
+                  name: office laptop
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunnerWithToken'
+              example:
+                id: e81d5a3c-6f27-4b98-b3d4-52a7c9f06e1b
+                name: office laptop
+                created_at: '2026-02-27T14:02:11Z'
+                last_seen_at: null
+                version: null
+                features: []
+                basins: null
+                basins_at: null
+                projects: null
+                projects_at: null
+                token: rffm_not-a-real-token
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+      security:
+      - session:
+        - modeler
+  /api/runners/{runner_id}:
+    delete:
+      tags:
+      - computers
+      summary: Unlink Runner
+      description: Unlink a computer. Its token stops working at once.
+      operationId: unlink_runner
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: runner_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Runner Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '404':
+          description: '`computer_not_found`: The person has no computer with this id'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                computer_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: The person has no computer with this id.
+                    code: computer_not_found
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/programs:
+    get:
+      tags:
+      - programs
+      summary: List Programs
+      description: List the programs that you can download, with their licence.
+      operationId: list_programs
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ProgramOut'
+                type: array
+                title: Response List Programs
+              example:
+              - platform: linux-x86_64
+                version: 2.0.0
+                size: 8123456
+                sha256: 3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a
+                uploaded_at: '2026-02-20T10:00:00Z'
+                licence: The text of the licence.
+                licence_sha256: 3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a
+                accepted_at: null
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+      security:
+      - session:
+        - modeler
+    put:
+      tags:
+      - programs
+      summary: Put Program
+      description: Put a program file on the website, in place of the one for the same platform.
+      operationId: put_program
+      requestBody:
+        content:
+          application/gzip:
+            schema:
+              type: string
+              format: binary
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/ProgramOut'
+                type: array
+                title: Response Put Program
+              example:
+              - platform: linux-x86_64
+                version: 2.0.0
+                size: 8123456
+                sha256: 3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a
+                uploaded_at: '2026-02-20T10:00:00Z'
+                licence: The text of the licence.
+                licence_sha256: 3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a
+                accepted_at: null
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`account_suspended`: The account is suspended. `permission_missing`: Only an admin
+            can do this. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                permission_missing:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Only an admin can do this.
+                    code: permission_missing
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '413':
+          description: '`file_too_large`: The uploaded file is over the limit'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                file_too_large:
+                  value:
+                    type: about:blank
+                    title: Content Too Large
+                    status: 413
+                    detail: The uploaded file is over the limit.
+                    code: file_too_large
+        '422':
+          description: '`invalid_program`: The program file cannot be used'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                invalid_program:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The program file cannot be used.
+                    code: invalid_program
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+      security:
+      - session:
+        - admin
+  /api/programs/licence:
+    post:
+      tags:
+      - programs
+      summary: Accept Licence
+      description: Accept the licence of a program. You must do this again when its text changes.
+      operationId: accept_licence
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptedLicence'
+            examples:
+              accept:
+                summary: Accept the text with this hash
+                value:
+                  sha256: 3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '409':
+          description: '`licence_changed`: No program has this licence any more'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                licence_changed:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: No program has this licence any more.
+                    code: licence_changed
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+      security:
+      - session:
+        - modeler
+  /api/programs/{platform}:
+    get:
+      tags:
+      - programs
+      summary: Download Program
+      description: Download the program, after you accepted its licence.
+      operationId: download_program
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: platform
+        in: path
+        required: true
+        schema:
+          enum:
+          - linux-x86_64
+          - windows-x86_64
+          type: string
+          title: Platform
+      responses:
+        '200':
+          description: The packed program
+          content:
+            application/gzip:
+              schema:
+                type: string
+                format: binary
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`licence_not_accepted`: The person did not accept the licence of the program.
+            `activation_required`: An admin must first approve the account. `activation_pending`: The
+            request for access waits for an admin. `activation_rejected`: The request for access was not
+            approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                licence_not_accepted:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The person did not accept the licence of the program.
+                    code: licence_not_accepted
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+        '404':
+          description: '`program_not_found`: There is no program for this system'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                program_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no program for this system.
+                    code: program_not_found
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+    delete:
+      tags:
+      - programs
+      summary: Remove Program
+      description: Take a program off the website. Who has it already keeps it.
+      operationId: remove_program
+      security:
+      - session:
+        - admin
+      parameters:
+      - name: platform
+        in: path
+        required: true
+        schema:
+          enum:
+          - linux-x86_64
+          - windows-x86_64
+          type: string
+          title: Platform
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`account_suspended`: The account is suspended. `permission_missing`: Only an admin
+            can do this. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                permission_missing:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: Only an admin can do this.
+                    code: permission_missing
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '404':
+          description: '`program_not_found`: There is no program for this system'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                program_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no program for this system.
+                    code: program_not_found
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/models:
+    get:
+      tags:
+      - models
+      summary: List Models
+      description: The models to choose from. The first one is the default.
+      operationId: list_models
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                items:
+                  $ref: '#/components/schemas/SolverModel'
+                type: array
+                title: Response List Models
+              example:
+              - id: wetspa
+                name: WetSpa
+                type: hydrological
+                version: 2.0.0
+                description: Turns rainfall into river flow.
+                config_schema:
+                  type: object
+                options_schema:
+                  type: object
+                experimental:
+                - legacy_compat
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+      security:
+      - session:
+        - modeler
+components:
+  schemas:
+    AcceptedLicence:
+      properties:
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          title: Sha256
+          description: Of the text that the person read
+      type: object
+      required:
+      - sha256
+      title: AcceptedLicence
+    BasinList-Output:
+      properties:
+        settings:
+          items:
+            $ref: '#/components/schemas/SettingsFile-Output'
+          type: array
+          maxItems: 200
+          title: Settings
+        truncated:
+          type: boolean
+          title: Truncated
+          description: There are more than the list shows
+          default: false
+        flood_models:
+          items:
+            $ref: '#/components/schemas/FloodModel-Output'
+          type: array
+          maxItems: 100
+          title: Flood Models
+          default: []
+        inflows:
+          items:
+            $ref: '#/components/schemas/FoundInflow-Output'
+          type: array
+          maxItems: 100
+          title: Inflows
+          description: The newest first
+          default: []
+      type: object
+      required:
+      - settings
+      - truncated
+      - flood_models
+      - inflows
+      title: BasinList
+    CalibrationOptions-Input:
+      properties:
+        method:
+          type: string
+          enum:
+          - dds
+          - sce
+          - de
+          - gml
+          - lhs
+          title: Method
+          default: dds
+        objective:
+          type: string
+          enum:
+          - nse
+          - am
+          - log_nse
+          - kge
+          - sse
+          - boxcox
+          - boxcox_arima
+          title: Objective
+          default: nse
+        budget:
+          type: integer
+          maximum: 5000.0
+          minimum: 0.0
+          title: Budget
+          description: 'Model runs for the calibration: 0 for a sensitivity analysis only, or at least
+            2'
+          default: 300
+        trajectories:
+          type: integer
+          maximum: 100.0
+          minimum: 2.0
+          title: Trajectories
+          description: For the sensitivity
+          default: 10
+        warmup_days:
+          type: integer
+          maximum: 3650.0
+          minimum: 0.0
+          title: Warmup Days
+          default: 365
+        validation_suffix:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_-]{1,20}$
+            description: Ending of the names of the validation tables, such as _2 for P_2.txt
+          - type: 'null'
+          title: Validation Suffix
+        distributed:
+          type: boolean
+          title: Distributed
+          description: Also check with the fully distributed model, which is slow
+          default: false
+        calibration:
+          anyOf:
+          - $ref: '#/components/schemas/Period'
+          - type: 'null'
+        validation:
+          anyOf:
+          - $ref: '#/components/schemas/Period'
+          - type: 'null'
+          description: 'Left out while `calibration` is given: no validation'
+        params:
+          anyOf:
+          - items:
+              type: string
+              enum:
+              - ki
+              - kg
+              - k_ss
+              - k_ep
+              - g0
+              - g_max
+              - t0
+              - k_snow
+              - k_rain
+              - k_run
+              - p_max
+              - gws_exp
+              - m7
+              - m8
+            type: array
+            minItems: 1
+          - type: 'null'
+          title: Params
+        ranges:
+          anyOf:
+          - additionalProperties:
+              $ref: '#/components/schemas/Range'
+            propertyNames:
+              enum:
+              - ki
+              - kg
+              - k_ss
+              - k_ep
+              - g0
+              - g_max
+              - t0
+              - k_snow
+              - k_rain
+              - k_run
+              - p_max
+              - gws_exp
+              - m7
+              - m8
+            type: object
+          - type: 'null'
+          title: Ranges
+        seed:
+          anyOf:
+          - type: integer
+            maximum: 2147483647.0
+            minimum: 0.0
+          - type: 'null'
+          title: Seed
+        fingerprint:
+          anyOf:
+          - type: string
+            pattern: ^[0-9a-f]{64}$
+          - type: 'null'
+          title: Fingerprint
+          description: Of the input check. The runner stops when the data changed since
+      additionalProperties: false
+      type: object
+      title: CalibrationOptions
+    CalibrationOptions-Output:
+      properties:
+        method:
+          type: string
+          enum:
+          - dds
+          - sce
+          - de
+          - gml
+          - lhs
+          title: Method
+          default: dds
+        objective:
+          type: string
+          enum:
+          - nse
+          - am
+          - log_nse
+          - kge
+          - sse
+          - boxcox
+          - boxcox_arima
+          title: Objective
+          default: nse
+        budget:
+          type: integer
+          maximum: 5000.0
+          minimum: 0.0
+          title: Budget
+          description: 'Model runs for the calibration: 0 for a sensitivity analysis only, or at least
+            2'
+          default: 300
+        trajectories:
+          type: integer
+          maximum: 100.0
+          minimum: 2.0
+          title: Trajectories
+          description: For the sensitivity
+          default: 10
+        warmup_days:
+          type: integer
+          maximum: 3650.0
+          minimum: 0.0
+          title: Warmup Days
+          default: 365
+        validation_suffix:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_-]{1,20}$
+            description: Ending of the names of the validation tables, such as _2 for P_2.txt
+          - type: 'null'
+          title: Validation Suffix
+        distributed:
+          type: boolean
+          title: Distributed
+          description: Also check with the fully distributed model, which is slow
+          default: false
+        calibration:
+          anyOf:
+          - $ref: '#/components/schemas/Period'
+          - type: 'null'
+        validation:
+          anyOf:
+          - $ref: '#/components/schemas/Period'
+          - type: 'null'
+          description: 'Left out while `calibration` is given: no validation'
+        params:
+          anyOf:
+          - items:
+              type: string
+              enum:
+              - ki
+              - kg
+              - k_ss
+              - k_ep
+              - g0
+              - g_max
+              - t0
+              - k_snow
+              - k_rain
+              - k_run
+              - p_max
+              - gws_exp
+              - m7
+              - m8
+            type: array
+            minItems: 1
+          - type: 'null'
+          title: Params
+        ranges:
+          anyOf:
+          - additionalProperties:
+              $ref: '#/components/schemas/Range'
+            propertyNames:
+              enum:
+              - ki
+              - kg
+              - k_ss
+              - k_ep
+              - g0
+              - g_max
+              - t0
+              - k_snow
+              - k_rain
+              - k_run
+              - p_max
+              - gws_exp
+              - m7
+              - m8
+            type: object
+          - type: 'null'
+          title: Ranges
+        seed:
+          anyOf:
+          - type: integer
+            maximum: 2147483647.0
+            minimum: 0.0
+          - type: 'null'
+          title: Seed
+        fingerprint:
+          anyOf:
+          - type: string
+            pattern: ^[0-9a-f]{64}$
+          - type: 'null'
+          title: Fingerprint
+          description: Of the input check. The runner stops when the data changed since
+      additionalProperties: false
+      type: object
+      required:
+      - method
+      - objective
+      - budget
+      - trajectories
+      - warmup_days
+      - validation_suffix
+      - distributed
+      - calibration
+      - validation
+      - params
+      - ranges
+      - seed
+      - fingerprint
+      title: CalibrationOptions
+    Domain-Input:
+      properties:
+        path:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Path
+          description: 'What the model starts from: its settings file (WetSpa) or its model folder (SFINCS)'
+        crs:
+          anyOf:
+          - type: string
+            pattern: ^EPSG:[0-9]{4,6}$
+          - type: 'null'
+          title: Crs
+          description: Coordinate system of the domain, when its files do not name it
+      additionalProperties: false
+      type: object
+      required:
+      - path
+      title: Domain
+      description: 'Where the model is: the area with its prepared maps or mesh.'
+    Domain-Output:
+      properties:
+        path:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Path
+          description: 'What the model starts from: its settings file (WetSpa) or its model folder (SFINCS)'
+        crs:
+          anyOf:
+          - type: string
+            pattern: ^EPSG:[0-9]{4,6}$
+          - type: 'null'
+          title: Crs
+          description: Coordinate system of the domain, when its files do not name it
+      additionalProperties: false
+      type: object
+      required:
+      - path
+      - crs
+      title: Domain
+      description: 'Where the model is: the area with its prepared maps or mesh.'
+    FieldError:
+      description: One thing that is wrong in a request.
+      properties:
+        type:
+          description: The kind of the mistake, such as missing or value_error
+          title: Type
+          type: string
+        loc:
+          description: Where it is, from body, query or path on
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          title: Loc
+          type: array
+        msg:
+          title: Msg
+          type: string
+      required:
+      - type
+      - loc
+      - msg
+      title: FieldError
+      type: object
+    FloodModel-Output:
+      properties:
+        path:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Path
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Title
+        crs:
+          anyOf:
+          - type: string
+            pattern: ^EPSG:[0-9]{4,6}$
+          - type: 'null'
+          title: Crs
+        start:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Start
+          description: Of the period that the model names itself
+        end:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: End
+        gauges:
+          items:
+            type: string
+            pattern: ^[A-Za-z0-9_]{1,64}$
+          type: array
+          maxItems: 50
+          title: Gauges
+          description: Of the hydrological model, whose flow this one takes
+          default: []
+        problem:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Problem
+      type: object
+      required:
+      - path
+      - title
+      - crs
+      - start
+      - end
+      - gauges
+      - problem
+      title: FloodModel
+      description: A folder with a model of SFINCS.
+    FoundInflow-Output:
+      properties:
+        path:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Path
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Title
+        crs:
+          type: string
+          pattern: ^EPSG:[0-9]{4,6}$
+          title: Crs
+        start:
+          type: string
+          format: date-time
+          title: Start
+        end:
+          type: string
+          format: date-time
+          title: End
+        gauges:
+          items:
+            type: string
+            pattern: ^[A-Za-z0-9_]{1,64}$
+          type: array
+          maxItems: 50
+          title: Gauges
+      type: object
+      required:
+      - path
+      - title
+      - crs
+      - start
+      - end
+      - gauges
+      title: FoundInflow
+      description: River flow that a run of WetSpa made for a flood model. The flow itself is not sent.
+    Health:
+      properties:
+        status:
+          type: string
+          const: ok
+          title: Status
+          default: ok
+        version:
+          type: string
+          title: Version
+          default: 0.2.0
+      type: object
+      required:
+      - status
+      - version
+      title: Health
+    InflowFile:
+      properties:
+        type:
+          type: string
+          const: inflow_file
+          title: Type
+        path:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Path
+          description: Path inside the workspace folder
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - path
+      title: InflowFile
+      description: |-
+        River flow at one or more points, from a file of ``rffm-flood inflow``.
+
+        The file names the points, their places and the times itself.
+    InspectionOptions-Input:
+      properties:
+        validation_suffix:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_-]{1,20}$
+            description: Ending of the names of the validation tables, such as _2 for P_2.txt
+          - type: 'null'
+          title: Validation Suffix
+      additionalProperties: false
+      type: object
+      title: InspectionOptions
+    InspectionOptions-Output:
+      properties:
+        validation_suffix:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_-]{1,20}$
+            description: Ending of the names of the validation tables, such as _2 for P_2.txt
+          - type: 'null'
+          title: Validation Suffix
+      additionalProperties: false
+      type: object
+      required:
+      - validation_suffix
+      title: InspectionOptions
+    JobDetail:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        owner_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Owner Id
+        type:
+          type: string
+          enum:
+          - run_model
+          - run_package
+          - calibrate_basin
+          - inspection
+          - map_step
+          title: Type
+        config_path:
+          type: string
+          title: Config Path
+        step:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Step
+          description: Of a map step, such as flowdir
+        solver:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Solver
+          description: 'Of a `run_model`: the id of the model'
+        status:
+          type: string
+          enum:
+          - queued
+          - running
+          - succeeded
+          - failed
+          - cancelled
+          title: Status
+        attempts:
+          type: integer
+          title: Attempts
+        runner:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Runner
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+        error_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error Code
+          description: The kind of the error, such as input_missing. Older runners tell none
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Started At
+        finished_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Finished At
+        needs_newer_runner:
+          type: boolean
+          title: Needs Newer Runner
+          description: It waits, because no linked computer has a runner that knows this job
+          default: false
+        options:
+          anyOf:
+          - $ref: '#/components/schemas/CalibrationOptions-Output'
+          - $ref: '#/components/schemas/InspectionOptions-Output'
+          - $ref: '#/components/schemas/MapStepOptions-Output'
+          - $ref: '#/components/schemas/RunConfig-Output'
+          - type: 'null'
+          title: Options
+          description: 'Of a `run_model`: its run config'
+        progress:
+          anyOf:
+          - $ref: '#/components/schemas/Progress-Output'
+          - type: 'null'
+        scores:
+          items:
+            items:
+              anyOf:
+              - type: number
+              - type: 'null'
+            type: array
+            maxItems: 2
+            minItems: 2
+          type: array
+          title: Scores
+          description: '[objective value, AM] of every run of the search so far'
+        can_stop:
+          type: boolean
+          title: Can Stop
+          description: '`stop` would be accepted now'
+        stop_requested:
+          type: boolean
+          title: Stop Requested
+          description: The search was asked to end and keep its best values
+        log:
+          items:
+            type: string
+          type: array
+          title: Log
+      type: object
+      required:
+      - id
+      - owner_id
+      - type
+      - config_path
+      - step
+      - solver
+      - status
+      - attempts
+      - runner
+      - error
+      - error_code
+      - created_at
+      - started_at
+      - finished_at
+      - needs_newer_runner
+      - options
+      - progress
+      - scores
+      - can_stop
+      - stop_requested
+      - log
+      title: JobDetail
+    JobSummary:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        owner_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Owner Id
+        type:
+          type: string
+          enum:
+          - run_model
+          - run_package
+          - calibrate_basin
+          - inspection
+          - map_step
+          title: Type
+        config_path:
+          type: string
+          title: Config Path
+        step:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Step
+          description: Of a map step, such as flowdir
+        solver:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Solver
+          description: 'Of a `run_model`: the id of the model'
+        status:
+          type: string
+          enum:
+          - queued
+          - running
+          - succeeded
+          - failed
+          - cancelled
+          title: Status
+        attempts:
+          type: integer
+          title: Attempts
+        runner:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Runner
+        error:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error
+        error_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error Code
+          description: The kind of the error, such as input_missing. Older runners tell none
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Started At
+        finished_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Finished At
+        needs_newer_runner:
+          type: boolean
+          title: Needs Newer Runner
+          description: It waits, because no linked computer has a runner that knows this job
+          default: false
+      type: object
+      required:
+      - id
+      - owner_id
+      - type
+      - config_path
+      - step
+      - solver
+      - status
+      - attempts
+      - runner
+      - error
+      - error_code
+      - created_at
+      - started_at
+      - finished_at
+      - needs_newer_runner
+      title: JobSummary
+    JsonValue: {}
+    MapFolder-Output:
+      properties:
+        path:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Path
+        files:
+          items:
+            type: string
+            maxLength: 500
+            minLength: 1
+          type: array
+          maxItems: 300
+          title: Files
+          default: []
+      type: object
+      required:
+      - path
+      - files
+      title: MapFolder
+    MapOutput-Input:
+      properties:
+        type:
+          type: string
+          const: map
+          title: Type
+        variable:
+          type: string
+          enum:
+          - water_depth
+          - water_level
+          - velocity
+          - runoff
+          - interflow
+          - recharge
+          - moisture
+          - evapotranspiration
+          title: Variable
+        statistic:
+          type: string
+          enum:
+          - max
+          - mean
+          - sum
+          - last
+          title: Statistic
+        window:
+          anyOf:
+          - $ref: '#/components/schemas/TimeWindow'
+          - type: 'null'
+          description: 'Left out: the whole run'
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - variable
+      - statistic
+      title: MapOutput
+      description: One map over the domain, from a period of the run.
+    MapOutput-Output:
+      properties:
+        type:
+          type: string
+          const: map
+          title: Type
+        variable:
+          type: string
+          enum:
+          - water_depth
+          - water_level
+          - velocity
+          - runoff
+          - interflow
+          - recharge
+          - moisture
+          - evapotranspiration
+          title: Variable
+        statistic:
+          type: string
+          enum:
+          - max
+          - mean
+          - sum
+          - last
+          title: Statistic
+        window:
+          anyOf:
+          - $ref: '#/components/schemas/TimeWindow'
+          - type: 'null'
+          description: 'Left out: the whole run'
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - variable
+      - statistic
+      - window
+      title: MapOutput
+      description: One map over the domain, from a period of the run.
+    MapProject-Output:
+      properties:
+        path:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Path
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Title
+        problem:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Problem
+          description: Why this project cannot be used
+        done:
+          type: integer
+          maximum: 1000.0
+          minimum: 0.0
+          title: Done
+          default: 0
+        steps:
+          type: integer
+          maximum: 1000.0
+          minimum: 0.0
+          title: Steps
+          default: 0
+      type: object
+      required:
+      - path
+      - title
+      - problem
+      - done
+      - steps
+      title: MapProject
+      description: One entry of `rffm-maps list-projects`.
+    MapStepOptions-Input:
+      properties:
+        step:
+          type: string
+          pattern: ^[a-z0-9_]{1,40}$
+          title: Step
+          description: Such as flowdir. `look` only reads, `new` makes a project
+        set:
+          patternProperties:
+            ^[a-z0-9_]{1,40}(\.[a-z0-9_]{1,40}){1,4}$:
+              anyOf:
+              - type: boolean
+              - type: integer
+                maximum: 1000000000000.0
+                minimum: -1000000000000.0
+              - type: number
+              - type: string
+                maxLength: 2000
+              - items:
+                  type: number
+                type: array
+                maxItems: 2
+                minItems: 2
+              - type: 'null'
+          type: object
+          maxProperties: 60
+          title: Set
+          description: 'Options of the step, such as terrain.outlet. null: back to the default'
+          default: {}
+        maps:
+          items:
+            type: string
+            pattern: ^[a-z0-9_]{1,40}$
+          type: array
+          maxItems: 12
+          title: Maps
+          description: Maps that exist already, to show as well
+          default: []
+      additionalProperties: false
+      type: object
+      required:
+      - step
+      title: MapStepOptions
+    MapStepOptions-Output:
+      properties:
+        step:
+          type: string
+          pattern: ^[a-z0-9_]{1,40}$
+          title: Step
+          description: Such as flowdir. `look` only reads, `new` makes a project
+        set:
+          patternProperties:
+            ^[a-z0-9_]{1,40}(\.[a-z0-9_]{1,40}){1,4}$:
+              anyOf:
+              - type: boolean
+              - type: integer
+                maximum: 1000000000000.0
+                minimum: -1000000000000.0
+              - type: number
+              - type: string
+                maxLength: 2000
+              - items:
+                  type: number
+                type: array
+                maxItems: 2
+                minItems: 2
+              - type: 'null'
+          type: object
+          maxProperties: 60
+          title: Set
+          description: 'Options of the step, such as terrain.outlet. null: back to the default'
+          default: {}
+        maps:
+          items:
+            type: string
+            pattern: ^[a-z0-9_]{1,40}$
+          type: array
+          maxItems: 12
+          title: Maps
+          description: Maps that exist already, to show as well
+          default: []
+      additionalProperties: false
+      type: object
+      required:
+      - step
+      - set
+      - maps
+      title: MapStepOptions
+    ModelerRole:
+      properties:
+        modeler:
+          type: boolean
+          title: Modeler
+      type: object
+      required:
+      - modeler
+      title: ModelerRole
+    MonthlyFlow:
+      properties:
+        months:
+          items:
+            type: string
+            pattern: ^\d{4}-(0[1-9]|1[0-2])$
+          type: array
+          maxItems: 2400
+          title: Months
+        observed_m3s:
+          items:
+            anyOf:
+            - type: number
+            - type: 'null'
+          type: array
+          maxItems: 2400
+          title: Observed M3S
+        simulated_m3s:
+          items:
+            anyOf:
+            - type: number
+            - type: 'null'
+          type: array
+          maxItems: 2400
+          title: Simulated M3S
+      type: object
+      required:
+      - months
+      - observed_m3s
+      - simulated_m3s
+      title: MonthlyFlow
+      description: Only from a runner whose owner chose to share monthly values.
+    NewCalibration:
+      properties:
+        type:
+          type: string
+          const: calibrate_basin
+          title: Type
+        config_path:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Config Path
+        options:
+          $ref: '#/components/schemas/CalibrationOptions-Input'
+          default:
+            method: dds
+            objective: nse
+            budget: 300
+            trajectories: 10
+            warmup_days: 365
+            distributed: false
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - config_path
+      title: NewCalibration
+    NewInspection:
+      properties:
+        type:
+          type: string
+          const: inspection
+          title: Type
+        config_path:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Config Path
+        options:
+          $ref: '#/components/schemas/InspectionOptions-Input'
+          default: {}
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - config_path
+      title: NewInspection
+    NewMapStep:
+      properties:
+        type:
+          type: string
+          const: map_step
+          title: Type
+        config_path:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Config Path
+          description: The maps.toml of the project
+        options:
+          $ref: '#/components/schemas/MapStepOptions-Input'
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - config_path
+      - options
+      title: NewMapStep
+    NewModelRun:
+      properties:
+        type:
+          type: string
+          const: run_model
+          title: Type
+        config:
+          $ref: '#/components/schemas/RunConfig-Input'
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - config
+      title: NewModelRun
+    NewRun:
+      properties:
+        type:
+          type: string
+          const: run_package
+          title: Type
+        config_path:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Config Path
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - config_path
+      title: NewRun
+    NewRunner:
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Name
+          description: A name for the computer
+      type: object
+      required:
+      - name
+      title: NewRunner
+    Period:
+      properties:
+        start:
+          type: string
+          pattern: ^\d{4}-\d{2}-\d{2}$
+          title: Start
+        end:
+          type: string
+          pattern: ^\d{4}-\d{2}-\d{2}$
+          title: End
+          description: This day is included
+      additionalProperties: false
+      type: object
+      required:
+      - start
+      - end
+      title: Period
+    PersonOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        email:
+          type: string
+          title: Email
+        roles:
+          items:
+            type: string
+          type: array
+          title: Roles
+        status:
+          type: string
+          enum:
+          - none
+          - pending
+          - approved
+          - rejected
+          - suspended
+          - revoked
+          title: Status
+          description: Of the access
+        message:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Message
+          description: What the person wrote with the request for access
+      type: object
+      required:
+      - id
+      - email
+      - roles
+      - status
+      - message
+      title: PersonOut
+    Problem:
+      description: An error, as RFC 9457 describes it.
+      properties:
+        type:
+          description: Always about:blank. `code` tells the kind of the error
+          title: Type
+          type: string
+        title:
+          description: The name of the HTTP status
+          title: Title
+          type: string
+        status:
+          description: The HTTP status
+          maximum: 599
+          minimum: 400
+          title: Status
+          type: integer
+        detail:
+          description: What went wrong, in one text for people
+          title: Detail
+          type: string
+        code:
+          description: The kind of the error, for programs. New codes can be added, so treat an unknown
+            one by its status
+          pattern: ^[a-z0-9_]{1,40}$
+          title: Code
+          type: string
+        errors:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/FieldError'
+            type: array
+          - type: 'null'
+          default: null
+          description: 'Only with the code validation_failed: everything that is wrong'
+          title: Errors
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - code
+      title: Problem
+      type: object
+    ProgramOut:
+      properties:
+        platform:
+          type: string
+          enum:
+          - linux-x86_64
+          - windows-x86_64
+          title: Platform
+        version:
+          type: string
+          title: Version
+        size:
+          type: integer
+          title: Size
+          description: In bytes
+        sha256:
+          type: string
+          title: Sha256
+        uploaded_at:
+          type: string
+          format: date-time
+          title: Uploaded At
+        licence:
+          type: string
+          title: Licence
+        licence_sha256:
+          type: string
+          title: Licence Sha256
+          description: Names the text of the licence, to accept it
+        accepted_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Accepted At
+          description: When you accepted this licence
+      type: object
+      required:
+      - platform
+      - version
+      - size
+      - sha256
+      - uploaded_at
+      - licence
+      - licence_sha256
+      - accepted_at
+      title: ProgramOut
+    Progress-Output:
+      properties:
+        step:
+          type: string
+          pattern: ^[a-z0-9_]{1,30}$
+          title: Step
+          description: 'Of a calibration, counted in model runs: reference, sensitivity, calibration,
+            validation. Of a WetSpa run, counted in percent: reading, simulation, writing. Another model
+            can have other steps'
+        model:
+          anyOf:
+          - type: string
+            enum:
+            - semi
+            - distributed
+          - type: 'null'
+          title: Model
+        done:
+          type: integer
+          maximum: 10000000.0
+          minimum: 0.0
+          title: Done
+        total:
+          type: integer
+          maximum: 10000000.0
+          minimum: 0.0
+          title: Total
+        seconds_left:
+          anyOf:
+          - type: integer
+            maximum: 10000000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Seconds Left
+          description: Of the step, for a single model run
+        objective_value:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Objective Value
+        am:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Am
+        scores_from:
+          anyOf:
+          - type: integer
+            maximum: 10000000.0
+            minimum: 0.0
+          - type: 'null'
+          title: Scores From
+          description: 'With Box-Cox: the scores before this one have another objective value'
+        best_parameters:
+          anyOf:
+          - additionalProperties:
+              type: number
+            propertyNames:
+              enum:
+              - ki
+              - kg
+              - k_ss
+              - k_ep
+              - g0
+              - g_max
+              - t0
+              - k_snow
+              - k_rain
+              - k_run
+              - p_max
+              - gws_exp
+              - m7
+              - m8
+            type: object
+            maxProperties: 50
+          - type: 'null'
+          title: Best Parameters
+        sensitivity:
+          anyOf:
+          - items:
+              $ref: '#/components/schemas/Sensitivity-Output'
+            type: array
+            maxItems: 50
+          - type: 'null'
+          title: Sensitivity
+        monthly:
+          anyOf:
+          - $ref: '#/components/schemas/MonthlyFlow'
+          - type: 'null'
+        warnings:
+          anyOf:
+          - items:
+              type: string
+              maxLength: 2000
+            type: array
+            maxItems: 20
+          - type: 'null'
+          title: Warnings
+      type: object
+      required:
+      - step
+      - model
+      - done
+      - total
+      - seconds_left
+      - objective_value
+      - am
+      - scores_from
+      - best_parameters
+      - sensitivity
+      - monthly
+      - warnings
+      title: Progress
+      description: |-
+        The progress file of rffm-wetspa, without the scores. Unknown keys are left out.
+
+        What it tells about a calibration is about the calibration years: the model looks at the
+        validation years only after the search.
+    ProjectList-Output:
+      properties:
+        projects:
+          items:
+            $ref: '#/components/schemas/MapProject-Output'
+          type: array
+          maxItems: 200
+          title: Projects
+        folders:
+          items:
+            $ref: '#/components/schemas/MapFolder-Output'
+          type: array
+          maxItems: 50
+          title: Folders
+          description: Folders that hold maps or tables, but no project yet
+          default: []
+      type: object
+      required:
+      - projects
+      - folders
+      title: ProjectList
+    Range:
+      properties:
+        lower:
+          type: number
+          title: Lower
+        upper:
+          type: number
+          title: Upper
+      additionalProperties: false
+      type: object
+      required:
+      - lower
+      - upper
+      title: Range
+    ResultsFile:
+      title: ResultsFile
+      description: 'The API checks only these two keys. The website reads the rest: see the table of job
+        types in docs/api.md for where each format is described.'
+      type: object
+      properties:
+        format:
+          type: string
+          enum:
+          - rffm-results
+          - rffm-calibration
+          - rffm-inspection
+          - rffm-map-step
+          - rffm-flood-map
+        schema:
+          type: integer
+          enum:
+          - 1
+      required:
+      - format
+      - schema
+      additionalProperties: true
+    RunConfig-Input:
+      properties:
+        format:
+          type: string
+          const: rffm-run
+          title: Format
+          default: rffm-run
+        schema:
+          type: integer
+          const: 1
+          title: Schema
+          default: 1
+        solver:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{0,39}$
+          title: Solver
+          description: Id of the model, such as wetspa or sfincs
+        title:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Title
+        domain:
+          $ref: '#/components/schemas/Domain-Input'
+        inputs:
+          patternProperties:
+            ^[A-Za-z0-9_]{1,64}$:
+              type: string
+              maxLength: 500
+              minLength: 1
+              description: Path inside the workspace folder
+          type: object
+          title: Inputs
+          description: Input files that replace those of the domain, by the name that the model gives
+            them, such as precip_file
+          default: {}
+        boundaries:
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/InflowFile'
+            - $ref: '#/components/schemas/SeriesBoundary-Input'
+            discriminator:
+              propertyName: type
+              mapping:
+                discharge: '#/components/schemas/SeriesBoundary-Input'
+                inflow_file: '#/components/schemas/InflowFile'
+                water_level: '#/components/schemas/SeriesBoundary-Input'
+          type: array
+          title: Boundaries
+          default: []
+        time:
+          anyOf:
+          - $ref: '#/components/schemas/TimeWindow'
+          - type: 'null'
+          description: 'Left out: the period that the domain and its inputs describe'
+        outputs:
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/SeriesOutput-Input'
+            - $ref: '#/components/schemas/MapOutput-Input'
+            discriminator:
+              propertyName: type
+              mapping:
+                map: '#/components/schemas/MapOutput-Input'
+                series: '#/components/schemas/SeriesOutput-Input'
+          type: array
+          title: Outputs
+          description: 'Empty: what the model writes by itself'
+          default: []
+        options:
+          patternProperties:
+            ^[A-Za-z0-9_]{1,64}$:
+              $ref: '#/components/schemas/JsonValue'
+          type: object
+          title: Options
+          description: Settings that only this model has, checked by its adapter
+          default: {}
+      additionalProperties: false
+      type: object
+      required:
+      - solver
+      - title
+      - domain
+      title: RunConfig
+      description: One run of one model.
+    RunConfig-Output:
+      properties:
+        format:
+          type: string
+          const: rffm-run
+          title: Format
+          default: rffm-run
+        schema:
+          type: integer
+          const: 1
+          title: Schema
+          default: 1
+        solver:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{0,39}$
+          title: Solver
+          description: Id of the model, such as wetspa or sfincs
+        title:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Title
+        domain:
+          $ref: '#/components/schemas/Domain-Output'
+        inputs:
+          patternProperties:
+            ^[A-Za-z0-9_]{1,64}$:
+              type: string
+              maxLength: 500
+              minLength: 1
+              description: Path inside the workspace folder
+          type: object
+          title: Inputs
+          description: Input files that replace those of the domain, by the name that the model gives
+            them, such as precip_file
+          default: {}
+        boundaries:
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/InflowFile'
+            - $ref: '#/components/schemas/SeriesBoundary-Output'
+            discriminator:
+              propertyName: type
+              mapping:
+                discharge: '#/components/schemas/SeriesBoundary-Output'
+                inflow_file: '#/components/schemas/InflowFile'
+                water_level: '#/components/schemas/SeriesBoundary-Output'
+          type: array
+          title: Boundaries
+          default: []
+        time:
+          anyOf:
+          - $ref: '#/components/schemas/TimeWindow'
+          - type: 'null'
+          description: 'Left out: the period that the domain and its inputs describe'
+        outputs:
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/SeriesOutput-Output'
+            - $ref: '#/components/schemas/MapOutput-Output'
+            discriminator:
+              propertyName: type
+              mapping:
+                map: '#/components/schemas/MapOutput-Output'
+                series: '#/components/schemas/SeriesOutput-Output'
+          type: array
+          title: Outputs
+          description: 'Empty: what the model writes by itself'
+          default: []
+        options:
+          patternProperties:
+            ^[A-Za-z0-9_]{1,64}$:
+              $ref: '#/components/schemas/JsonValue'
+          type: object
+          title: Options
+          description: Settings that only this model has, checked by its adapter
+          default: {}
+      additionalProperties: false
+      type: object
+      required:
+      - format
+      - schema
+      - solver
+      - title
+      - domain
+      - inputs
+      - boundaries
+      - time
+      - outputs
+      - options
+      title: RunConfig
+      description: One run of one model.
+    RunnerOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        last_seen_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Seen At
+        version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Version
+          description: Older runners do not tell their version
+        features:
+          items:
+            type: string
+          type: array
+          title: Features
+          description: 'Known: inspection, calibration_setup, map_steps'
+        basins:
+          anyOf:
+          - $ref: '#/components/schemas/BasinList-Output'
+          - type: 'null'
+          description: The settings files on it. Empty when its runner does not tell them
+        basins_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Basins At
+          description: When its runner sent that list
+        projects:
+          anyOf:
+          - $ref: '#/components/schemas/ProjectList-Output'
+          - type: 'null'
+          description: The map projects on it. Empty when its runner does not tell them
+        projects_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Projects At
+          description: When its runner sent that list
+      type: object
+      required:
+      - id
+      - name
+      - created_at
+      - last_seen_at
+      - version
+      - features
+      - basins
+      - basins_at
+      - projects
+      - projects_at
+      title: RunnerOut
+    RunnerWithToken:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        last_seen_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Seen At
+        version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Version
+          description: Older runners do not tell their version
+        features:
+          items:
+            type: string
+          type: array
+          title: Features
+          description: 'Known: inspection, calibration_setup, map_steps'
+        basins:
+          anyOf:
+          - $ref: '#/components/schemas/BasinList-Output'
+          - type: 'null'
+          description: The settings files on it. Empty when its runner does not tell them
+        basins_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Basins At
+          description: When its runner sent that list
+        projects:
+          anyOf:
+          - $ref: '#/components/schemas/ProjectList-Output'
+          - type: 'null'
+          description: The map projects on it. Empty when its runner does not tell them
+        projects_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Projects At
+          description: When its runner sent that list
+        token:
+          type: string
+          title: Token
+          description: Shown only now. Save it in the token file of the runner.
+      type: object
+      required:
+      - id
+      - name
+      - created_at
+      - last_seen_at
+      - version
+      - features
+      - basins
+      - basins_at
+      - projects
+      - projects_at
+      - token
+      title: RunnerWithToken
+    Sensitivity-Output:
+      properties:
+        name:
+          type: string
+          enum:
+          - ki
+          - kg
+          - k_ss
+          - k_ep
+          - g0
+          - g_max
+          - t0
+          - k_snow
+          - k_rain
+          - k_run
+          - p_max
+          - gws_exp
+          - m7
+          - m8
+          title: Name
+        am:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Am
+          description: Mean change of AM over the whole range
+      type: object
+      required:
+      - name
+      - am
+      title: Sensitivity
+    SeriesBoundary-Input:
+      properties:
+        type:
+          type: string
+          enum:
+          - discharge
+          - water_level
+          title: Type
+          description: discharge in m3/s into the model, water_level in m in the vertical datum of the
+            domain
+        name:
+          type: string
+          pattern: ^[A-Za-z0-9_]{1,64}$
+          title: Name
+        at:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_]{1,64}$
+          - items:
+              type: number
+            type: array
+            maxItems: 2
+            minItems: 2
+          title: At
+          description: '[x, y] in the CRS of the domain, or the name of a place that the model knows,
+            such as a cross-section'
+        value:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Value
+          description: Constant during the whole run
+        path:
+          anyOf:
+          - type: string
+            maxLength: 500
+            minLength: 1
+            description: Path inside the workspace folder
+          - type: 'null'
+          title: Path
+          description: CSV file with the columns time and value, instead of a constant
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - name
+      - at
+      title: SeriesBoundary
+      description: Flow or water level at one place, constant or from a table.
+    SeriesBoundary-Output:
+      properties:
+        type:
+          type: string
+          enum:
+          - discharge
+          - water_level
+          title: Type
+          description: discharge in m3/s into the model, water_level in m in the vertical datum of the
+            domain
+        name:
+          type: string
+          pattern: ^[A-Za-z0-9_]{1,64}$
+          title: Name
+        at:
+          anyOf:
+          - type: string
+            pattern: ^[A-Za-z0-9_]{1,64}$
+          - items:
+              type: number
+            type: array
+            maxItems: 2
+            minItems: 2
+          title: At
+          description: '[x, y] in the CRS of the domain, or the name of a place that the model knows,
+            such as a cross-section'
+        value:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Value
+          description: Constant during the whole run
+        path:
+          anyOf:
+          - type: string
+            maxLength: 500
+            minLength: 1
+            description: Path inside the workspace folder
+          - type: 'null'
+          title: Path
+          description: CSV file with the columns time and value, instead of a constant
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - name
+      - at
+      - value
+      - path
+      title: SeriesBoundary
+      description: Flow or water level at one place, constant or from a table.
+    SeriesOutput-Input:
+      properties:
+        type:
+          type: string
+          const: series
+          title: Type
+        variable:
+          type: string
+          enum:
+          - discharge
+          - water_level
+          - water_depth
+          - velocity
+          title: Variable
+        at:
+          items:
+            type: string
+            pattern: ^[A-Za-z0-9_]{1,64}$
+          type: array
+          title: At
+          description: 'Gauges of the domain. Empty: all of them'
+          default: []
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - variable
+      title: SeriesOutput
+      description: A value over time at places.
+    SeriesOutput-Output:
+      properties:
+        type:
+          type: string
+          const: series
+          title: Type
+        variable:
+          type: string
+          enum:
+          - discharge
+          - water_level
+          - water_depth
+          - velocity
+          title: Variable
+        at:
+          items:
+            type: string
+            pattern: ^[A-Za-z0-9_]{1,64}$
+          type: array
+          title: At
+          description: 'Gauges of the domain. Empty: all of them'
+          default: []
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - variable
+      - at
+      title: SeriesOutput
+      description: A value over time at places.
+    SettingsFile-Output:
+      properties:
+        path:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Path
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Title
+        kind:
+          type: string
+          enum:
+          - basin
+          - scenario
+          - calibrated
+          title: Kind
+        basin:
+          anyOf:
+          - type: string
+            maxLength: 500
+            minLength: 1
+          - type: 'null'
+          title: Basin
+          description: The settings file of the basin that a scenario or calibration is of
+        second_tables:
+          items:
+            type: string
+            pattern: ^[A-Za-z0-9_-]{1,20}$
+          type: array
+          maxItems: 20
+          title: Second Tables
+          description: Endings such as _2, for `validation_suffix`
+          default: []
+        problem:
+          anyOf:
+          - type: string
+            maxLength: 500
+          - type: 'null'
+          title: Problem
+          description: Why this file cannot be used
+      type: object
+      required:
+      - path
+      - title
+      - kind
+      - basin
+      - second_tables
+      - problem
+      title: SettingsFile
+      description: One entry of `rffm-wetspa list-basins`. Newer models may tell more.
+    SolverModel:
+      properties:
+        id:
+          type: string
+          title: Id
+          description: The `solver` of a run config
+        name:
+          type: string
+          title: Name
+        type:
+          type: string
+          enum:
+          - hydrological
+          - hydraulic
+          title: Type
+        version:
+          type: string
+          title: Version
+          description: A linked computer can have another version installed
+        description:
+          type: string
+          title: Description
+        config_schema:
+          additionalProperties: true
+          type: object
+          title: Config Schema
+          description: JSON Schema of the model's settings file
+        options_schema:
+          additionalProperties: true
+          type: object
+          title: Options Schema
+          description: JSON Schema of what a run can change
+        experimental:
+          items:
+            type: string
+          type: array
+          title: Experimental
+          description: Settings, also those in `parameters`, that a form should leave out
+      type: object
+      required:
+      - id
+      - name
+      - type
+      - version
+      - description
+      - config_schema
+      - options_schema
+      - experimental
+      title: SolverModel
+    TimeWindow:
+      properties:
+        start:
+          type: string
+          format: date-time
+          title: Start
+          description: Start of the first time step
+        end:
+          type: string
+          format: date-time
+          title: End
+          description: End of the last time step
+      additionalProperties: false
+      type: object
+      required:
+      - start
+      - end
+      title: TimeWindow
+      description: The simulated period, on the clock of the input data.
+    UserOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        email:
+          type: string
+          title: Email
+        roles:
+          items:
+            type: string
+          type: array
+          title: Roles
+        status:
+          type: string
+          enum:
+          - none
+          - pending
+          - approved
+          - rejected
+          - suspended
+          - revoked
+          title: Status
+          description: Of the access
+      type: object
+      required:
+      - id
+      - email
+      - roles
+      - status
+      title: UserOut
+  securitySchemes:
+    session:
+      type: apiKey
+      description: 'The session cookie of the website, which the sign-in service at `/api/auth` sets.
+        On an address with http, for local work, its name is `rffm.sid`. A request that changes something
+        must also have the `Origin` of the website, or `Sec-Fetch-Site: same-origin`. The role in the
+        list is the one that the person needs: `modeler` for an approved account, or `admin`. An empty
+        list: everyone signed in.'
+      in: cookie
+      name: __Host-rffm.sid
+tags:
+- name: health
+  description: For monitoring and the deployment.
+- name: jobs
+  description: Work for the linked computers, and its results.
+- name: models
+  description: The models that a run can name.
+- name: people
+  description: The signed-in person, and for an admin all of them.
+- name: computers
+  description: The computers that a modeler linked.
+- name: programs
+  description: WetSpa, ready to run, for approved people.

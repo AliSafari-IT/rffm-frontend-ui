@@ -1,5 +1,7 @@
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+// @ts-expect-error The website has no types of Node.js. A Request cannot read the File of jsdom.
+import { File } from 'node:buffer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi, open } from './fakeApi'
 
