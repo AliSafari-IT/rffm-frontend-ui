@@ -6,25 +6,31 @@
 
 export const EXAMPLE = 'illinois-river/wetspa.json'
 
-export const TOOLS =
-  'sudo apt update && sudo apt install -y git gh cmake gfortran python3-venv xz-utils'
+/** For the programs that are public. The model itself comes ready to run. */
+export const TOOLS = 'sudo apt update && sudo apt install -y curl git python3-venv xz-utils'
 
+/** For the map tool, which is not public. */
 export const GITHUB = 'gh auth login --hostname github.com --git-protocol https --web'
 
+/**
+ * Gets the model with the token of the computer, which curl reads from its input, so that other
+ * users of the computer cannot see it in the list of processes. An older model is replaced.
+ */
 export const INSTALL = `cd ~ &&
-{ [ -e rffm-wetspa ] || git clone https://github.com/AliSafari-IT/rffm-wetspa.git; } &&
+printf 'Authorization: Bearer %s' "$(cat ~/.config/rffm/token)" | curl -fL -H @- -o wetspa-program.tar.gz https://rffm.cloud/api/runner/programs/linux-x86_64 &&
+mkdir -p wetspa-program && rm -f wetspa-program/*.whl &&
+tar -xzf wetspa-program.tar.gz -C wetspa-program --strip-components 1 && rm wetspa-program.tar.gz &&
 { [ -e rffm-simulation-engine ] || git clone https://github.com/AliSafari-IT/rffm-simulation-engine.git; } &&
-cmake -S rffm-wetspa/core -B rffm-wetspa/build -DCMAKE_BUILD_TYPE=Release &&
-cmake --build rffm-wetspa/build &&
 python3 -m venv ~/rffm &&
-~/rffm/bin/pip install ./rffm-wetspa/python ./rffm-simulation-engine &&
+~/rffm/bin/pip install --force-reinstall ./wetspa-program/*.whl ./rffm-simulation-engine &&
 echo "Ready: the model and the runner are installed."`
 
+/** The service file names a model that people build themselves; without that line, the runner takes
+ * the installed one. */
 export const CONFIGURE = `mkdir -p ~/rffm-workspace ~/.config/rffm ~/.config/systemd/user &&
-{ [ -e ~/rffm-wetspa/testbasins/examples/illinois-river.tar.xz ] || git -C ~/rffm-wetspa pull --ff-only; } &&
-{ [ -e ~/rffm-workspace/illinois-river ] || tar -xJf ~/rffm-wetspa/testbasins/examples/illinois-river.tar.xz -C ~/rffm-workspace; } &&
+{ [ -e ~/rffm-workspace/illinois-river ] || tar -xJf ~/wetspa-program/illinois-river.tar.xz -C ~/rffm-workspace; } &&
 { [ -e ~/.config/rffm/runner.toml ] || printf '%s\\n' 'workspace = "~/rffm-workspace"' 'api_url = "https://rffm.cloud"' > ~/.config/rffm/runner.toml; } &&
-{ [ -e ~/.config/systemd/user/rffm-runner.service ] || cp ~/rffm-simulation-engine/packaging/rffm-runner.service ~/.config/systemd/user/; } &&
+{ [ -e ~/.config/systemd/user/rffm-runner.service ] || grep -v RFFM_WETSPA_BIN ~/rffm-simulation-engine/packaging/rffm-runner.service > ~/.config/systemd/user/rffm-runner.service; } &&
 echo "Ready: the runner has its settings and an example basin."`
 
 /** Asks for the token itself, so that it is not kept in the history of the terminal. */

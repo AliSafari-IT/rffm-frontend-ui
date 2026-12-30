@@ -85,7 +85,7 @@ nano ~/.config/rffm/runner.toml`}</Code>
       <h2>2. Link the computer</h2>
       <ol>
         <li>
-          Open <Link to="/account/computer">Set up a computer</Link>. In step 2, type a name such as
+          Open <Link to="/account/computer">Set up a computer</Link>. In step 1, type a name such as
           Office PC and press “Link this computer”.
         </li>
         <li>
@@ -108,11 +108,12 @@ nano ~/.config/rffm/token`}</Code>
       <p>To try it, start it by hand. Stop it with Ctrl+C.</p>
       <Code>{`rffm-runner`}</Code>
       <p>
-        To let it start with your computer, use it as a service. The file expects the folders of
-        this guide, <code>~/rffm</code> and <code>~/rffm-wetspa</code>.
+        To let it start with your computer, use it as a service. The file expects the folder{' '}
+        <code>~/rffm</code> of this guide. The first command leaves out a line for people who build
+        the model themselves.
       </p>
       <Code>{`mkdir -p ~/.config/systemd/user
-cp ~/rffm-simulation-engine/packaging/rffm-runner.service ~/.config/systemd/user/
+grep -v RFFM_WETSPA_BIN ~/rffm-simulation-engine/packaging/rffm-runner.service > ~/.config/systemd/user/rffm-runner.service
 systemctl --user daemon-reload
 systemctl --user enable --now rffm-runner`}</Code>
       <p>

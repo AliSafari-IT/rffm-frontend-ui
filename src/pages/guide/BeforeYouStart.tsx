@@ -28,7 +28,7 @@ export function BeforeYouStart() {
             'On Windows, use WSL (Windows Subsystem for Linux). The runner can work on macOS too, but the steps in this guide are written for Linux.',
           ],
           ['Python', '3.11 or newer', 'For the model commands and the runner'],
-          ['Git, CMake and gfortran', 'Any recent version', 'To get the model and build it'],
+          ['Git', 'Any recent version', 'To get the runner and the map tool'],
           ['Docker', 'Any recent version', 'For the map tool, which brings its own QGIS'],
           [
             'Processor',
@@ -80,8 +80,9 @@ export function BeforeYouStart() {
         </li>
       </ol>
       <Note title="Access to the programs.">
-        The runner is public on GitHub, but the model and the map tool are not public yet. Ask the
-        admin to give your GitHub account access to them too.
+        With an approved account you can download the model, after you accept its licence. The
+        runner is public. The map tool is not public yet: ask the admin to give your GitHub account
+        access to it.
       </Note>
     </>
   )

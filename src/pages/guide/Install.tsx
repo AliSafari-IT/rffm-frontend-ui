@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
-import { GITHUB } from '../../data/computerSetup'
-import { Code, Note, Page } from './parts'
+import { GITHUB, TOOLS } from '../../data/computerSetup'
+import { Code, Note } from './parts'
 
 export function Install() {
   return (
@@ -15,48 +15,42 @@ export function Install() {
         tool.
       </Note>
 
-      <h2>1. Get the tools that build the model</h2>
+      <h2>1. Get the tools</h2>
       <p>On Ubuntu, Debian and WSL:</p>
-      <Code>{`sudo apt update
-sudo apt install git gh cmake gfortran python3-venv xz-utils`}</Code>
+      <Code>{TOOLS}</Code>
       <p>
-        On another Linux, install the packages with the same purpose: Git, the GitHub command line
-        program, CMake, the GNU Fortran compiler and Python 3.11 or newer.
+        On another Linux, install the packages with the same purpose. Python must be 3.11 or newer.
       </p>
 
-      <h2>2. Get the programs</h2>
+      <h2>2. Download the model</h2>
       <p>
-        The model and the map tool are not public yet. Ask the admin to give your GitHub account
-        access to them, and sign in to GitHub once in the terminal:
+        The Fortran code of the model is not public, so you get a program that is ready to run. Open{' '}
+        <Link to="/account/computer">Set up a computer</Link> with an approved account. Read and
+        accept the licence there, and press “download the file”. Then unpack it. This looks in the
+        folder <code>Downloads</code>:
       </p>
-      <Code>{GITHUB}</Code>
-      <p>Then get the programs:</p>
+      <Code>{`mkdir -p ~/wetspa-program
+rm -f ~/wetspa-program/*.whl
+tar -xzf ~/Downloads/wetspa-*-linux-x86_64.tar.gz -C ~/wetspa-program --strip-components 1`}</Code>
+      <p>
+        In WSL, your downloads are in <code>/mnt/c/Users/your-name/Downloads</code>. If you
+        downloaded it more than once, first delete the older files.
+      </p>
+      <Note title="Do not share the model.">
+        The licence does not allow it. Tell others about rffm.cloud, where they can ask for access
+        themselves.
+      </Note>
+
+      <h2>3. Get the runner</h2>
+      <p>You need it to start runs on this website:</p>
       <Code>{`cd ~
-git clone https://github.com/AliSafari-IT/rffm-wetspa.git
-git clone https://github.com/AliSafari-IT/rffm-simulation-engine.git
-git clone https://github.com/AliSafari-IT/rffm-data-pipeline.git`}</Code>
-      <p>
-        The first one is the model, the second the runner and the third the map tool. When GitHub
-        says that the first or the third does not exist, you do not have access yet. See{' '}
-        <Page to="before-you-start">Before you start</Page>. You can go on without the map tool, but
-        not without the model.
-      </p>
-
-      <h2>3. Build the model</h2>
-      <Code>{`cmake -S ~/rffm-wetspa/core -B ~/rffm-wetspa/build -DCMAKE_BUILD_TYPE=Release
-cmake --build ~/rffm-wetspa/build`}</Code>
-      <p>
-        This makes the program <code>~/rffm-wetspa/build/wetspa</code>.
-      </p>
+git clone https://github.com/AliSafari-IT/rffm-simulation-engine.git`}</Code>
 
       <h2>4. Install the commands</h2>
       <Code>{`python3 -m venv ~/rffm
-~/rffm/bin/pip install ~/rffm-wetspa/python ~/rffm-simulation-engine`}</Code>
-      <p>Now tell your terminal where everything is:</p>
-      <Code>{`cat >> ~/.bashrc <<'END'
-export PATH="$HOME/rffm/bin:$PATH"
-export RFFM_WETSPA_BIN="$HOME/rffm-wetspa/build/wetspa"
-END
+~/rffm/bin/pip install --force-reinstall ~/wetspa-program/*.whl ~/rffm-simulation-engine`}</Code>
+      <p>Now tell your terminal where they are:</p>
+      <Code>{`echo 'export PATH="$HOME/rffm/bin:$PATH"' >> ~/.bashrc
 source ~/.bashrc`}</Code>
 
       <h2>5. Test it with an example basin</h2>
@@ -66,7 +60,7 @@ source ~/.bashrc`}</Code>
         <strong>workspace</strong>, and unpack the example in it:
       </p>
       <Code>{`mkdir -p ~/rffm-workspace
-tar -xJf ~/rffm-wetspa/testbasins/examples/illinois-river.tar.xz -C ~/rffm-workspace
+tar -xJf ~/wetspa-program/illinois-river.tar.xz -C ~/rffm-workspace
 rffm-wetspa run ~/rffm-workspace/illinois-river/wetspa.json`}</Code>
       <p>
         The run takes about a minute. It ends with a list of scores, and the results are in{' '}
@@ -81,10 +75,20 @@ rffm-wetspa run ~/rffm-workspace/illinois-river/wetspa.json`}</Code>
       <p>
         The map tool makes the model maps from your own files. It uses QGIS inside Docker, so you do
         not have to install QGIS for it.{' '}
-        <a href="https://docs.docker.com/engine/install/">Install Docker</a> first, then build the
-        tool. The first time it downloads a few gigabytes.
+        <a href="https://docs.docker.com/engine/install/">Install Docker</a> first.
       </p>
-      <Code>{`cd ~/rffm-data-pipeline
+      <p>
+        The map tool is not public yet. Ask the admin to give your GitHub account access to it,
+        install the package <code>gh</code>, and sign in to GitHub once in the terminal:
+      </p>
+      <Code>{GITHUB}</Code>
+      <p>
+        Then get the tool and build it. When GitHub says that it does not exist, you do not have
+        access yet. The first time it downloads a few gigabytes.
+      </p>
+      <Code>{`cd ~
+git clone https://github.com/AliSafari-IT/rffm-data-pipeline.git
+cd ~/rffm-data-pipeline
 docker build -f docker/Dockerfile -t rffm-data-pipeline .`}</Code>
       <p>
         Add a short command for it. It lets the tool see your home folder, so your data must be
@@ -104,17 +108,24 @@ rffm-maps --help`}</Code>
       <h2>Update later</h2>
       <p>
         Update when no run is active, because a run that is stopped begins again. Your settings and
-        your basins stay as they are.
+        your basins stay as they are. First get the runner and the map tool:
       </p>
       <Code>{`systemctl --user stop rffm-runner
-git -C ~/rffm-wetspa pull
 git -C ~/rffm-simulation-engine pull
 git -C ~/rffm-data-pipeline pull
-cmake -S ~/rffm-wetspa/core -B ~/rffm-wetspa/build -DCMAKE_BUILD_TYPE=Release
-cmake --build ~/rffm-wetspa/build
-~/rffm/bin/pip install ~/rffm-wetspa/python ~/rffm-simulation-engine
-docker build -f ~/rffm-data-pipeline/docker/Dockerfile -t rffm-data-pipeline ~/rffm-data-pipeline
-systemctl --user start rffm-runner`}</Code>
+docker build -f ~/rffm-data-pipeline/docker/Dockerfile -t rffm-data-pipeline ~/rffm-data-pipeline`}</Code>
+      <p>
+        Then get the new model: paste the block “Model and runner” of{' '}
+        <Link to="/account/computer">Set up a computer</Link> again, or do steps 2 and 4 of this
+        page again without the last block. Start the runner at the end:
+      </p>
+      <Code>{'systemctl --user start rffm-runner'}</Code>
+      <Note title="Did you build the model from its source code before?">
+        Remove the line with <code>RFFM_WETSPA_BIN</code> from{' '}
+        <code>~/.config/systemd/user/rffm-runner.service</code> and from <code>~/.bashrc</code>, and
+        give the command <code>systemctl --user daemon-reload</code>. Otherwise the old model still
+        runs.
+      </Note>
       <p>
         If you start the runner by hand, stop it with Ctrl+C instead of the first line, and start it
         again at the end.

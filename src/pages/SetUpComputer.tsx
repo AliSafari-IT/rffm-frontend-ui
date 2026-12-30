@@ -1,10 +1,10 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { ModelersOnly } from '../components/ModelersOnly'
-import { api, type Computer } from '../data/api'
+import { Licensed } from '../components/Licensed'
+import { api, programUrl, type Computer } from '../data/api'
 import {
   CONFIGURE,
-  GITHUB,
   INSTALL,
   LOG,
   EXAMPLE,
@@ -14,6 +14,7 @@ import {
   TOOLS,
 } from '../data/computerSetup'
 import { agoText } from '../data/dates'
+import { megabytes } from '../data/programs'
 import { useAction } from '../data/useAction'
 import { isConnected, useLinked } from '../data/useBasins'
 import { useNow } from '../data/useNow'
@@ -46,8 +47,9 @@ function Steps() {
   return (
     <>
       <p className="lead">
-        Models run on your own computer, by a small program called the runner. Install it first,
-        then link the computer with a token, start the runner, and run a model.
+        Models run on your own computer, by a small program called the runner. Link the computer
+        with a token first, then install the model and the runner, start the runner, and run a
+        model.
       </p>
       <p>
         Do this on the computer that will run the models. It needs Linux, or{' '}
@@ -60,15 +62,15 @@ function Steps() {
         </p>
       )}
       <ol className="setup-steps">
-        <Step title="Install the model and the runner" done={connected}>
-          <Install />
-        </Step>
         <Step title="Link this computer with a token" done={connected}>
           {computer ? (
             <Token key={computer.id} computer={computer} token={token} onLinked={linked} />
           ) : (
             <LinkForm onLinked={linked} />
           )}
+        </Step>
+        <Step title="Install the model and the runner" done={connected}>
+          <Install />
         </Step>
         <Step title="Start the runner" done={connected}>
           <Start computer={computer} connected={connected} now={now} />
@@ -95,30 +97,37 @@ function Step(props: { title: string; done: boolean; children: ReactNode }) {
 
 function Install() {
   return (
-    <>
-      <p>
-        You do this once on each computer. Is the runner on this computer already? Then go on with
-        step 2.
-      </p>
-      <p>Install the tools that build the model. This is for Ubuntu, Debian and WSL:</p>
-      <Code name="Tools">{TOOLS}</Code>
-      <p>
-        The model is not public yet. Ask the admin to give your GitHub account access to it, and
-        sign in to GitHub once in the terminal:
-      </p>
-      <Code name="Sign in to GitHub">{GITHUB}</Code>
-      <p>Get the model and the runner, and build them. This takes a few minutes:</p>
-      <Code name="Model and runner">{INSTALL}</Code>
-      <p>
-        Make the settings of the runner, and get a real example basin. Your basins go in the folder{' '}
-        <code>rffm-workspace</code> in your home folder:
-      </p>
-      <Code name="Settings and example basin">{CONFIGURE}</Code>
-      <p>
-        The last two blocks each end with a line that starts with “Ready”. If you do not see it,
-        read the message above it, solve that, and paste the block again.
-      </p>
-    </>
+    <Licensed>
+      {(program) => (
+        <>
+          <p>
+            You do this once on each computer. Install these tools first. This is for Ubuntu, Debian
+            and WSL:
+          </p>
+          <Code name="Tools">{TOOLS}</Code>
+          <p>
+            Get the model and the runner. The command uses the token that you saved in step 1, and
+            takes a few minutes:
+          </p>
+          <Code name="Model and runner">{INSTALL}</Code>
+          <p>
+            Make the settings of the runner, and get a real example basin. Your basins go in the
+            folder <code>rffm-workspace</code> in your home folder:
+          </p>
+          <Code name="Settings and example basin">{CONFIGURE}</Code>
+          <p>
+            The last two blocks each end with a line that starts with “Ready”. If you do not see it,
+            read the message above it, solve that, and paste the block again.
+          </p>
+          <p className="muted">
+            To use the model without this website, you can also{' '}
+            <a href={programUrl(program.platform)}>download the file</a> of WetSpa {program.version}{' '}
+            ({megabytes(program.size)}), and follow <Page to="install">Install the model</Page> in
+            the guide.
+          </p>
+        </>
+      )}
+    </Licensed>
   )
 }
 
@@ -230,7 +239,7 @@ function Start(props: { computer: Computer | undefined; connected: boolean; now:
       <p>From now on the runner starts by itself when you sign in to the computer.</p>
       <Code name="Start the runner">{START}</Code>
       {!computer ? (
-        <p className="muted">First link the computer in step 2.</p>
+        <p className="muted">First link the computer in step 1.</p>
       ) : connected ? (
         <p role="status" className="connection">
           <span className="done">{computer.name} is connected.</span>
@@ -250,16 +259,12 @@ function Start(props: { computer: Computer | undefined; connected: boolean; now:
           <summary>It does not connect</summary>
           <ul>
             <li>
-              “Unit rffm-runner.service not found” means that step 1 is not finished. Paste its last
+              “Unit rffm-runner.service not found” means that step 2 is not finished. Paste its last
               block again.
             </li>
             <li>
               “Failed to connect to bus” in WSL means that systemd is off. Start the runner by hand
-              with{' '}
-              <code>
-                RFFM_WETSPA_BIN=~/rffm-wetspa/build/wetspa PATH=~/rffm/bin:$PATH rffm-runner
-              </code>
-              , and leave that terminal open.
+              with <code>PATH=~/rffm/bin:$PATH rffm-runner</code>, and leave that terminal open.
             </li>
             <li>For anything else, see what the runner says:</li>
           </ul>
@@ -310,7 +315,7 @@ function FirstRun({ computer, connected }: { computer?: Computer; connected: boo
       {missing && (
         <p className="note" role="status">
           The example basin is not in the list of {computer?.name} yet. The runner looks once a
-          minute. If it stays away, paste the last block of step 1 again.
+          minute. If it stays away, paste the last block of step 2 again.
         </p>
       )}
       <Problem text={error} />
