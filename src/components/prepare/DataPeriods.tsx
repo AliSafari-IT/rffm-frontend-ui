@@ -85,7 +85,7 @@ function PreparedDays({ prepared, flow }: SeriesDays) {
   const both = prepared && flow?.days && commonDays([prepared, flow.days])
   return (
     <div className="note">
-      {prepared && <p>The prepared series run from {periodText(...prepared)}.</p>}
+      {prepared && <p>The weather and flow series are set to {periodText(...prepared)}.</p>}
       {flow && <p>Measured flow: {text(flow.days)}.</p>}
       {both && <p>Choose both periods between {periodText(...both).replace(' to ', ' and ')}.</p>}
     </div>
