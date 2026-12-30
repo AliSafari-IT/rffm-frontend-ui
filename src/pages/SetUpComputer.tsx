@@ -98,7 +98,7 @@ function Step(props: { title: string; done: boolean; children: ReactNode }) {
 function Install() {
   return (
     <Licensed>
-      {(program) => (
+      {(program, windows) => (
         <>
           <p>
             You do this once on each computer. Install these tools first. This is for Ubuntu, Debian
@@ -125,6 +125,13 @@ function Install() {
             ({megabytes(program.size)}), and follow <Page to="install">Install the model</Page> in
             the guide.
           </p>
+          {windows && (
+            <p className="muted">
+              There is also <a href={programUrl(windows.platform)}>a file for Windows</a> (
+              {megabytes(windows.size)}), to use the model in PowerShell without WSL. It cannot take
+              runs from this website: only the runner can, and that needs WSL.
+            </p>
+          )}
         </>
       )}
     </Licensed>

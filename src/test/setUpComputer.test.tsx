@@ -87,7 +87,7 @@ describe('set up a computer', () => {
     fakeApi({
       'GET /me': [200, ada],
       'GET /runners': [200, [laptop]],
-      'GET /programs': () => [200, [now]],
+      'GET /programs': () => [200, [now, { ...now, platform: 'windows-x86_64' }]],
       'POST /programs/licence': (body) => {
         accepted.push(body)
         if (accepted.length === 1) {
@@ -116,6 +116,10 @@ describe('set up a computer', () => {
     expect(screen.getByRole('link', { name: 'download the file' })).toHaveAttribute(
       'href',
       '/api/programs/linux-x86_64',
+    )
+    expect(screen.getByRole('link', { name: 'a file for Windows' })).toHaveAttribute(
+      'href',
+      '/api/programs/windows-x86_64',
     )
   })
 
