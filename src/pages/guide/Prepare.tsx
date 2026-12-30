@@ -16,6 +16,20 @@ export function Prepare() {
         maps on one grid. For other maps, use the commands on this page.
       </Note>
 
+      <h2>Averages for each sub-basin</h2>
+      <p>
+        On that page, the step “Averages per subbasin (mean)” does the work of the old program{' '}
+        <code>mean.f90</code>. It gives the average of each parameter map for each sub-basin, as a
+        table and as a map, and writes <code>maps/averages.csv</code> and <code>maps/mean.txt</code>
+        . You can add one more <code>.asc</code> map of your own. In a terminal it is{' '}
+        <code>rffm-maps step PROJECT averages</code>, after the steps before it.
+      </p>
+      <p>
+        The step “Shared data and periods” writes the folder <code>basin-data</code>: the weather of
+        each sub-basin, the measured flow, and the years for calibration and validation. It belongs
+        to no model, so that other models can be compared with WetSpa on the same data later.
+      </p>
+
       <h2>1. Make a project folder</h2>
       <p>
         Keep your own files apart from the workspace of the runner. This guide uses{' '}

@@ -669,6 +669,16 @@ describe('the review', () => {
       within(summary()).getAllByText('Choose the calibration and validation periods'),
     ).toHaveLength(2)
   })
+
+  it('takes the periods of a project from the link', async () => {
+    fakeApi(answers({ 'GET /jobs/check-1/results': [200, long()] }))
+    const days = ['2001-01-01', '2003-12-31', '2004-01-01', '2006-12-31']
+    open(`${PAGE}?settings=oder/config.json&periods=${days.join()}`)
+    await vi.waitFor(() => {
+      const kept = JSON.parse(localStorage.getItem('rffm.calibration.a') ?? '{}')
+      expect(Object.values(kept.dates ?? {})).toEqual(days)
+    })
+  })
 })
 
 describe('the file of a check', () => {

@@ -22,11 +22,24 @@ export function MapToolNeeded({ computers }: { computers: Computer[] }) {
   return (
     <div className="note">
       <p>
-        <strong>{names} cannot make maps yet.</strong> Install the map tool beside the runner, and
-        update the runner. It needs no QGIS and no Docker.
+        <strong>To begin, install the map tool on one computer.</strong> {names} cannot make maps
+        yet. The maps are made there, so your data stay with you. Open a terminal on that computer
+        and paste these lines. They also update the runner. QGIS and Docker are not needed.
       </p>
       <pre className="code">{INSTALL}</pre>
-      <p>This page notices it by itself, about a minute later.</p>
+      <p>About a minute later this page shows your projects, and you can start a new one.</p>
     </div>
   )
 }
+
+/** The map tool on the computer is from before the tables per sub-basin. */
+export const MapToolOld = () => (
+  <details className="note">
+    <summary>
+      Your map tool is older than this page. Update it to get the averages per sub-basin and the
+      shared basin data.
+    </summary>
+    <pre className="code">{INSTALL}</pre>
+    <p>Then press “Read the project again”.</p>
+  </details>
+)

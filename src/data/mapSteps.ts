@@ -27,10 +27,25 @@ export interface MapNote {
   file: string | null
 }
 
+export interface StepTable {
+  name: string
+  title: string
+  /** In the folder of the project. */
+  file: string
+  /** The first column holds the numbers of the sub-basins on the map. */
+  per_subbasin: boolean
+  columns: { key: string; label: string; unit: string }[]
+  rows: (number | string | null)[][]
+  /** Rows of the file. The website gets no more than some thousands. */
+  total: number
+}
+
 export interface StepDone {
   at: string
   seconds: number
   maps: Record<string, MapNote>
+  /** Not there when the map tool is older. */
+  tables?: Record<string, { title: string; file: string }>
   files: string[]
   facts: [label: string, value: string][]
   notes: string[]
@@ -41,6 +56,8 @@ export interface MapStep {
   name: string
   title: string
   about: string
+  /** The part of the preparation. Not there when the map tool is older. */
+  group?: string
   optional: boolean
   status: StepStatus
   /** Why it waits, or must be done again. */
@@ -87,6 +104,7 @@ export interface MapStepResult {
   step: string
   project: MapProjectState
   previews: MapPreview[]
+  tables: StepTable[]
 }
 
 const EMPTY = 65535
@@ -100,7 +118,7 @@ export function readMapStep(file: unknown): MapStepResult {
   if (file.schema !== 1) {
     throw new ResultsFileError('This map step needs a newer version of the website.')
   }
-  const { project, previews } = file
+  const { project, previews, tables = [] } = file
   if (!isObject(project) || !Array.isArray(project.steps) || !Array.isArray(previews)) {
     throw damaged('it has no project')
   }
@@ -113,7 +131,64 @@ export function readMapStep(file: unknown): MapStepResult {
     step: String(file.step),
     project: project as unknown as MapProjectState,
     previews: previews.map(readPreview),
+    tables: readTables(tables),
   }
+}
+
+function readTables(raw: unknown): StepTable[] {
+  if (!Array.isArray(raw)) throw damaged('its tables cannot be read')
+  for (const table of raw as unknown[]) {
+    const fine =
+      isObject(table) &&
+      typeof table.name === 'string' &&
+      typeof table.file === 'string' &&
+      Array.isArray(table.columns) &&
+      Array.isArray(table.rows) &&
+      table.rows.every((row) => Array.isArray(row))
+    if (!fine) throw damaged('a table is not complete')
+  }
+  return raw as StepTable[]
+}
+
+/** The map of the sub-basins, with the numbers of one column of their table as its values. */
+export function mapOfColumn(sheds: MapPreview, table: StepTable, column: number): MapPreview {
+  const values = new Map<number, number>()
+  for (const row of table.rows) {
+    const [id, value] = [row[0], row[column]]
+    if (typeof id === 'number' && typeof value === 'number') values.set(id, value)
+  }
+  const all = [...values.values()]
+  const min = all.length ? all.reduce((a, b) => Math.min(a, b)) : null
+  const max = all.length ? all.reduce((a, b) => Math.max(a, b)) : null
+  const width = (max ?? 0) - (min ?? 0) || 1
+  const { label = '', unit = '' } = table.columns[column] ?? {}
+  return {
+    ...sheds,
+    title: label,
+    unit,
+    kind: 'values',
+    log: false,
+    min,
+    max,
+    numbers: sheds.numbers.map((id) => {
+      const value = values.get(id)
+      return value === undefined || min === null
+        ? EMPTY
+        : Math.round(((value - min) / width) * (EMPTY - 1))
+    }),
+  }
+}
+
+export const cellText = (value: number | string | null): string =>
+  typeof value === 'number' ? valueText({ kind: 'values', unit: '' }, value) : (value ?? '')
+
+/** The table as the CSV file that the map tool writes. */
+export function tableText({ columns, rows }: StepTable): string {
+  const cell = (value: number | string | null) => {
+    const text = String(value ?? '')
+    return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+  }
+  return [columns.map((c) => c.key), ...rows].map((row) => `${row.map(cell).join()}\n`).join('')
 }
 
 function readPreview(raw: unknown): MapPreview {
@@ -314,6 +389,15 @@ export function typedValue(option: StepOption, text: string): OptionValue {
 
 export const shownValue = (value: OptionValue): string =>
   value === null ? '' : Array.isArray(value) ? value.join(' ') : String(value)
+
+/** The periods of the project, for the link to a new calibration. Empty: not all are chosen. */
+export function periodQuery(periods: unknown): string {
+  if (!isObject(periods)) return ''
+  const { calibration, validation } = periods
+  const days = [calibration, validation].flatMap((ends) => (Array.isArray(ends) ? ends : []))
+  if (days.length !== 4 || !days.every((day) => typeof day === 'string')) return ''
+  return `&periods=${days.join()}`
+}
 
 /** The step to go on with: the first one that is not done, and else the last one. */
 export function nextStep(steps: MapStep[]): MapStep | undefined {

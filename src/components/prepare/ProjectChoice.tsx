@@ -7,6 +7,7 @@ import { useAction } from '../../data/useAction'
 import { useNow } from '../../data/useNow'
 import { MapToolNeeded } from './MapToolNeeded'
 import { OptionFields } from './OptionFields'
+import { Overview } from './Overview'
 
 /** The map projects on the linked computers, and the folders that can become one. */
 export function ProjectChoice({ computers }: { computers: Computer[] }) {
@@ -14,15 +15,27 @@ export function ProjectChoice({ computers }: { computers: Computer[] }) {
   const [chosen, setChosen] = useState<string>()
   if (computers.length === 0) {
     return (
-      <p className="note">
-        The maps are made on your own computer.{' '}
-        <Link to="/account/computer">Set up a computer</Link> first, then you can prepare your data
-        here.
-      </p>
+      <>
+        <p className="note">
+          The maps are made on your own computer.{' '}
+          <Link to="/account/computer">Set up a computer</Link> first, then you can prepare your
+          data here.
+        </p>
+        <h2>What you will do here</h2>
+        <Overview />
+      </>
     )
   }
   const telling = computers.filter((computer) => computer.projects)
-  if (telling.length === 0) return <MapToolNeeded computers={computers} />
+  if (telling.length === 0) {
+    return (
+      <>
+        <MapToolNeeded computers={computers} />
+        <h2>What you will do here</h2>
+        <Overview />
+      </>
+    )
+  }
   const folders = telling.flatMap((computer) => computer.projects?.folders ?? [])
   const folder = folders.find((each) => each.path === chosen)
   const names = telling.map((computer) => computer.name).join(' and ')
@@ -31,6 +44,10 @@ export function ProjectChoice({ computers }: { computers: Computer[] }) {
 
   return (
     <>
+      <details className="prepare-about" open={projects.length === 0}>
+        <summary>What you will do here, in five parts</summary>
+        <Overview />
+      </details>
       <h2>Your projects</h2>
       {projects.length === 0 && <p className="muted">There are no map projects on {names} yet.</p>}
       <ul className="rows">

@@ -11,7 +11,7 @@ import { SearchStep } from '../components/setup/SearchStep'
 import { api, folderOf, type User } from '../data/api'
 import { settingsFiles } from '../data/basinList'
 import { OBJECTIVE_CHOICES, sumRuns } from '../data/calibration'
-import { periodText } from '../data/dates'
+import { isDay, periodText } from '../data/dates'
 import {
   checkSetup,
   methodName,
@@ -44,6 +44,14 @@ export function NewCalibration() {
   )
 }
 
+/** The first and last day of the calibration, and of the validation. */
+function linkedDates(text: string | null): Setup['dates'] | undefined {
+  const days = text?.split(',') ?? []
+  if (days.length !== 4 || !days.every(isDay)) return undefined
+  const [calStart, calEnd, valStart, valEnd] = days as [string, string, string, string]
+  return { calStart, calEnd, valStart, valEnd }
+}
+
 function SetupPage({ user }: { user: User }) {
   const navigate = useNavigate()
   const [query, setQuery] = useSearchParams()
@@ -56,15 +64,21 @@ function SetupPage({ user }: { user: User }) {
   const started = useRef(false)
 
   // A link can name the basin: /runs/new-calibration?settings=<path>
+  // and also the periods of its project: &periods=<four days>
   const linked = query.get('settings')
+  const periods = query.get('periods')
   const known =
     basins.some((b) => b.path === linked) || files.some((f) => f.path === linked && !f.problem)
   useEffect(() => {
     if (!linked || !known) return
-    change((before) => withBasin(before, linked))
+    const dates = linkedDates(periods)
+    change((before) => {
+      const setup = withBasin(before, linked)
+      return dates ? { ...setup, dates, noValidation: false } : setup
+    })
     // Otherwise a reload would undo a later choice.
     void setQuery({ step: 'basin' }, { replace: true })
-  }, [linked, known, change, setQuery])
+  }, [linked, known, periods, change, setQuery])
 
   const basin = basins.find((b) => b.path === setup.path)
   const file = files.find((f) => f.path === setup.path)

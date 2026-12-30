@@ -5,9 +5,12 @@ import type { Computer, ModelRun } from '../data/api'
 import {
   cellOf,
   classColours,
+  mapOfColumn,
   paint,
+  periodQuery,
   placeAt,
   readMapStep,
+  tableText,
   typedValue,
   valueAt,
   valueText,
@@ -237,7 +240,10 @@ describe('choosing a project', () => {
   it('says how to install the map tool', async () => {
     api({}, [laptop({ features: ['inspection'], projects: null })])
     open('/prepare')
-    expect(await screen.findByText(/Laptop cannot make maps yet/)).toBeInTheDocument()
+    expect(await screen.findByText(/Laptop cannot make maps/)).toBeInTheDocument()
+    // What the page is for is clear before anything is installed.
+    expect(screen.getByRole('heading', { name: 'Basin data for every model' })).toBeInTheDocument()
+    expect(screen.getByText(/the mean.txt of mean.f90/)).toBeInTheDocument()
   })
 
   it('asks to link a computer first', async () => {
@@ -337,6 +343,93 @@ describe('the steps of a project', () => {
       await screen.findByRole('button', { name: 'Get the map from my computer' }),
     )
     expect(post.mock.lastCall?.[0]).toMatchObject({ options: { step: 'look', maps: ['flowacc'] } })
+  })
+
+  const table = {
+    name: 'averages',
+    title: 'Average of each map per subbasin',
+    file: 'maps/averages.csv',
+    per_subbasin: true,
+    columns: [
+      { key: 'subbasin', label: 'Subbasin', unit: '' },
+      { key: 'slope', label: 'Slope', unit: '%' },
+    ],
+    rows: [
+      [1, 2.5],
+      [2, 4.5],
+      [3, null],
+    ],
+    total: 3,
+  }
+  const averages = step('averages', 'done', {
+    group: 'WetSpa model',
+    done: {
+      ...done([]),
+      maps: { watershed: { title: 'Subcatchments', unit: '', log: false, file: null } },
+      tables: { averages: { title: table.title, file: table.file } },
+    },
+  })
+  const sheds = preview('watershed', 'classes', 2, [1, 2, 3, 65535], { max: 3 })
+
+  it('shows averages per sub-basin as a table and as a map', async () => {
+    api({
+      [JOBS]: [200, [job('j1', 'averages')]],
+      'GET /jobs/j1/results': [
+        200,
+        { ...result('averages', [averages], [sheds]), tables: [table] },
+      ],
+    })
+    open(PAGE)
+    const region = await screen.findByRole('region', { name: /^Table: Average/ })
+    expect(within(region).getByRole('cell', { name: '4.5' })).toBeInTheDocument()
+    expect(screen.getByText('WetSpa model')).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('Colour the sub-basins by'), 'Slope')
+    expect(screen.getByRole('img', { name: /Map: Slope/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Download averages.csv' })).toBeInTheDocument()
+
+    const read = readMapStep({ ...result('averages', [], [sheds]), tables: [table] })
+    const map = mapOfColumn(read.previews[0]!, read.tables[0]!, 1)
+    expect([0, 1].map((c) => valueAt(map, c, 0))).toEqual([2.5, 4.5])
+    expect([0, 1].map((c) => valueAt(map, c, 1))).toEqual([null, null])
+    expect(tableText(read.tables[0]!)).toBe('subbasin,slope\n1,2.5\n2,4.5\n3,\n')
+    expect(() => readMapStep({ ...result('x', []), tables: [{}] })).toThrow(/damaged/i)
+  })
+
+  it('asks the computer for tables that were made in the terminal', async () => {
+    const post = vi.fn<(body: unknown) => Answer>(() => [201, job('j2', 'look')])
+    api({
+      [JOBS]: [200, [job('j1', 'look')]],
+      'GET /jobs/j1/results': [200, result('look', [averages])],
+      'POST /jobs': post,
+    })
+    open(PAGE)
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Get the tables from my computer' }),
+    )
+    expect(post.mock.lastCall?.[0]).toMatchObject({
+      options: { step: 'look', maps: ['averages', 'watershed'] },
+    })
+  })
+
+  it('hands the periods of the project to the calibration', async () => {
+    const periods = {
+      calibration: ['2001-01-01', '2004-12-31'],
+      validation: ['2005-01-01', '2008-12-31'],
+    }
+    const steps = [
+      step('basin_data', 'done', { done: done([], { info: { periods } }) }),
+      step('package', 'done', { done: done([], { info: { config: 'run/wetspa.json' } }) }),
+    ]
+    api({
+      [JOBS]: [200, [job('j1', 'package')]],
+      'GET /jobs/j1/results': [200, result('package', steps)],
+    })
+    open(PAGE)
+    const link = await screen.findByRole('link', { name: 'Set up a calibration' })
+    expect(link.getAttribute('href')).toContain(
+      '&periods=2001-01-01,2004-12-31,2005-01-01,2008-12-31',
+    )
+    expect(periodQuery({ calibration: periods.calibration })).toBe('')
   })
 
   it('goes on to the calibration and the runs when the model is ready', async () => {
