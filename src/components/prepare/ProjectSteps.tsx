@@ -14,6 +14,7 @@ import {
 import { useAction } from '../../data/useAction'
 import { useMapProject } from '../../data/useMapProject'
 import { Connection } from '../Connection'
+import { DataPeriods, DaysToChoose } from './DataPeriods'
 import { MapToolNeeded, MapToolOld } from './MapToolNeeded'
 import { MapThumb, MapView } from './MapView'
 import { OptionFields } from './OptionFields'
@@ -59,6 +60,7 @@ export function ProjectSteps({ path, user, computers }: Props) {
       </p>
       <h2 className="project-name">{project?.name ?? folderOf(path)}</h2>
       <p className="muted">{path}</p>
+      {project && <DataPeriods project={project} />}
       {problems.map((text) => (
         <p key={text} role="alert" className="error">
           {text}
@@ -84,7 +86,7 @@ export function ProjectSteps({ path, user, computers }: Props) {
           </button>
         </>
       )}
-      {project && !project.steps.some((each) => each.group) && computers && <MapToolOld />}
+      {project && !project.series && computers && <MapToolOld />}
       {project && step && (
         <div className="prepare">
           <nav aria-label="Steps of the preparation" className="prepare-steps">
@@ -273,6 +275,7 @@ function Step(props: {
       )}
       {failed?.status === 'failed' && <Failure job={failed} />}
       <form className="start-form" onSubmit={run}>
+        {project && <DaysToChoose step={step} project={project} typed={typed} onType={type} />}
         {step.options.length > 0 && (
           <OptionFields
             options={step.options}

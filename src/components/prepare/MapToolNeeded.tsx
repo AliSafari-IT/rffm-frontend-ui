@@ -32,12 +32,12 @@ export function MapToolNeeded({ computers }: { computers: Computer[] }) {
   )
 }
 
-/** The map tool on the computer is from before the tables per sub-basin. */
+/** The project was last read by a map tool from before the days of the series. */
 export const MapToolOld = () => (
   <details className="note">
     <summary>
-      Your map tool is older than this page. Update it to get the averages per sub-basin and the
-      shared basin data.
+      This project was last read by an older map tool. Update the tool to see here which days your
+      data cover.
     </summary>
     <pre className="code">{INSTALL}</pre>
     <p>Then press “Read the project again”.</p>
