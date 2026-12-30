@@ -15,6 +15,12 @@ export function Install() {
         tool.
       </Note>
 
+      <Note title="Do you use Windows?">
+        With WSL, follow the steps below. Without WSL you can also run and calibrate the model in
+        PowerShell, but not start runs on this website: see{' '}
+        <a href="#windows">On Windows without WSL</a>.
+      </Note>
+
       <h2>1. Get the tools</h2>
       <p>On Ubuntu, Debian and WSL:</p>
       <Code>{TOOLS}</Code>
@@ -103,6 +109,28 @@ source ~/.bashrc
 rffm-maps --help`}</Code>
       <p>
         You see a list of commands, from <code>status</code> to <code>dmip2</code>.
+      </p>
+
+      <h2 id="windows">On Windows without WSL</h2>
+      <p>
+        Install <a href="https://www.python.org/downloads/">Python</a> 3.11 or newer. Open{' '}
+        <Link to="/account/computer">Set up a computer</Link>, accept the licence and download the
+        file for Windows. Then open PowerShell and unpack and install it:
+      </p>
+      <Code>{`mkdir $HOME\\wetspa-program -Force
+cd $HOME\\wetspa-program
+Remove-Item *.whl
+tar -xzf (Get-Item $HOME\\Downloads\\wetspa-*-windows-x86_64.tar.gz).FullName --strip-components 1
+py -m venv $HOME\\rffm
+& $HOME\\rffm\\Scripts\\pip install --force-reinstall (Get-Item *.whl).FullName`}</Code>
+      <p>Test it with the example basin. The run takes about a minute:</p>
+      <Code>{`mkdir $HOME\\rffm-workspace -Force
+& $HOME\\rffm\\Scripts\\python -m tarfile -e illinois-river.tar.xz $HOME\\rffm-workspace
+& $HOME\\rffm\\Scripts\\rffm-wetspa run $HOME\\rffm-workspace\\illinois-river\\wetspa.json`}</Code>
+      <p>
+        Where this guide says <code>rffm-wetspa</code>, write{' '}
+        <code>{'& $HOME\\rffm\\Scripts\\rffm-wetspa'}</code>. To update, do the first block again
+        with a newer file, after you delete the older one.
       </p>
 
       <h2>Update later</h2>
