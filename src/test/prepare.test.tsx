@@ -393,6 +393,17 @@ describe('the steps of a project', () => {
     expect([0, 1].map((c) => valueAt(map, c, 1))).toEqual([null, null])
     expect(tableText(read.tables[0]!)).toBe('subbasin,slope\n1,2.5\n2,4.5\n3,\n')
     expect(() => readMapStep({ ...result('x', []), tables: [{}] })).toThrow(/damaged/i)
+    for (const wrong of [{ columns: [null] }, { rows: [[1, {}]] }]) {
+      const tables = [{ ...table, ...wrong }]
+      expect(() => readMapStep({ ...result('x', []), tables })).toThrow(/damaged/i)
+    }
+  })
+
+  it('writes a table that a spreadsheet reads as plain cells', () => {
+    const rows = [['=1+1', '-2.5', -3, 'a\rb', 'a,b', null]]
+    const columns = [...'abcdef'].map((key) => ({ key, label: key, unit: '' }))
+    const text = tableText({ ...table, columns, rows })
+    expect(text).toBe('a,b,c,d,e,f\n\'=1+1,-2.5,-3,"a\rb","a,b",\n')
   })
 
   it('asks the computer for tables that were made in the terminal', async () => {

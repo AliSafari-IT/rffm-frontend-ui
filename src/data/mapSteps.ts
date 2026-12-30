@@ -135,6 +135,11 @@ export function readMapStep(file: unknown): MapStepResult {
   }
 }
 
+const isColumn = (raw: unknown) =>
+  isObject(raw) && [raw.key, raw.label, raw.unit].every((text) => typeof text === 'string')
+
+const isCell = (raw: unknown) => raw === null || typeof raw === 'string' || isNumber(raw)
+
 function readTables(raw: unknown): StepTable[] {
   if (!Array.isArray(raw)) throw damaged('its tables cannot be read')
   for (const table of raw as unknown[]) {
@@ -143,8 +148,9 @@ function readTables(raw: unknown): StepTable[] {
       typeof table.name === 'string' &&
       typeof table.file === 'string' &&
       Array.isArray(table.columns) &&
+      table.columns.every(isColumn) &&
       Array.isArray(table.rows) &&
-      table.rows.every((row) => Array.isArray(row))
+      table.rows.every((row) => Array.isArray(row) && row.every(isCell))
     if (!fine) throw damaged('a table is not complete')
   }
   return raw as StepTable[]
@@ -185,8 +191,11 @@ export const cellText = (value: number | string | null): string =>
 /** The table as the CSV file that the map tool writes. */
 export function tableText({ columns, rows }: StepTable): string {
   const cell = (value: number | string | null) => {
-    const text = String(value ?? '')
-    return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+    // A spreadsheet would run text such as =1+1 as a formula. The apostrophe stops that.
+    const formula =
+      typeof value === 'string' && /^[=+\-@\t\r]/.test(value) && Number.isNaN(Number(value))
+    const text = `${formula ? "'" : ''}${value ?? ''}`
+    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
   }
   return [columns.map((c) => c.key), ...rows].map((row) => `${row.map(cell).join()}\n`).join('')
 }

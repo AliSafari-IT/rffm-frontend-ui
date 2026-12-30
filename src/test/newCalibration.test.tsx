@@ -1,6 +1,7 @@
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { isDay } from '../data/dates'
 import type { ModelRunDetail } from '../data/api'
 import { fewestRuns } from '../data/calibration'
 import { perYear, readInspection } from '../data/inspection'
@@ -678,6 +679,16 @@ describe('the review', () => {
       const kept = JSON.parse(localStorage.getItem('rffm.calibration.a') ?? '{}')
       expect(Object.values(kept.dates ?? {})).toEqual(days)
     })
+  })
+
+  it('knows the days that do not exist', () => {
+    expect(['2001-02-29', '2004-02-29', '2004-02-30', '2004-13-01', ''].map(isDay)).toEqual([
+      false,
+      true,
+      false,
+      false,
+      false,
+    ])
   })
 })
 
