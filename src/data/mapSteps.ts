@@ -1,4 +1,5 @@
 /** The result of a map step (rffm-data-pipeline docs/steps.md, "Results file"). */
+import { isDay } from './dates'
 import { damaged, isNumber, isObject, ResultsFileError, type Json } from './resultsFile'
 
 export type StepStatus = 'todo' | 'waiting' | 'done' | 'outdated'
@@ -73,6 +74,9 @@ export interface MapProjectState {
   steps: MapStep[]
   /** The data files in the folder of the project. */
   files: string[]
+  /** The first and last day with data of each file with series. Not there when the map tool is
+   * older. */
+  series?: Record<string, [first: string, last: string]>
 }
 
 /** A map, thinned to at most a few hundred cells a side. */
@@ -126,6 +130,12 @@ export function readMapStep(file: unknown): MapStepResult {
     if (!isObject(step) || typeof step.name !== 'string' || !Array.isArray(step.options)) {
       throw damaged('a step is not complete')
     }
+  }
+  const { series } = project
+  const isDays = (days: unknown) =>
+    Array.isArray(days) && days.length === 2 && days.every((d) => typeof d === 'string' && isDay(d))
+  if (series !== undefined && !(isObject(series) && Object.values(series).every(isDays))) {
+    throw damaged('the days of its series cannot be read')
   }
   return {
     step: String(file.step),

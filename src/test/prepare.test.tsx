@@ -422,6 +422,76 @@ describe('the steps of a project', () => {
     })
   })
 
+  it('shows which days the data cover, and fills them in', async () => {
+    const dates = ['forcing.start', 'forcing.end'].map((key) => option(key, 'date'))
+    const files = {
+      'forcing.precipitation.series': 'p.csv',
+      'forcing.pet.series': 'e.csv',
+      'forcing.discharge.0.series': 'q.csv',
+    }
+    const forcing = step('forcing', 'todo', {
+      options: [
+        ...dates,
+        ...Object.entries(files).map(([key, value]) => option(key, 'file', { value })),
+      ],
+    })
+    const file = result('look', [forcing])
+    const project = {
+      ...file.project,
+      files: ['p.csv', 'e.csv', 'q.csv', 'late.csv'],
+      series: {
+        'p.csv': ['1995-10-01', '2006-09-30'],
+        'e.csv': ['1995-10-01', '2006-09-30'],
+        'q.csv': ['1995-10-03', '2006-09-30'],
+        'late.csv': ['2000-01-01', '2010-12-31'],
+      },
+    }
+    const post = vi.fn<(body: unknown) => Answer>(() => [201, job('j2', 'forcing')])
+    api({
+      [JOBS]: [200, [job('j1', 'look')]],
+      'GET /jobs/j1/results': [200, { ...file, project }],
+      'POST /jobs': post,
+    })
+    open(PAGE)
+    const top = await screen.findByRole('region', { name: 'Available data' })
+    expect(top).toHaveTextContent('Weather, available data1 Oct 1995 to 30 Sept 2006')
+    expect(top).toHaveTextContent('Measured flow, available data3 Oct 1995 to 30 Sept 2006')
+
+    // Another file that is chosen here counts at once.
+    await userEvent.selectOptions(screen.getByLabelText('forcing.pet.series'), 'late.csv')
+    await userEvent.click(screen.getByRole('button', { name: 'Use 1 Jan 2000 to 30 Sept 2006' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Run this step' }))
+    expect(post.mock.lastCall?.[0]).toMatchObject({
+      options: { set: { 'forcing.start': '2000-01-01', 'forcing.end': '2006-09-30' } },
+    })
+    const wrong = { ...file, project: { ...project, series: { 'p.csv': ['1995-10-01'] } } }
+    expect(() => readMapStep(wrong)).toThrow(/damaged/i)
+  })
+
+  it('shows between which days the calibration and validation can lie', async () => {
+    const forcing = step('forcing', 'done', {
+      options: [
+        option('forcing.start', 'date', { value: '1995-10-01' }),
+        option('forcing.end', 'date', { value: '2006-09-30' }),
+        option('forcing.discharge.0.series', 'file', { value: 'q.csv' }),
+      ],
+      done: done([]),
+    })
+    const periods = step('basin_data', 'todo', {
+      options: [option('periods.calibration_start', 'date')],
+    })
+    const file = result('look', [forcing, periods])
+    const project = { ...file.project, series: { 'q.csv': ['1995-10-03', '2007-01-31'] } }
+    api({
+      [JOBS]: [200, [job('j1', 'look')]],
+      'GET /jobs/j1/results': [200, { ...file, project }],
+    })
+    open(PAGE)
+    expect(
+      await screen.findByText('Choose both periods between 3 Oct 1995 and 30 Sept 2006.'),
+    ).toBeInTheDocument()
+  })
+
   it('hands the periods of the project to the calibration', async () => {
     const periods = {
       calibration: ['2001-01-01', '2004-12-31'],
