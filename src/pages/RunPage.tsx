@@ -129,7 +129,7 @@ function Facts({ run }: { run: ModelRunDetail }) {
     ['Type', RUN_TYPES[run.type]],
     ['Model', isModelRun(run) && modelName(run)],
     [isFloodRun(run) ? 'Flood model' : 'Settings file', run.config_path],
-    ['River flow', isFloodRun(run) && (run.options as RunConfig | null)?.boundaries?.[0]?.path],
+    ['River flow', isFloodRun(run) && flowOf(run.options as RunConfig | null)],
     ['Computer', run.runner],
     ['Objective', calibrates && OBJECTIVES[options.objective]],
     ['Method', calibrates && METHODS[options.method]],
@@ -218,6 +218,15 @@ function Status({ run }: { run: ModelRunDetail }) {
   )
 }
 
+const flowOf = (config: RunConfig | null) =>
+  config?.boundaries
+    ?.filter(({ type }) => type !== 'water_level')
+    .map((flow) =>
+      flow.type === 'inflow_file'
+        ? flow.path
+        : `${flow.name}: ${flow.value == null ? flow.path : `${flow.value} m³/s`}`,
+    )
+    .join('; ')
 const period = (value: DatePeriod | null | undefined) =>
   value ? periodText(value.start, value.end) : 'None'
 const limits = (range: { lower: number; upper: number } | undefined) =>

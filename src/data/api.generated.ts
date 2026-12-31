@@ -131,6 +131,323 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Projects
+         * @description List your projects, the last changed first and then by id. An admin sees everyone's, unless
+         *     `mine` is true.
+         */
+        get: operations["list_projects"];
+        put?: never;
+        /**
+         * Create Project
+         * @description Create a project. It is yours.
+         *
+         *     It holds no model files: `folder` only tells where they are on the computer.
+         */
+        post: operations["create_project"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View Project
+         * @description Show a project. One of someone else gives the same 404 as one that does not exist.
+         */
+        get: operations["view_project"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Project
+         * @description Delete an empty project: one without scenarios and uploaded files.
+         *
+         *     Archive any other, so that the origin of its results stays known. The files on the computer
+         *     stay.
+         */
+        delete: operations["delete_project"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Project
+         * @description Change or archive a project, with a JSON merge patch (RFC 7396).
+         *
+         *     A key that is left out stays, and null removes a value. `archived: true` hides the project
+         *     from the list, and refuses new scenarios, files and runs. Its runs and results stay, and
+         *     `archived: false` brings it back.
+         */
+        patch: operations["change_project"];
+        trace?: never;
+    };
+    "/api/projects/{project_id}/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Scenarios
+         * @description List the scenarios of a project, the last changed first and then by id.
+         */
+        get: operations["list_scenarios"];
+        put?: never;
+        /**
+         * Create Scenario
+         * @description Create a scenario, with the run config as revision 1. It starts nothing.
+         *
+         *     The config gets the same checks as in `validate_scenario`.
+         */
+        post: operations["create_scenario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenarios/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Validate Scenario
+         * @description Check a run config without storing it.
+         *
+         *     What the API can know: the form, the rules of RunConfig, the options of the model, and whether
+         *     you have the uploaded files that it names. A wrong config is a normal answer here, with
+         *     `valid: false`; the routes that store one answer 422. The files on the computer, and what the
+         *     adapter of the model refuses, are only checked when the run starts.
+         */
+        post: operations["validate_scenario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenarios/{scenario_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View Scenario
+         * @description Show a scenario with its latest revision.
+         */
+        get: operations["view_scenario"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Scenario
+         * @description Delete a scenario that never ran, with all its revisions. Archive one that has runs.
+         */
+        delete: operations["delete_scenario"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Scenario
+         * @description Rename or archive a scenario, with a JSON merge patch (RFC 7396).
+         *
+         *     The run config is never changed in place: add a revision.
+         */
+        patch: operations["change_scenario"];
+        trace?: never;
+    };
+    "/api/scenarios/{scenario_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Revisions
+         * @description List the revisions of a scenario, the newest first.
+         */
+        get: operations["list_revisions"];
+        put?: never;
+        /**
+         * Add Revision
+         * @description Change the run config, as a new revision.
+         *
+         *     `based_on` must be the latest revision. When someone else added one in the meantime, the
+         *     answer is 409 and nothing is lost. The `solver` stays that of the scenario.
+         */
+        post: operations["add_revision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenarios/{scenario_id}/revisions/{revision}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View Revision
+         * @description Show one revision. It never changes.
+         */
+        get: operations["view_revision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenarios/{scenario_id}/clone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clone Scenario
+         * @description Copy a revision to a new scenario, in the same project or another one.
+         *
+         *     The copy starts at revision 1 and remembers where it came from. An uploaded file that the
+         *     config names must be in the other project too.
+         */
+        post: operations["clone_scenario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenarios/{scenario_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Scenario Runs
+         * @description List the runs of a scenario, the newest first.
+         */
+        get: operations["list_scenario_runs"];
+        put?: never;
+        /**
+         * Run Scenario
+         * @description Run a revision, on one of your computers.
+         *
+         *     Queues a job of the type `run_model` with the config of that revision, as `create_job` does:
+         *     the same limits and runner features, and the same routes to follow, cancel and download it.
+         *     Sending the same `Idempotency-Key` again within a day returns the first job and starts nothing.
+         */
+        post: operations["run_scenario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/boundary-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Boundary Files
+         * @description List the uploaded files of a project, the newest first.
+         */
+        get: operations["list_boundary_files"];
+        put?: never;
+        /**
+         * Upload Boundary File
+         * @description Upload a time series or an inflow file.
+         *
+         *     A choice of the person, for a file that is not on the computer yet. The normal way stays a path
+         *     in the workspace, and then the data never leave the computer. The API checks the whole file
+         *     before it answers, and a file with a mistake is not kept. `about` is JSON in the form, next to
+         *     `file`. The file counts in the storage of the owner of the project.
+         */
+        post: operations["upload_boundary_file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boundary-files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View Boundary File
+         * @description Show what is known about a file.
+         */
+        get: operations["view_boundary_file"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Boundary File
+         * @description Delete a file.
+         *
+         *     409 while a revision of a scenario names it, because that revision could not run again. A run
+         *     that already started keeps its copy on the computer.
+         */
+        delete: operations["delete_boundary_file"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boundary-files/{file_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Boundary File
+         * @description Download the file as it was uploaded.
+         */
+        get: operations["download_boundary_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -338,6 +655,19 @@ export interface components {
              */
             sha256: string;
         };
+        /**
+         * Area
+         * @description Where the project is. The maps themselves stay on the computer.
+         */
+        Area: {
+            /** Bbox */
+            bbox?: number[] | null;
+            /**
+             * Crs
+             * @description The coordinate system of the maps
+             */
+            crs?: string | null;
+        };
         /** BasinList */
         "BasinList-Output": {
             /** Settings */
@@ -359,6 +689,94 @@ export interface components {
              * @default []
              */
             inflows: components["schemas"]["FoundInflow-Output"][];
+        };
+        /** BoundaryFileOut */
+        BoundaryFileOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "discharge" | "water_level" | "inflow_file";
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "m3/s" | "m";
+            /**
+             * Crs
+             * @description Only an inflow file names one
+             */
+            crs: string | null;
+            /**
+             * Vertical Datum
+             * @description Only of a water level
+             */
+            vertical_datum: string | null;
+            /**
+             * Media Type
+             * @enum {string}
+             */
+            media_type: "text/csv" | "application/json";
+            /**
+             * Size
+             * @description In bytes
+             */
+            size: number;
+            /** Sha256 */
+            sha256: string;
+            /**
+             * Workspace Path
+             * @description The `path` to write in the boundary of a run config. The runner puts the file there before the run
+             */
+            workspace_path: string;
+            /**
+             * Rows
+             * @description Of an inflow file: the number of time steps
+             */
+            rows: number;
+            /**
+             * First Time
+             * Format: date-time
+             * @description On the clock of the input data
+             */
+            first_time: string;
+            /**
+             * Last Time
+             * Format: date-time
+             */
+            last_time: string;
+            /**
+             * Step Seconds
+             * @description null when the steps differ
+             */
+            step_seconds: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** BoundaryFilePage */
+        BoundaryFilePage: {
+            /** Items */
+            items: components["schemas"]["BoundaryFileOut"][];
+            /**
+             * Next
+             * @description For `after`. null: this was the last page
+             */
+            next: string | null;
         };
         /** CalibrationOptions */
         "CalibrationOptions-Input": {
@@ -472,6 +890,31 @@ export interface components {
              */
             fingerprint: string | null;
         };
+        /** CloneRequest */
+        CloneRequest: {
+            /** Title */
+            title: string;
+            /**
+             * Revision
+             * @description Left out: the latest
+             */
+            revision?: number | null;
+            /**
+             * Project Id
+             * @description Left out: the same project
+             */
+            project_id?: string | null;
+        };
+        /** ConfigToCheck */
+        ConfigToCheck: {
+            /**
+             * Config
+             * @description A run config that can still be wrong, so its form is not demanded here
+             */
+            config: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+        };
         /**
          * Domain
          * @description Where the model is: the area with its prepared maps or mesh.
@@ -583,7 +1026,7 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 0.2.0
+             * @default 0.3.0
              */
             version: string;
         };
@@ -897,6 +1340,7 @@ export interface components {
             /** Simulated M3S */
             simulated_m3s: (number | null)[];
         };
+        NewBoundaryFile: components["schemas"]["NewDischarge"] | components["schemas"]["NewWaterLevel"] | components["schemas"]["NewInflowFile"];
         /** NewCalibration */
         NewCalibration: {
             /**
@@ -917,6 +1361,37 @@ export interface components {
              *     }
              */
             options?: components["schemas"]["CalibrationOptions-Input"];
+        };
+        /**
+         * NewDischarge
+         * @description Flow into the model at one place, from a CSV file with the columns time and value.
+         */
+        NewDischarge: {
+            /** Name */
+            name: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "discharge";
+            /**
+             * Unit
+             * @constant
+             */
+            unit: "m3/s";
+        };
+        /**
+         * NewInflowFile
+         * @description River flow at one or more points, from a JSON file of `rffm-flood inflow`.
+         */
+        NewInflowFile: {
+            /** Name */
+            name: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "inflow_file";
         };
         /** NewInspection */
         NewInspection: {
@@ -953,6 +1428,33 @@ export interface components {
             type: "run_model";
             config: components["schemas"]["RunConfig-Input"];
         };
+        /** NewProject */
+        NewProject: {
+            /** Title */
+            title: string;
+            /** Description */
+            description?: string | null;
+            /** @default {} */
+            area?: components["schemas"]["Area"];
+            /** Computer Id */
+            computer_id?: string | null;
+            /** Folder */
+            folder?: string | null;
+        };
+        /** NewRevision */
+        NewRevision: {
+            /**
+             * Based On
+             * @description The latest revision, which the person changed
+             */
+            based_on: number;
+            /**
+             * Note
+             * @description What changed, in the words of the person
+             */
+            note?: string | null;
+            config: components["schemas"]["RunConfig-Input"];
+        };
         /** NewRun */
         NewRun: {
             /**
@@ -970,6 +1472,43 @@ export interface components {
              * @description A name for the computer
              */
             name: string;
+        };
+        /** NewScenario */
+        NewScenario: {
+            /** Title */
+            title: string;
+            config: components["schemas"]["RunConfig-Input"];
+        };
+        /** NewScenarioRun */
+        NewScenarioRun: {
+            /**
+             * Revision
+             * @description Named always, so that nobody runs a change that they have not seen
+             */
+            revision: number;
+        };
+        /**
+         * NewWaterLevel
+         * @description The water level at one place, from a CSV file with the columns time and value.
+         */
+        NewWaterLevel: {
+            /** Name */
+            name: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "water_level";
+            /**
+             * Unit
+             * @constant
+             */
+            unit: "m";
+            /**
+             * Vertical Datum
+             * @description Such as NAVD88. It must be that of the domain, and the API cannot compare the two
+             */
+            vertical_datum: string;
         };
         /** Period */
         Period: {
@@ -1036,7 +1575,7 @@ export interface components {
             code: string;
             /**
              * Errors
-             * @description Only with the code validation_failed: everything that is wrong
+             * @description Only with the codes validation_failed and invalid_boundary_file: what is wrong, and where
              * @default null
              */
             errors?: components["schemas"]["FieldError"][] | null;
@@ -1118,6 +1657,20 @@ export interface components {
             /** Warnings */
             warnings: string[] | null;
         };
+        /** ProjectChange */
+        ProjectChange: {
+            /** Title */
+            title?: string;
+            /** Description */
+            description?: string | null;
+            area?: components["schemas"]["Area"] | null;
+            /** Computer Id */
+            computer_id?: string | null;
+            /** Folder */
+            folder?: string | null;
+            /** Archived */
+            archived?: boolean;
+        };
         /** ProjectList */
         "ProjectList-Output": {
             /** Projects */
@@ -1128,6 +1681,57 @@ export interface components {
              * @default []
              */
             folders: components["schemas"]["MapFolder-Output"][];
+        };
+        /** ProjectOut */
+        ProjectOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Owner Id
+             * Format: uuid
+             */
+            owner_id: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string | null;
+            area: components["schemas"]["Area"];
+            /**
+             * Computer Id
+             * @description The linked computer with the files. null when it was unlinked
+             */
+            computer_id: string | null;
+            /**
+             * Folder
+             * @description Inside the workspace of that computer
+             */
+            folder: string | null;
+            /** Archived */
+            archived: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             * @description The last change of what is shown here
+             */
+            updated_at: string;
+        };
+        /** ProjectPage */
+        ProjectPage: {
+            /** Items */
+            items: components["schemas"]["ProjectOut"][];
+            /**
+             * Next
+             * @description For `after`. null: this was the last page
+             */
+            next: string | null;
         };
         /** Range */
         Range: {
@@ -1147,6 +1751,56 @@ export interface components {
             schema: 1;
         } & {
             [key: string]: unknown;
+        };
+        /** RevisionName */
+        RevisionName: {
+            /**
+             * Scenario Id
+             * Format: uuid
+             */
+            scenario_id: string;
+            /** Revision */
+            revision: number;
+        };
+        /** RevisionOut */
+        RevisionOut: {
+            /**
+             * Scenario Id
+             * Format: uuid
+             */
+            scenario_id: string;
+            /** Revision */
+            revision: number;
+            /** Based On */
+            based_on: number | null;
+            /** Note */
+            note: string | null;
+            config: components["schemas"]["RunConfig-Output"];
+            /**
+             * Config Sha256
+             * @description Of the config as JSON in UTF-8, with sorted keys and no spaces. It names the config, and says nothing about what is in the files that the config names
+             */
+            config_sha256: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+        };
+        /** RevisionPage */
+        RevisionPage: {
+            /** Items */
+            items: components["schemas"]["RevisionOut"][];
+            /**
+             * Next
+             * @description For `after`. null: this was the last page
+             */
+            next: string | null;
         };
         /**
          * RunConfig
@@ -1281,7 +1935,7 @@ export interface components {
             version: string | null;
             /**
              * Features
-             * @description Known: inspection, calibration_setup, map_steps
+             * @description Known: inspection, calibration_setup, map_steps, uploads, and model_ with the id of each model
              */
             features: string[];
             /** @description The settings files on it. Empty when its runner does not tell them */
@@ -1322,7 +1976,7 @@ export interface components {
             version: string | null;
             /**
              * Features
-             * @description Known: inspection, calibration_setup, map_steps
+             * @description Known: inspection, calibration_setup, map_steps, uploads, and model_ with the id of each model
              */
             features: string[];
             /** @description The settings files on it. Empty when its runner does not tell them */
@@ -1344,6 +1998,119 @@ export interface components {
              * @description Shown only now. Save it in the token file of the runner.
              */
             token: string;
+        };
+        /** ScenarioChange */
+        ScenarioChange: {
+            /** Title */
+            title?: string;
+            /** Archived */
+            archived?: boolean;
+        };
+        /** ScenarioOut */
+        ScenarioOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Solver
+             * @description Of every revision. Another model is another scenario
+             */
+            solver: string;
+            /** Latest Revision */
+            latest_revision: number;
+            /** @description null as well when that scenario was deleted */
+            cloned_from: components["schemas"]["RevisionName"] | null;
+            /** Archived */
+            archived: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ScenarioPage */
+        ScenarioPage: {
+            /** Items */
+            items: components["schemas"]["ScenarioOut"][];
+            /**
+             * Next
+             * @description For `after`. null: this was the last page
+             */
+            next: string | null;
+        };
+        /** ScenarioRunOut */
+        ScenarioRunOut: {
+            /**
+             * Scenario Id
+             * Format: uuid
+             */
+            scenario_id: string;
+            /** Revision */
+            revision: number;
+            /** Config Sha256 */
+            config_sha256: string;
+            job: components["schemas"]["JobSummary"];
+        };
+        /** ScenarioRunPage */
+        ScenarioRunPage: {
+            /** Items */
+            items: components["schemas"]["ScenarioRunOut"][];
+            /**
+             * Next
+             * @description For `after`. null: this was the last page
+             */
+            next: string | null;
+        };
+        /** ScenarioWithRevision */
+        ScenarioWithRevision: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Solver
+             * @description Of every revision. Another model is another scenario
+             */
+            solver: string;
+            /** Latest Revision */
+            latest_revision: number;
+            /** @description null as well when that scenario was deleted */
+            cloned_from: components["schemas"]["RevisionName"] | null;
+            /** Archived */
+            archived: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            latest: components["schemas"]["RevisionOut"];
         };
         /** Sensitivity */
         "Sensitivity-Output": {
@@ -1566,6 +2333,18 @@ export interface components {
              */
             status: "none" | "pending" | "approved" | "rejected" | "suspended" | "revoked";
         };
+        /** Validation */
+        Validation: {
+            /** Valid */
+            valid: boolean;
+            /** Problems */
+            problems: components["schemas"]["FieldError"][];
+            /**
+             * Not Checked
+             * @description What only the computer can find out
+             */
+            not_checked: ("files" | "model_support")[];
+        };
     };
     responses: never;
     parameters: never;
@@ -1593,7 +2372,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "status": "ok",
-                     *       "version": "0.2.0"
+                     *       "version": "0.3.0"
                      *     }
                      */
                     "application/json": components["schemas"]["Health"];
@@ -1835,7 +2614,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description `daily_limit_reached`: The person started the most jobs that a day allows. `storage_limit_reached`: The person has no space left for results */
+            /** @description `daily_limit_reached`: The person started the most jobs that a day allows. `storage_limit_reached`: The person has no space left for results and uploaded files */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -2392,6 +3171,2480 @@ export interface operations {
             };
         };
     };
+    list_projects: {
+        parameters: {
+            query?: {
+                /** @description The `next` of the page before. Left out: the first page. A text that the API did not make gives 422 */
+                after?: string | null;
+                limit?: number;
+                /** @description Leave out what others own. Only matters to an admin */
+                mine?: boolean;
+                /** @description true shows only what is archived */
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "id": "a1c5e9d3-7b2f-4c86-8e0a-3f5d7b9c1e24",
+                     *           "owner_id": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *           "title": "Mill Creek floods",
+                     *           "description": "Spring floods between the bridge and the mill.",
+                     *           "area": {
+                     *             "bbox": [
+                     *               -94.62,
+                     *               35.91,
+                     *               -94.31,
+                     *               36.14
+                     *             ],
+                     *             "crs": "EPSG:32615"
+                     *           },
+                     *           "computer_id": "e81d5a3c-6f27-4b98-b3d4-52a7c9f06e1b",
+                     *           "folder": "mill-creek",
+                     *           "archived": false,
+                     *           "created_at": "2026-03-02T09:00:00Z",
+                     *           "updated_at": "2026-03-02T09:00:00Z"
+                     *         }
+                     *       ],
+                     *       "next": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ProjectPage"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_project: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewProject"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    /** @description Names this state, for If-Match */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "a1c5e9d3-7b2f-4c86-8e0a-3f5d7b9c1e24",
+                     *       "owner_id": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *       "title": "Mill Creek floods",
+                     *       "description": "Spring floods between the bridge and the mill.",
+                     *       "area": {
+                     *         "bbox": [
+                     *           -94.62,
+                     *           35.91,
+                     *           -94.31,
+                     *           36.14
+                     *         ],
+                     *         "crs": "EPSG:32615"
+                     *       },
+                     *       "computer_id": "e81d5a3c-6f27-4b98-b3d4-52a7c9f06e1b",
+                     *       "folder": "mill-creek",
+                     *       "archived": false,
+                     *       "created_at": "2026-03-02T09:00:00Z",
+                     *       "updated_at": "2026-03-02T09:00:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    view_project: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Names this state, for If-Match */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "a1c5e9d3-7b2f-4c86-8e0a-3f5d7b9c1e24",
+                     *       "owner_id": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *       "title": "Mill Creek floods",
+                     *       "description": "Spring floods between the bridge and the mill.",
+                     *       "area": {
+                     *         "bbox": [
+                     *           -94.62,
+                     *           35.91,
+                     *           -94.31,
+                     *           36.14
+                     *         ],
+                     *         "crs": "EPSG:32615"
+                     *       },
+                     *       "computer_id": "e81d5a3c-6f27-4b98-b3d4-52a7c9f06e1b",
+                     *       "folder": "mill-creek",
+                     *       "archived": false,
+                     *       "created_at": "2026-03-02T09:00:00Z",
+                     *       "updated_at": "2026-03-02T09:00:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `project_not_found`: There is no project with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_project: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `project_not_found`: There is no project with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `not_empty`: The project still has scenarios or uploaded files */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_project: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag that the person saw. With it, a change by someone else in between gives 412 and is not overwritten */
+                "If-Match"?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": components["schemas"]["ProjectChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Names this state, for If-Match */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "a1c5e9d3-7b2f-4c86-8e0a-3f5d7b9c1e24",
+                     *       "owner_id": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *       "title": "Mill Creek floods",
+                     *       "description": "Spring floods between the bridge and the mill.",
+                     *       "area": {
+                     *         "bbox": [
+                     *           -94.62,
+                     *           35.91,
+                     *           -94.31,
+                     *           36.14
+                     *         ],
+                     *         "crs": "EPSG:32615"
+                     *       },
+                     *       "computer_id": "e81d5a3c-6f27-4b98-b3d4-52a7c9f06e1b",
+                     *       "folder": "mill-creek",
+                     *       "archived": true,
+                     *       "created_at": "2026-03-02T09:00:00Z",
+                     *       "updated_at": "2026-03-02T09:00:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `project_not_found`: There is no project with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `changed_meanwhile`: It was changed after the state that `If-Match` names */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_scenarios: {
+        parameters: {
+            query?: {
+                /** @description The `next` of the page before. Left out: the first page. A text that the API did not make gives 422 */
+                after?: string | null;
+                limit?: number;
+                /** @description true shows only what is archived */
+                archived?: boolean;
+                /** @description Only of this model */
+                solver?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "id": "d4b8f2a6-0e3c-4759-b1d7-6a8c0e2f4b13",
+                     *           "project_id": "a1c5e9d3-7b2f-4c86-8e0a-3f5d7b9c1e24",
+                     *           "title": "Spring flood 2021",
+                     *           "solver": "sfincs",
+                     *           "latest_revision": 1,
+                     *           "cloned_from": null,
+                     *           "archived": false,
+                     *           "created_at": "2026-03-02T09:10:00Z",
+                     *           "updated_at": "2026-03-02T09:10:00Z"
+                     *         }
+                     *       ],
+                     *       "next": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ScenarioPage"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `project_not_found`: There is no project with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_scenario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewScenario"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    /** @description Names this state, for If-Match */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "d4b8f2a6-0e3c-4759-b1d7-6a8c0e2f4b13",
+                     *       "project_id": "a1c5e9d3-7b2f-4c86-8e0a-3f5d7b9c1e24",
+                     *       "title": "Spring flood 2021",
+                     *       "solver": "sfincs",
+                     *       "latest_revision": 1,
+                     *       "cloned_from": null,
+                     *       "archived": false,
+                     *       "created_at": "2026-03-02T09:10:00Z",
+                     *       "updated_at": "2026-03-02T09:10:00Z",
+                     *       "latest": {
+                     *         "scenario_id": "d4b8f2a6-0e3c-4759-b1d7-6a8c0e2f4b13",
+                     *         "revision": 1,
+                     *         "based_on": null,
+                     *         "note": null,
+                     *         "config": {
+                     *           "format": "rffm-run",
+                     *           "schema": 1,
+                     *           "solver": "sfincs",
+                     *           "title": "Spring flood at Mill Creek",
+                     *           "domain": {
+                     *             "path": "mill-creek/flood",
+                     *             "crs": null
+                     *           },
+                     *           "inputs": {},
+                     *           "boundaries": [
+                     *             {
+                     *               "type": "inflow_file",
+                     *               "path": "mill-creek/runs/spring/inflow.json"
+                     *             }
+                     *           ],
+                     *           "time": {
+                     *             "start": "2021-04-22T00:00:00",
+                     *             "end": "2021-04-27T00:00:00"
+                     *           },
+                     *           "outputs": [
+                     *             {
+                     *               "type": "map",
+                     *               "variable": "water_depth",
+                     *               "statistic": "max",
+                     *               "window": null
+                     *             }
+                     *           ],
+                     *           "options": {
+                     *             "advection": true
+                     *           }
+                     *         },
+                     *         "config_sha256": "9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b",
+                     *         "created_at": "2026-03-02T09:10:00Z",
+                     *         "created_by": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ScenarioWithRevision"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `project_not_found`: There is no project with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `archived`: The project or the scenario is archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    validate_scenario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigToCheck"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "valid": false,
+                     *       "problems": [
+                     *         {
+                     *           "type": "value_error",
+                     *           "loc": [
+                     *             "body",
+                     *             "config",
+                     *             "time"
+                     *           ],
+                     *           "msg": "Value error, the end must be after the start"
+                     *         }
+                     *       ],
+                     *       "not_checked": [
+                     *         "files",
+                     *         "model_support"
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Validation"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    view_scenario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Names this state, for If-Match */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "d4b8f2a6-0e3c-4759-b1d7-6a8c0e2f4b13",
+                     *       "project_id": "a1c5e9d3-7b2f-4c86-8e0a-3f5d7b9c1e24",
+                     *       "title": "Spring flood 2021",
+                     *       "solver": "sfincs",
+                     *       "latest_revision": 1,
+                     *       "cloned_from": null,
+                     *       "archived": false,
+                     *       "created_at": "2026-03-02T09:10:00Z",
+                     *       "updated_at": "2026-03-02T09:10:00Z",
+                     *       "latest": {
+                     *         "scenario_id": "d4b8f2a6-0e3c-4759-b1d7-6a8c0e2f4b13",
+                     *         "revision": 1,
+                     *         "based_on": null,
+                     *         "note": null,
+                     *         "config": {
+                     *           "format": "rffm-run",
+                     *           "schema": 1,
+                     *           "solver": "sfincs",
+                     *           "title": "Spring flood at Mill Creek",
+                     *           "domain": {
+                     *             "path": "mill-creek/flood",
+                     *             "crs": null
+                     *           },
+                     *           "inputs": {},
+                     *           "boundaries": [
+                     *             {
+                     *               "type": "inflow_file",
+                     *               "path": "mill-creek/runs/spring/inflow.json"
+                     *             }
+                     *           ],
+                     *           "time": {
+                     *             "start": "2021-04-22T00:00:00",
+                     *             "end": "2021-04-27T00:00:00"
+                     *           },
+                     *           "outputs": [
+                     *             {
+                     *               "type": "map",
+                     *               "variable": "water_depth",
+                     *               "statistic": "max",
+                     *               "window": null
+                     *             }
+                     *           ],
+                     *           "options": {
+                     *             "advection": true
+                     *           }
+                     *         },
+                     *         "config_sha256": "9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b",
+                     *         "created_at": "2026-03-02T09:10:00Z",
+                     *         "created_by": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ScenarioWithRevision"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `scenario_not_found`: There is no scenario with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_scenario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `scenario_not_found`: There is no scenario with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `has_runs`: The scenario has runs, whose origin must stay known */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_scenario: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag that the person saw. With it, a change by someone else in between gives 412 and is not overwritten */
+                "If-Match"?: string | null;
+            };
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": components["schemas"]["ScenarioChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Names this state, for If-Match */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "d4b8f2a6-0e3c-4759-b1d7-6a8c0e2f4b13",
+                     *       "project_id": "a1c5e9d3-7b2f-4c86-8e0a-3f5d7b9c1e24",
+                     *       "title": "Flood of April 2021",
+                     *       "solver": "sfincs",
+                     *       "latest_revision": 1,
+                     *       "cloned_from": null,
+                     *       "archived": false,
+                     *       "created_at": "2026-03-02T09:10:00Z",
+                     *       "updated_at": "2026-03-02T09:10:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ScenarioOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `scenario_not_found`: There is no scenario with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `changed_meanwhile`: It was changed after the state that `If-Match` names */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_revisions: {
+        parameters: {
+            query?: {
+                /** @description The `next` of the page before. Left out: the first page. A text that the API did not make gives 422 */
+                after?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "scenario_id": "d4b8f2a6-0e3c-4759-b1d7-6a8c0e2f4b13",
+                     *           "revision": 2,
+                     *           "based_on": 1,
+                     *           "note": "Two days more, for the water to leave the fields",
+                     *           "config": {
+                     *             "format": "rffm-run",
+                     *             "schema": 1,
+                     *             "solver": "sfincs",
+                     *             "title": "Spring flood at Mill Creek",
+                     *             "domain": {
+                     *               "path": "mill-creek/flood",
+                     *               "crs": null
+                     *             },
+                     *             "inputs": {},
+                     *             "boundaries": [
+                     *               {
+                     *                 "type": "inflow_file",
+                     *                 "path": "mill-creek/runs/spring/inflow.json"
+                     *               }
+                     *             ],
+                     *             "time": {
+                     *               "start": "2021-04-22T00:00:00",
+                     *               "end": "2021-04-29T00:00:00"
+                     *             },
+                     *             "outputs": [
+                     *               {
+                     *                 "type": "map",
+                     *                 "variable": "water_depth",
+                     *                 "statistic": "max",
+                     *                 "window": null
+                     *               }
+                     *             ],
+                     *             "options": {
+                     *               "advection": true
+                     *             }
+                     *           },
+                     *           "config_sha256": "41d741d741d741d741d741d741d741d741d741d741d741d741d741d741d741d7",
+                     *           "created_at": "2026-03-02T10:20:00Z",
+                     *           "created_by": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11"
+                     *         },
+                     *         {
+                     *           "scenario_id": "d4b8f2a6-0e3c-4759-b1d7-6a8c0e2f4b13",
+                     *           "revision": 1,
+                     *           "based_on": null,
+                     *           "note": null,
+                     *           "config": {
+                     *             "format": "rffm-run",
+                     *             "schema": 1,
+                     *             "solver": "sfincs",
+                     *             "title": "Spring flood at Mill Creek",
+                     *             "domain": {
+                     *               "path": "mill-creek/flood",
+                     *               "crs": null
+                     *             },
+                     *             "inputs": {},
+                     *             "boundaries": [
+                     *               {
+                     *                 "type": "inflow_file",
+                     *                 "path": "mill-creek/runs/spring/inflow.json"
+                     *               }
+                     *             ],
+                     *             "time": {
+                     *               "start": "2021-04-22T00:00:00",
+                     *               "end": "2021-04-27T00:00:00"
+                     *             },
+                     *             "outputs": [
+                     *               {
+                     *                 "type": "map",
+                     *                 "variable": "water_depth",
+                     *                 "statistic": "max",
+                     *                 "window": null
+                     *               }
+                     *             ],
+                     *             "options": {
+                     *               "advection": true
+                     *             }
+                     *           },
+                     *           "config_sha256": "9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b",
+                     *           "created_at": "2026-03-02T09:10:00Z",
+                     *           "created_by": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11"
+                     *         }
+                     *       ],
+                     *       "next": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["RevisionPage"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `scenario_not_found`: There is no scenario with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    add_revision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewRevision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "scenario_id": "d4b8f2a6-0e3c-4759-b1d7-6a8c0e2f4b13",
+                     *       "revision": 2,
+                     *       "based_on": 1,
+                     *       "note": "Two days more, for the water to leave the fields",
+                     *       "config": {
+                     *         "format": "rffm-run",
+                     *         "schema": 1,
+                     *         "solver": "sfincs",
+                     *         "title": "Spring flood at Mill Creek",
+                     *         "domain": {
+                     *           "path": "mill-creek/flood",
+                     *           "crs": null
+                     *         },
+                     *         "inputs": {},
+                     *         "boundaries": [
+                     *           {
+                     *             "type": "inflow_file",
+                     *             "path": "mill-creek/runs/spring/inflow.json"
+                     *           }
+                     *         ],
+                     *         "time": {
+                     *           "start": "2021-04-22T00:00:00",
+                     *           "end": "2021-04-29T00:00:00"
+                     *         },
+                     *         "outputs": [
+                     *           {
+                     *             "type": "map",
+                     *             "variable": "water_depth",
+                     *             "statistic": "max",
+                     *             "window": null
+                     *           }
+                     *         ],
+                     *         "options": {
+                     *           "advection": true
+                     *         }
+                     *       },
+                     *       "config_sha256": "41d741d741d741d741d741d741d741d741d741d741d741d741d741d741d741d7",
+                     *       "created_at": "2026-03-02T10:20:00Z",
+                     *       "created_by": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["RevisionOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `scenario_not_found`: There is no scenario with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `revision_conflict`: Someone added a newer revision, so read that one first. `solver_changed`: The scenario is of another model, and a scenario keeps its model. `archived`: The project or the scenario is archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    view_revision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+                revision: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "scenario_id": "d4b8f2a6-0e3c-4759-b1d7-6a8c0e2f4b13",
+                     *       "revision": 1,
+                     *       "based_on": null,
+                     *       "note": null,
+                     *       "config": {
+                     *         "format": "rffm-run",
+                     *         "schema": 1,
+                     *         "solver": "sfincs",
+                     *         "title": "Spring flood at Mill Creek",
+                     *         "domain": {
+                     *           "path": "mill-creek/flood",
+                     *           "crs": null
+                     *         },
+                     *         "inputs": {},
+                     *         "boundaries": [
+                     *           {
+                     *             "type": "inflow_file",
+                     *             "path": "mill-creek/runs/spring/inflow.json"
+                     *           }
+                     *         ],
+                     *         "time": {
+                     *           "start": "2021-04-22T00:00:00",
+                     *           "end": "2021-04-27T00:00:00"
+                     *         },
+                     *         "outputs": [
+                     *           {
+                     *             "type": "map",
+                     *             "variable": "water_depth",
+                     *             "statistic": "max",
+                     *             "window": null
+                     *           }
+                     *         ],
+                     *         "options": {
+                     *           "advection": true
+                     *         }
+                     *       },
+                     *       "config_sha256": "9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b",
+                     *       "created_at": "2026-03-02T09:10:00Z",
+                     *       "created_by": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["RevisionOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `scenario_not_found`: There is no scenario with this id, or it is of someone else. `revision_not_found`: The scenario has no revision with this number */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    clone_scenario: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    /** @description Names this state, for If-Match */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "7e0d3c5b-2f8a-4b16-9d4c-e1a6b8f03d92",
+                     *       "project_id": "a1c5e9d3-7b2f-4c86-8e0a-3f5d7b9c1e24",
+                     *       "title": "Spring flood 2021, higher river",
+                     *       "solver": "sfincs",
+                     *       "latest_revision": 1,
+                     *       "cloned_from": {
+                     *         "scenario_id": "d4b8f2a6-0e3c-4759-b1d7-6a8c0e2f4b13",
+                     *         "revision": 1
+                     *       },
+                     *       "archived": false,
+                     *       "created_at": "2026-03-02T11:00:00Z",
+                     *       "updated_at": "2026-03-02T11:00:00Z",
+                     *       "latest": {
+                     *         "scenario_id": "7e0d3c5b-2f8a-4b16-9d4c-e1a6b8f03d92",
+                     *         "revision": 1,
+                     *         "based_on": null,
+                     *         "note": null,
+                     *         "config": {
+                     *           "format": "rffm-run",
+                     *           "schema": 1,
+                     *           "solver": "sfincs",
+                     *           "title": "Spring flood at Mill Creek",
+                     *           "domain": {
+                     *             "path": "mill-creek/flood",
+                     *             "crs": null
+                     *           },
+                     *           "inputs": {},
+                     *           "boundaries": [
+                     *             {
+                     *               "type": "inflow_file",
+                     *               "path": "mill-creek/runs/spring/inflow.json"
+                     *             }
+                     *           ],
+                     *           "time": {
+                     *             "start": "2021-04-22T00:00:00",
+                     *             "end": "2021-04-27T00:00:00"
+                     *           },
+                     *           "outputs": [
+                     *             {
+                     *               "type": "map",
+                     *               "variable": "water_depth",
+                     *               "statistic": "max",
+                     *               "window": null
+                     *             }
+                     *           ],
+                     *           "options": {
+                     *             "advection": true
+                     *           }
+                     *         },
+                     *         "config_sha256": "9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b",
+                     *         "created_at": "2026-03-02T09:10:00Z",
+                     *         "created_by": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ScenarioWithRevision"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `scenario_not_found`: There is no scenario with this id, or it is of someone else. `revision_not_found`: The scenario has no revision with this number. `project_not_found`: There is no project with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `archived`: The project or the scenario is archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_scenario_runs: {
+        parameters: {
+            query?: {
+                /** @description The `next` of the page before. Left out: the first page. A text that the API did not make gives 422 */
+                after?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "scenario_id": "d4b8f2a6-0e3c-4759-b1d7-6a8c0e2f4b13",
+                     *           "revision": 1,
+                     *           "config_sha256": "9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b",
+                     *           "job": {
+                     *             "id": "c2a4e6f8-1b3d-4f5a-9c7e-0d2f4a6b8c1e",
+                     *             "owner_id": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *             "type": "run_model",
+                     *             "config_path": "mill-creek/flood",
+                     *             "step": null,
+                     *             "solver": "sfincs",
+                     *             "status": "queued",
+                     *             "attempts": 0,
+                     *             "runner": null,
+                     *             "error": null,
+                     *             "error_code": null,
+                     *             "created_at": "2026-03-02T09:15:00Z",
+                     *             "started_at": null,
+                     *             "finished_at": null,
+                     *             "needs_newer_runner": false
+                     *           }
+                     *         }
+                     *       ],
+                     *       "next": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ScenarioRunPage"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `scenario_not_found`: There is no scenario with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    run_scenario: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Any text that the client makes for one press of the button */
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewScenarioRun"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "scenario_id": "d4b8f2a6-0e3c-4759-b1d7-6a8c0e2f4b13",
+                     *       "revision": 1,
+                     *       "config_sha256": "9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b9c1b",
+                     *       "job": {
+                     *         "id": "c2a4e6f8-1b3d-4f5a-9c7e-0d2f4a6b8c1e",
+                     *         "owner_id": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *         "type": "run_model",
+                     *         "config_path": "mill-creek/flood",
+                     *         "step": null,
+                     *         "solver": "sfincs",
+                     *         "status": "queued",
+                     *         "attempts": 0,
+                     *         "runner": null,
+                     *         "error": null,
+                     *         "error_code": null,
+                     *         "created_at": "2026-03-02T09:15:00Z",
+                     *         "started_at": null,
+                     *         "finished_at": null,
+                     *         "needs_newer_runner": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ScenarioRunOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `scenario_not_found`: There is no scenario with this id, or it is of someone else. `revision_not_found`: The scenario has no revision with this number */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `archived`: The project or the scenario is archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `daily_limit_reached`: The person started the most jobs that a day allows. `storage_limit_reached`: The person has no space left for results and uploaded files */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_boundary_files: {
+        parameters: {
+            query?: {
+                /** @description The `next` of the page before. Left out: the first page. A text that the API did not make gives 422 */
+                after?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "id": "f6b2d8e4-9c1a-4d73-a5e0-7b3c9f1d5a28",
+                     *           "project_id": "a1c5e9d3-7b2f-4c86-8e0a-3f5d7b9c1e24",
+                     *           "name": "upper_bridge",
+                     *           "kind": "discharge",
+                     *           "unit": "m3/s",
+                     *           "crs": null,
+                     *           "vertical_datum": null,
+                     *           "media_type": "text/csv",
+                     *           "size": 2904,
+                     *           "sha256": "3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a",
+                     *           "workspace_path": "rffm-uploads/3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a.csv",
+                     *           "rows": 121,
+                     *           "first_time": "2021-04-22T00:00:00",
+                     *           "last_time": "2021-04-27T00:00:00",
+                     *           "step_seconds": 3600,
+                     *           "created_at": "2026-03-02T09:05:00Z"
+                     *         }
+                     *       ],
+                     *       "next": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BoundaryFilePage"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `project_not_found`: There is no project with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    upload_boundary_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    about: components["schemas"]["NewBoundaryFile"];
+                    /**
+                     * Format: binary
+                     * @description CSV with the columns time and value, or the JSON of an inflow file. At most 10 MB
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "f6b2d8e4-9c1a-4d73-a5e0-7b3c9f1d5a28",
+                     *       "project_id": "a1c5e9d3-7b2f-4c86-8e0a-3f5d7b9c1e24",
+                     *       "name": "upper_bridge",
+                     *       "kind": "discharge",
+                     *       "unit": "m3/s",
+                     *       "crs": null,
+                     *       "vertical_datum": null,
+                     *       "media_type": "text/csv",
+                     *       "size": 2904,
+                     *       "sha256": "3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a",
+                     *       "workspace_path": "rffm-uploads/3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a.csv",
+                     *       "rows": 121,
+                     *       "first_time": "2021-04-22T00:00:00",
+                     *       "last_time": "2021-04-27T00:00:00",
+                     *       "step_seconds": 3600,
+                     *       "created_at": "2026-03-02T09:05:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BoundaryFileOut"];
+                };
+            };
+            /** @description `bad_request`: The request cannot be read */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `project_not_found`: There is no project with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `archived`: The project or the scenario is archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `file_too_large`: The uploaded file is over the limit */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `unsupported_media_type`: The upload is no form, or the file is of another kind */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where. `invalid_boundary_file`: The uploaded file is wrong; `errors` tells in which rows. `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `storage_limit_reached`: The person has no space left for results and uploaded files */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    view_boundary_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "f6b2d8e4-9c1a-4d73-a5e0-7b3c9f1d5a28",
+                     *       "project_id": "a1c5e9d3-7b2f-4c86-8e0a-3f5d7b9c1e24",
+                     *       "name": "upper_bridge",
+                     *       "kind": "discharge",
+                     *       "unit": "m3/s",
+                     *       "crs": null,
+                     *       "vertical_datum": null,
+                     *       "media_type": "text/csv",
+                     *       "size": 2904,
+                     *       "sha256": "3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a",
+                     *       "workspace_path": "rffm-uploads/3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a.csv",
+                     *       "rows": 121,
+                     *       "first_time": "2021-04-22T00:00:00",
+                     *       "last_time": "2021-04-27T00:00:00",
+                     *       "step_seconds": 3600,
+                     *       "created_at": "2026-03-02T09:05:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BoundaryFileOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `boundary_file_not_found`: There is no such uploaded file, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_boundary_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `boundary_file_not_found`: There is no such uploaded file, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `file_in_use`: A revision of a scenario names the file */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    download_boundary_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file, as it was uploaded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    /**
+                     * @example {
+                     *       "format": "rffm-inflow",
+                     *       "schema": 1
+                     *     }
+                     */
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `boundary_file_not_found`: There is no such uploaded file, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     me: {
         parameters: {
             query?: never;
@@ -2639,11 +5892,12 @@ export interface operations {
                      *         "name": "office laptop",
                      *         "created_at": "2026-02-27T14:02:11Z",
                      *         "last_seen_at": "2026-03-02T09:14:58Z",
-                     *         "version": "0.4.0",
+                     *         "version": "0.5.0",
                      *         "features": [
                      *           "inspection",
                      *           "calibration_setup",
                      *           "map_steps",
+                     *           "uploads",
                      *           "model_wetspa",
                      *           "model_sfincs"
                      *         ],

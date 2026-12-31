@@ -85,7 +85,13 @@ export function Limits() {
               Open them in QGIS. The <Link to="/map">map page</Link> only shows floods.
             </>,
           ],
-          ['Scenarios on the website', 'Write a scenario file'],
+          [
+            'Two runs beside each other',
+            <>
+              A <Page to="scenarios">scenario</Page> lists its runs. Open the results of each one to
+              compare them.
+            </>,
+          ],
         ]}
       />
       <p>

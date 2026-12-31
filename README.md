@@ -26,7 +26,8 @@ npm run lint && npm run typecheck && npm test -- --run && npm run build
 
 | Path | |
 |---|---|
-| `src/pages/` | Home, the RFFM model page, results explorer, and a placeholder for scenarios |
+| `src/pages/` | Home, the RFFM model page, and the results explorer |
+| `src/pages/Scenarios.tsx`, `ProjectPage.tsx`, `ScenarioPage.tsx` | Saved projects, their boundary files, and scenarios with their revisions and runs. `src/data/scenarios.ts` turns the form into a run config and back |
 | `src/pages/MapPage.tsx`, `src/components/FloodMap.tsx`, `src/data/floodMap.ts` | The flood map (MapLibre GL). The background comes from [OpenFreeMap](https://openfreemap.org) |
 | `public/data/sample-flood-map.*` | Sample flood, made by `scripts/make_sample_flood_map.py` from a run of the Illinois River pilot in [rffm-simulation-engine](https://github.com/AliSafari-IT/rffm-simulation-engine). The grey picture holds the depths: value × `step_m`, 0 is dry |
 | `src/pages/Runs.tsx`, `RunPage.tsx` | Start a model run, follow it, and open its results. The model runs on the modeler's computer, by the runner from [rffm-simulation-engine](https://github.com/AliSafari-IT/rffm-simulation-engine) |

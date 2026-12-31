@@ -63,6 +63,12 @@ export const GUIDE_PAGES: GuidePage[] = [
     part: 'User guide',
   },
   {
+    slug: 'scenarios',
+    title: 'Save projects and scenarios',
+    about: 'Keep the runs of a study together, change them, and upload river flow.',
+    part: 'User guide',
+  },
+  {
     slug: 'problems',
     title: 'When something goes wrong',
     about: 'Messages you can meet, what they mean and what to do.',

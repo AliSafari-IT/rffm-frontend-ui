@@ -58,12 +58,6 @@ describe('app', () => {
     ).toBeInTheDocument()
   })
 
-  it('has skeleton routes for the planned views', () => {
-    renderAt('/scenarios')
-    expect(screen.getByRole('heading', { level: 1, name: 'Scenarios' })).toBeInTheDocument()
-    expect(screen.getByText('Planned')).toBeInTheDocument()
-  })
-
   it('shows a not-found page for unknown addresses', () => {
     renderAt('/no/such/page')
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument()

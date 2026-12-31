@@ -76,6 +76,12 @@ export function FloodMap() {
         ]}
       />
 
+      <h2>Without a run of WetSpa</h2>
+      <p>
+        You can also give the river flow yourself, such as a measured flood or a design flow, and a
+        water level at the edge. Do that in a <Page to="scenarios">scenario</Page>.
+      </p>
+
       <h2>What the map leaves out</h2>
       <ul>
         <li>Rain on the area itself, and side streams between the gauges.</li>

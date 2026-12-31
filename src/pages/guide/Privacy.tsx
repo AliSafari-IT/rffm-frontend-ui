@@ -87,6 +87,14 @@ export function Privacy() {
         internet address. No other page does this.
       </p>
 
+      <h2>What you save on the website yourself</h2>
+      <p>
+        Projects and <Page to="scenarios">scenarios</Page> are kept here, with the paths of your
+        files and the values that you type. A boundary file is only sent when you upload it. The
+        runner then puts a copy in the folder <code>rffm-uploads</code> of your workspace. You can
+        delete an uploaded file when no scenario names it.
+      </p>
+
       <h2>Who can see your runs</h2>
       <Table
         caption="Roles"
@@ -94,16 +102,19 @@ export function Privacy() {
         rows={[
           ['Without an account', 'Read the pages and use the results explorer'],
           ['User', 'The same, has an account, and can ask an admin for access'],
-          ['Modeler', 'Link computers, start runs, and see and cancel their own runs'],
+          [
+            'Modeler',
+            'Link computers, start runs, see and cancel their own runs, and keep their own projects',
+          ],
           [
             'Admin',
-            'The same, see and cancel the runs of everybody, and see the e-mail address of everybody who registered. An admin approves, rejects, suspends or takes away access',
+            'The same, see and cancel the runs of everybody, open their projects, and see the e-mail address of everybody who registered. An admin approves, rejects, suspends or takes away access',
           ],
         ]}
       />
       <p>
-        A modeler is somebody whose access was approved. Other modelers do not see your runs. A run
-        cannot be deleted on the website yet.
+        A modeler is somebody whose access was approved. Other modelers do not see your runs and
+        projects. A run cannot be deleted on the website yet.
       </p>
       <p>
         When you ask for access, this website keeps your message, the decision, who took it and

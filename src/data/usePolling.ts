@@ -4,6 +4,9 @@ import { useSession } from './session'
 
 export const POLL_MS = 3000
 
+/** For what only changes on this page: loads again only after a lost connection. */
+export const once = () => false
+
 /**
  * Loads data, and loads it again every few seconds while `goOn` says so. After a failure that can
  * pass, such as no connection, it keeps trying and leaves the last data on the page.
