@@ -1,6 +1,7 @@
 /** The result of a map step (rffm-data-pipeline docs/steps.md, "Results file"). */
 import { isDay } from './dates'
 import { damaged, isNumber, isObject, ResultsFileError, type Json } from './resultsFile'
+import { readLandCover, type LandCoverAnswer } from './studies'
 
 export type StepStatus = 'todo' | 'waiting' | 'done' | 'outdated'
 export type OptionValue = string | number | boolean | [number, number] | null
@@ -109,6 +110,8 @@ export interface MapStepResult {
   project: MapProjectState
   previews: MapPreview[]
   tables: StepTable[]
+  /** Only from the two steps for an experiment with the land cover. */
+  landcover?: LandCoverAnswer
 }
 
 const EMPTY = 65535
@@ -142,6 +145,7 @@ export function readMapStep(file: unknown): MapStepResult {
     project: project as unknown as MapProjectState,
     previews: previews.map(readPreview),
     tables: readTables(tables),
+    landcover: readLandCover(file.landcover),
   }
 }
 

@@ -13,7 +13,7 @@ info:
   contact:
     name: RFFM on GitHub
     url: https://github.com/AliSafari-IT/rffm-backend-api/issues
-  version: 0.3.0
+  version: 0.4.0
 servers:
 - url: /
   description: The address that this description comes from
@@ -34,7 +34,7 @@ paths:
                 $ref: '#/components/schemas/Health'
               example:
                 status: ok
-                version: 0.3.0
+                version: 0.4.0
         '500':
           description: '`internal_error`: A mistake in the API. Its log has the details'
           content:
@@ -2178,7 +2178,7 @@ paths:
       - projects
       summary: Delete Project
       description: |-
-        Delete an empty project: one without scenarios and uploaded files.
+        Delete an empty project: one without scenarios, studies and uploaded files.
 
         Archive any other, so that the origin of its results stays known. The files on the computer
         stay.
@@ -2278,7 +2278,7 @@ paths:
                     detail: There is no project with this id, or it is of someone else.
                     code: project_not_found
         '409':
-          description: '`not_empty`: The project still has scenarios or uploaded files'
+          description: '`not_empty`: The project still has scenarios, studies or uploaded files'
           content:
             application/problem+json:
               schema:
@@ -2289,7 +2289,7 @@ paths:
                     type: about:blank
                     title: Conflict
                     status: 409
-                    detail: The project still has scenarios or uploaded files.
+                    detail: The project still has scenarios, studies or uploaded files.
                     code: not_empty
         '422':
           description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
@@ -3479,7 +3479,8 @@ paths:
                     detail: There is no scenario with this id, or it is of someone else.
                     code: scenario_not_found
         '409':
-          description: '`has_runs`: The scenario has runs, whose origin must stay known'
+          description: '`has_runs`: The scenario has runs, whose origin must stay known. `in_experiment`:
+            An experiment names the scenario, so it must stay'
           content:
             application/problem+json:
               schema:
@@ -3492,6 +3493,13 @@ paths:
                     status: 409
                     detail: The scenario has runs, whose origin must stay known.
                     code: has_runs
+                in_experiment:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: An experiment names the scenario, so it must stay.
+                    code: in_experiment
         '422':
           description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
           content:
@@ -4855,6 +4863,3116 @@ paths:
                     status: 404
                     detail: There is no scenario with this id, or it is of someone else.
                     code: scenario_not_found
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/projects/{project_id}/studies:
+    post:
+      tags:
+      - studies
+      summary: Create Study
+      description: Create a study in a project.
+      operationId: create_study
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Project Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewStudy'
+            examples:
+              land_use:
+                summary: A study
+                value:
+                  title: Towns and floods at Mill Creek
+                  question: How much higher do floods become when the upper valley is built up?
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudyOut'
+              example:
+                id: 2b4d6f80-91a3-4c5e-8b7d-0e1f2a3b4c5d
+                project_id: 9a1d3c5e-7b2f-4c6a-8e0d-1f3b5d7a9c20
+                title: Towns and floods at Mill Creek
+                question: How much higher do floods become when the upper valley is built up?
+                archived: false
+                created_at: '2026-03-02T09:15:00Z'
+                updated_at: '2026-03-02T09:15:00Z'
+          headers:
+            ETag:
+              description: Names this state, for If-Match
+              schema:
+                type: string
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '404':
+          description: '`project_not_found`: There is no project with this id, or it is of someone else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                project_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no project with this id, or it is of someone else.
+                    code: project_not_found
+        '409':
+          description: '`archived`: The project or the scenario is archived'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                archived:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: The project or the scenario is archived.
+                    code: archived
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+    get:
+      tags:
+      - studies
+      summary: List Studies
+      description: List the studies of a project, the last changed first and then by id.
+      operationId: list_studies
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: project_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Project Id
+      - name: after
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          description: 'The `next` of the page before. Left out: the first page. A text that the API did
+            not make gives 422'
+          title: After
+        description: 'The `next` of the page before. Left out: the first page. A text that the API did
+          not make gives 422'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: archived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          description: true shows only what is archived
+          default: false
+          title: Archived
+        description: true shows only what is archived
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudyPage'
+              example:
+                items:
+                - id: 2b4d6f80-91a3-4c5e-8b7d-0e1f2a3b4c5d
+                  project_id: 9a1d3c5e-7b2f-4c6a-8e0d-1f3b5d7a9c20
+                  title: Towns and floods at Mill Creek
+                  question: How much higher do floods become when the upper valley is built up?
+                  archived: false
+                  created_at: '2026-03-02T09:15:00Z'
+                  updated_at: '2026-03-02T09:15:00Z'
+                next: null
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+        '404':
+          description: '`project_not_found`: There is no project with this id, or it is of someone else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                project_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no project with this id, or it is of someone else.
+                    code: project_not_found
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/studies/{study_id}:
+    get:
+      tags:
+      - studies
+      summary: View Study
+      description: Show a study with its notes and the names of its experiments.
+      operationId: view_study
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: study_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Study Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudyDetail'
+              example:
+                id: 2b4d6f80-91a3-4c5e-8b7d-0e1f2a3b4c5d
+                project_id: 9a1d3c5e-7b2f-4c6a-8e0d-1f3b5d7a9c20
+                title: Towns and floods at Mill Creek
+                question: How much higher do floods become when the upper valley is built up?
+                archived: false
+                created_at: '2026-03-02T09:15:00Z'
+                updated_at: '2026-03-02T09:15:00Z'
+                notes:
+                - kind: hypothesis
+                  text: Small floods grow more than large ones.
+                  id: 5e709213-c4d6-4f81-9ea0-3b4c5d6e7f80
+                  experiment_id: null
+                  created_at: '2026-03-02T09:15:00Z'
+                  created_by: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                  withdrawn_at: null
+                experiments:
+                - id: 3c5e7091-a2b4-4d6f-9c8e-1f2a3b4c5d6e
+                  title: Upper valley built up
+                  created_at: '2026-03-02T09:15:00Z'
+          headers:
+            ETag:
+              description: Names this state, for If-Match
+              schema:
+                type: string
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+        '404':
+          description: '`study_not_found`: There is no study with this id, or it is of someone else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                study_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no study with this id, or it is of someone else.
+                    code: study_not_found
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+    patch:
+      tags:
+      - studies
+      summary: Change Study
+      description: Change the title or the question, or archive it, with a JSON merge patch (RFC 7396).
+      operationId: change_study
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: study_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Study Id
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          description: The ETag that the person saw. With it, a change by someone else in between gives
+            412 and is not overwritten
+          title: If-Match
+        description: The ETag that the person saw. With it, a change by someone else in between gives
+          412 and is not overwritten
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: '#/components/schemas/StudyChange'
+            examples:
+              archive:
+                summary: Put it away
+                value:
+                  archived: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudyOut'
+              example:
+                id: 2b4d6f80-91a3-4c5e-8b7d-0e1f2a3b4c5d
+                project_id: 9a1d3c5e-7b2f-4c6a-8e0d-1f3b5d7a9c20
+                title: Towns and floods at Mill Creek
+                question: How much higher do floods become when the upper valley is built up?
+                archived: true
+                created_at: '2026-03-02T09:15:00Z'
+                updated_at: '2026-03-02T09:15:00Z'
+          headers:
+            ETag:
+              description: Names this state, for If-Match
+              schema:
+                type: string
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '404':
+          description: '`study_not_found`: There is no study with this id, or it is of someone else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                study_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no study with this id, or it is of someone else.
+                    code: study_not_found
+        '412':
+          description: '`changed_meanwhile`: It was changed after the state that `If-Match` names'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                changed_meanwhile:
+                  value:
+                    type: about:blank
+                    title: Precondition Failed
+                    status: 412
+                    detail: It was changed after the state that `If-Match` names.
+                    code: changed_meanwhile
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+    delete:
+      tags:
+      - studies
+      summary: Delete Study
+      description: Delete a study without experiments, with its notes. Archive any other.
+      operationId: delete_study
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: study_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Study Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '404':
+          description: '`study_not_found`: There is no study with this id, or it is of someone else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                study_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no study with this id, or it is of someone else.
+                    code: study_not_found
+        '409':
+          description: '`not_empty`: The project still has scenarios, studies or uploaded files'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_empty:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: The project still has scenarios, studies or uploaded files.
+                    code: not_empty
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/studies/{study_id}/notes:
+    post:
+      tags:
+      - studies
+      summary: Add Note
+      description: |-
+        Write down a hypothesis, an assumption, an interpretation or a limitation.
+
+        The text can never be changed. Withdraw it, and write another one.
+      operationId: add_note
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: study_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Study Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewNote'
+            examples:
+              hypothesis:
+                summary: A hypothesis
+                value:
+                  kind: hypothesis
+                  text: Small floods grow more than large ones.
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteOut'
+              example:
+                kind: hypothesis
+                text: Small floods grow more than large ones.
+                id: 5e709213-c4d6-4f81-9ea0-3b4c5d6e7f80
+                experiment_id: null
+                created_at: '2026-03-02T09:15:00Z'
+                created_by: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                withdrawn_at: null
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '404':
+          description: '`study_not_found`: There is no study with this id, or it is of someone else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                study_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no study with this id, or it is of someone else.
+                    code: study_not_found
+        '409':
+          description: '`archived`: The project or the scenario is archived'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                archived:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: The project or the scenario is archived.
+                    code: archived
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/studies/{study_id}/notes/{note_id}/withdraw:
+    post:
+      tags:
+      - studies
+      summary: Withdraw Note
+      description: Mark a note as no longer valid. It stays in the study and in its reports.
+      operationId: withdraw_note
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: study_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Study Id
+      - name: note_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Note Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoteOut'
+              example:
+                kind: hypothesis
+                text: Small floods grow more than large ones.
+                id: 5e709213-c4d6-4f81-9ea0-3b4c5d6e7f80
+                experiment_id: null
+                created_at: '2026-03-02T09:15:00Z'
+                created_by: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                withdrawn_at: '2026-03-02T09:25:00Z'
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '404':
+          description: '`study_not_found`: There is no study with this id, or it is of someone else. `note_not_found`:
+            The study has no note with this id'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                study_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no study with this id, or it is of someone else.
+                    code: study_not_found
+                note_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: The study has no note with this id.
+                    code: note_not_found
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/studies/{study_id}/experiments:
+    post:
+      tags:
+      - studies
+      summary: Create Experiment
+      description: |-
+        Plan a baseline and its alternatives. It starts nothing.
+
+        Each of them becomes a scenario of the project. What an experiment compares never changes, so
+        make another one for other land covers or points.
+      operationId: create_experiment
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: study_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Study Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewExperiment'
+            examples:
+              land_cover:
+                summary: The present land cover and one alternative
+                value:
+                  title: Upper valley built up
+                  config_path: mill-creek/run/calibrations/kge/calibrated.json
+                  baseline_title: Present land cover
+                  alternatives:
+                  - title: Town in the upper valley
+                    landcover_job_id: 7092b435-e6f8-41a3-90c2-5d6e7f8091a2
+                  points:
+                  - name: upper_bridge
+                    subbasin: 3
+                  calibration_job_id: 6f81a324-d5e7-4092-8fb1-4c5d6e7f8091
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExperimentOut'
+              example:
+                id: 3c5e7091-a2b4-4d6f-9c8e-1f2a3b4c5d6e
+                study_id: 2b4d6f80-91a3-4c5e-8b7d-0e1f2a3b4c5d
+                title: Upper valley built up
+                config_path: mill-creek/run/calibrations/kge/calibrated.json
+                points:
+                - name: upper_bridge
+                  subbasin: 3
+                evidence:
+                  job_id: 6f81a324-d5e7-4092-8fb1-4c5d6e7f8091
+                  objective: kge
+                  model: distributed
+                  calibration_period:
+                  - '2015-01-01'
+                  - '2018-12-31'
+                  calibration:
+                    nse: 0.71
+                    kge: 0.78
+                  validation_period:
+                  - '2019-01-01'
+                  - '2021-12-31'
+                  validation:
+                    nse: 0.64
+                    kge: 0.7
+                  parameters:
+                    ki: 2.5
+                    kg: 0.005
+                members:
+                - position: 0
+                  role: baseline
+                  title: Present land cover
+                  scenario_id: 81a3c546-f709-42b4-a1d3-6e7f8091a2b3
+                  revision: 1
+                  land_cover: null
+                  run: null
+                  attempts: 0
+                - position: 1
+                  role: alternative
+                  title: Town in the upper valley
+                  scenario_id: 92b4d657-081a-43c5-b2e4-7f8091a2b3c4
+                  revision: 1
+                  land_cover:
+                    name: upper_town
+                    identity: 3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a
+                    generator: rffm-data-pipeline 0.1.0
+                    recipe:
+                      method: convert
+                      subbasins:
+                      - 3
+                      from:
+                      - 10
+                      to: 13
+                    selection:
+                      subbasins:
+                      - 3
+                      cells: 1200
+                      area_km2: 12.0
+                    change:
+                      cells: 400
+                      area_km2: 4.0
+                      percent_of_selection: 33.3
+                      percent_of_catchment: 8.0
+                      subbasins:
+                      - 3
+                    transitions:
+                    - from: 10
+                      to: 13
+                      cells: 400
+                      area_km2: 4.0
+                    classes:
+                    - number: 10
+                      name: Grasslands
+                      before_km2: 9.0
+                      after_km2: 5.0
+                    - number: 13
+                      name: Urban
+                      before_km2: 1.0
+                      after_km2: 5.0
+                    maps:
+                    - name: runoff_co
+                      title: Runoff coefficient
+                      unit: ''
+                      cells: 400
+                      outside: 0
+                      mean_before: 0.31
+                      mean_after: 0.52
+                      sha256_before: b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1
+                      sha256_after: d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3
+                    notes: []
+                    limitations:
+                    - Potential evapotranspiration does not follow the land cover.
+                  run: null
+                  attempts: 0
+                analyses: []
+                created_at: '2026-03-02T09:15:00Z'
+                created_by: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '404':
+          description: '`study_not_found`: There is no study with this id, or it is of someone else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                study_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no study with this id, or it is of someone else.
+                    code: study_not_found
+        '409':
+          description: '`archived`: The project or the scenario is archived'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                archived:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: The project or the scenario is archived.
+                    code: archived
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/experiments/{experiment_id}:
+    get:
+      tags:
+      - studies
+      summary: View Experiment
+      description: Show an experiment, and how far its runs are.
+      operationId: view_experiment
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: experiment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Experiment Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExperimentOut'
+              example:
+                id: 3c5e7091-a2b4-4d6f-9c8e-1f2a3b4c5d6e
+                study_id: 2b4d6f80-91a3-4c5e-8b7d-0e1f2a3b4c5d
+                title: Upper valley built up
+                config_path: mill-creek/run/calibrations/kge/calibrated.json
+                points:
+                - name: upper_bridge
+                  subbasin: 3
+                evidence:
+                  job_id: 6f81a324-d5e7-4092-8fb1-4c5d6e7f8091
+                  objective: kge
+                  model: distributed
+                  calibration_period:
+                  - '2015-01-01'
+                  - '2018-12-31'
+                  calibration:
+                    nse: 0.71
+                    kge: 0.78
+                  validation_period:
+                  - '2019-01-01'
+                  - '2021-12-31'
+                  validation:
+                    nse: 0.64
+                    kge: 0.7
+                  parameters:
+                    ki: 2.5
+                    kg: 0.005
+                members:
+                - position: 0
+                  role: baseline
+                  title: Present land cover
+                  scenario_id: 81a3c546-f709-42b4-a1d3-6e7f8091a2b3
+                  revision: 1
+                  land_cover: null
+                  run:
+                    id: a3c5e768-192b-44d6-83f5-8091a2b3c4d5
+                    owner_id: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                    type: run_model
+                    config_path: mill-creek/run/calibrations/kge/calibrated.json
+                    step: null
+                    solver: wetspa
+                    status: succeeded
+                    attempts: 1
+                    runner: laptop
+                    error: null
+                    error_code: null
+                    created_at: '2026-03-02T09:15:00Z'
+                    started_at: '2026-03-02T09:15:00Z'
+                    finished_at: '2026-03-02T09:25:00Z'
+                    needs_newer_runner: false
+                  attempts: 1
+                - position: 1
+                  role: alternative
+                  title: Town in the upper valley
+                  scenario_id: 92b4d657-081a-43c5-b2e4-7f8091a2b3c4
+                  revision: 1
+                  land_cover:
+                    name: upper_town
+                    identity: 3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a
+                    generator: rffm-data-pipeline 0.1.0
+                    recipe:
+                      method: convert
+                      subbasins:
+                      - 3
+                      from:
+                      - 10
+                      to: 13
+                    selection:
+                      subbasins:
+                      - 3
+                      cells: 1200
+                      area_km2: 12.0
+                    change:
+                      cells: 400
+                      area_km2: 4.0
+                      percent_of_selection: 33.3
+                      percent_of_catchment: 8.0
+                      subbasins:
+                      - 3
+                    transitions:
+                    - from: 10
+                      to: 13
+                      cells: 400
+                      area_km2: 4.0
+                    classes:
+                    - number: 10
+                      name: Grasslands
+                      before_km2: 9.0
+                      after_km2: 5.0
+                    - number: 13
+                      name: Urban
+                      before_km2: 1.0
+                      after_km2: 5.0
+                    maps:
+                    - name: runoff_co
+                      title: Runoff coefficient
+                      unit: ''
+                      cells: 400
+                      outside: 0
+                      mean_before: 0.31
+                      mean_after: 0.52
+                      sha256_before: b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1
+                      sha256_after: d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3
+                    notes: []
+                    limitations:
+                    - Potential evapotranspiration does not follow the land cover.
+                  run:
+                    id: b4d6f879-2a3c-45e7-9406-91a2b3c4d5e6
+                    owner_id: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                    type: run_model
+                    config_path: mill-creek/run/calibrations/kge/calibrated.json
+                    step: null
+                    solver: wetspa
+                    status: succeeded
+                    attempts: 1
+                    runner: laptop
+                    error: null
+                    error_code: null
+                    created_at: '2026-03-02T09:15:00Z'
+                    started_at: '2026-03-02T09:15:00Z'
+                    finished_at: '2026-03-02T09:25:00Z'
+                    needs_newer_runner: false
+                  attempts: 1
+                analyses:
+                - id: 4d6f8102-b3c5-4e70-8d9f-2a3b4c5d6e7f
+                  created_at: '2026-03-02T09:30:00Z'
+                  settings:
+                    warmup_days: 365
+                    threshold_quantile: 0.95
+                    separation_hours: 72
+                    water_year_month: 10
+                    time_label: start
+                    thresholds: {}
+                  algorithm: rffm-flood-comparison 1
+                created_at: '2026-03-02T09:15:00Z'
+                created_by: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+        '404':
+          description: '`experiment_not_found`: There is no experiment with this id, or it is of someone
+            else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                experiment_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no experiment with this id, or it is of someone else.
+                    code: experiment_not_found
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/experiments/{experiment_id}/runs:
+    post:
+      tags:
+      - studies
+      summary: Run Experiment
+      description: |-
+        Run every model that has no finished, running or waiting run yet.
+
+        Asking again is safe: it only starts what is missing, and what failed or was cancelled. When a
+        limit is reached halfway, the runs that were queued stay, and the next request goes on.
+      operationId: run_experiment
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: experiment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Experiment Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExperimentOut'
+              example:
+                id: 3c5e7091-a2b4-4d6f-9c8e-1f2a3b4c5d6e
+                study_id: 2b4d6f80-91a3-4c5e-8b7d-0e1f2a3b4c5d
+                title: Upper valley built up
+                config_path: mill-creek/run/calibrations/kge/calibrated.json
+                points:
+                - name: upper_bridge
+                  subbasin: 3
+                evidence:
+                  job_id: 6f81a324-d5e7-4092-8fb1-4c5d6e7f8091
+                  objective: kge
+                  model: distributed
+                  calibration_period:
+                  - '2015-01-01'
+                  - '2018-12-31'
+                  calibration:
+                    nse: 0.71
+                    kge: 0.78
+                  validation_period:
+                  - '2019-01-01'
+                  - '2021-12-31'
+                  validation:
+                    nse: 0.64
+                    kge: 0.7
+                  parameters:
+                    ki: 2.5
+                    kg: 0.005
+                members:
+                - position: 0
+                  role: baseline
+                  title: Present land cover
+                  scenario_id: 81a3c546-f709-42b4-a1d3-6e7f8091a2b3
+                  revision: 1
+                  land_cover: null
+                  run:
+                    id: a3c5e768-192b-44d6-83f5-8091a2b3c4d5
+                    owner_id: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                    type: run_model
+                    config_path: mill-creek/run/calibrations/kge/calibrated.json
+                    step: null
+                    solver: wetspa
+                    status: queued
+                    attempts: 0
+                    runner: null
+                    error: null
+                    error_code: null
+                    created_at: '2026-03-02T09:15:00Z'
+                    started_at: null
+                    finished_at: null
+                    needs_newer_runner: false
+                  attempts: 1
+                - position: 1
+                  role: alternative
+                  title: Town in the upper valley
+                  scenario_id: 92b4d657-081a-43c5-b2e4-7f8091a2b3c4
+                  revision: 1
+                  land_cover:
+                    name: upper_town
+                    identity: 3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a
+                    generator: rffm-data-pipeline 0.1.0
+                    recipe:
+                      method: convert
+                      subbasins:
+                      - 3
+                      from:
+                      - 10
+                      to: 13
+                    selection:
+                      subbasins:
+                      - 3
+                      cells: 1200
+                      area_km2: 12.0
+                    change:
+                      cells: 400
+                      area_km2: 4.0
+                      percent_of_selection: 33.3
+                      percent_of_catchment: 8.0
+                      subbasins:
+                      - 3
+                    transitions:
+                    - from: 10
+                      to: 13
+                      cells: 400
+                      area_km2: 4.0
+                    classes:
+                    - number: 10
+                      name: Grasslands
+                      before_km2: 9.0
+                      after_km2: 5.0
+                    - number: 13
+                      name: Urban
+                      before_km2: 1.0
+                      after_km2: 5.0
+                    maps:
+                    - name: runoff_co
+                      title: Runoff coefficient
+                      unit: ''
+                      cells: 400
+                      outside: 0
+                      mean_before: 0.31
+                      mean_after: 0.52
+                      sha256_before: b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1
+                      sha256_after: d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3
+                    notes: []
+                    limitations:
+                    - Potential evapotranspiration does not follow the land cover.
+                  run:
+                    id: b4d6f879-2a3c-45e7-9406-91a2b3c4d5e6
+                    owner_id: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                    type: run_model
+                    config_path: mill-creek/run/calibrations/kge/calibrated.json
+                    step: null
+                    solver: wetspa
+                    status: queued
+                    attempts: 0
+                    runner: null
+                    error: null
+                    error_code: null
+                    created_at: '2026-03-02T09:15:00Z'
+                    started_at: null
+                    finished_at: null
+                    needs_newer_runner: false
+                  attempts: 1
+                analyses: []
+                created_at: '2026-03-02T09:15:00Z'
+                created_by: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '404':
+          description: '`experiment_not_found`: There is no experiment with this id, or it is of someone
+            else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                experiment_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no experiment with this id, or it is of someone else.
+                    code: experiment_not_found
+        '409':
+          description: '`archived`: The project or the scenario is archived'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                archived:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: The project or the scenario is archived.
+                    code: archived
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '429':
+          description: '`daily_limit_reached`: The person started the most jobs that a day allows. `storage_limit_reached`:
+            The person has no space left for results and uploaded files'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                daily_limit_reached:
+                  value:
+                    type: about:blank
+                    title: Too Many Requests
+                    status: 429
+                    detail: The person started the most jobs that a day allows.
+                    code: daily_limit_reached
+                storage_limit_reached:
+                  value:
+                    type: about:blank
+                    title: Too Many Requests
+                    status: 429
+                    detail: The person has no space left for results and uploaded files.
+                    code: storage_limit_reached
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/experiments/{experiment_id}/analyses:
+    post:
+      tags:
+      - studies
+      summary: Analyse Experiment
+      description: |-
+        Compare the last finished run of each alternative with that of the baseline.
+
+        The answer is stored and never changes. docs/experiments.md defines every number.
+      operationId: analyse_experiment
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: experiment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Experiment Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewAnalysis'
+            examples:
+              one_year:
+                summary: Leave out the first year
+                value:
+                  warmup_days: 365
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisOut'
+              example:
+                id: 4d6f8102-b3c5-4e70-8d9f-2a3b4c5d6e7f
+                experiment_id: 3c5e7091-a2b4-4d6f-9c8e-1f2a3b4c5d6e
+                created_at: '2026-03-02T09:30:00Z'
+                created_by: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                algorithm: rffm-flood-comparison 1
+                settings:
+                  warmup_days: 365
+                  threshold_quantile: 0.95
+                  separation_hours: 72
+                  water_year_month: 10
+                  time_label: start
+                  thresholds: {}
+                runs:
+                - position: 0
+                  title: Present land cover
+                  scenario_id: 81a3c546-f709-42b4-a1d3-6e7f8091a2b3
+                  revision: 1
+                  job_id: a3c5e768-192b-44d6-83f5-8091a2b3c4d5
+                  finished_at: '2026-03-02T09:25:00Z'
+                  results_sha256: 1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b
+                  model: wetspa 2.0.0 distributed
+                  generator: rffm-wetspa 2.0.0
+                  runner: 0.6.0
+                  inputs:
+                    precip_file: 5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d
+                    grid_dir/slope.asc: 7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f
+                    grid_dir/runoff_co.asc: b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1
+                  balance_mm:
+                    rain_mm: 912.4
+                - position: 1
+                  title: Town in the upper valley
+                  scenario_id: 92b4d657-081a-43c5-b2e4-7f8091a2b3c4
+                  revision: 1
+                  job_id: b4d6f879-2a3c-45e7-9406-91a2b3c4d5e6
+                  finished_at: '2026-03-02T09:25:00Z'
+                  results_sha256: 3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d
+                  model: wetspa 2.0.0 distributed
+                  generator: rffm-wetspa 2.0.0
+                  runner: 0.6.0
+                  inputs:
+                    precip_file: 5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d
+                    grid_dir/slope.asc: 7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f
+                    grid_dir/runoff_co.asc: d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3
+                  balance_mm:
+                    rain_mm: 912.4
+                controlled:
+                - position: 1
+                  controlled: true
+                  checks:
+                  - name: inputs_known
+                    passed: true
+                    detail: The runs name their 3 input files.
+                evidence_fits: true
+                points:
+                - name: basin_outlet
+                  subbasin: null
+                  threshold_m3s: 8
+                  threshold_from: quantile
+                  period:
+                    start: '2019-10-01T00:00:00'
+                    end: '2020-10-01T00:00:00'
+                    steps: 8784
+                    measures:
+                      mean_m3s:
+                      - value: 2
+                        difference: 0
+                        percent: 0.0
+                      - value: 2.1
+                        difference: 0.10000000000000009
+                        percent: 5.000000000000004
+                      max_m3s:
+                      - value: 20
+                        difference: 0
+                        percent: 0.0
+                      - value: 25
+                        difference: 5
+                        percent: 25.0
+                      volume_m3:
+                      - value: 63244800
+                        difference: 0
+                        percent: 0.0
+                      - value: 66407040
+                        difference: 3162240
+                        percent: 5.0
+                      q05_m3s:
+                      - value: 0.5
+                        difference: 0.0
+                        percent: 0.0
+                      - value: 0.45
+                        difference: -0.04999999999999999
+                        percent: -9.999999999999998
+                      q50_m3s:
+                      - value: 1.6
+                        difference: 0.0
+                        percent: 0.0
+                      - value: 1.6
+                        difference: 0.0
+                        percent: 0.0
+                      q95_m3s:
+                      - value: 8
+                        difference: 0
+                        percent: 0.0
+                      - value: 9
+                        difference: 1
+                        percent: 12.5
+                      hours_above:
+                      - value: 440
+                        difference: 0
+                        percent: 0.0
+                      - value: 484
+                        difference: 44
+                        percent: 10.0
+                  events:
+                    windows:
+                    - start: '2020-02-09T12:00:00'
+                      end: '2020-02-12T18:00:00'
+                      runs:
+                      - peak_m3s:
+                          value: 20
+                          difference: 0
+                          percent: 0.0
+                        peak_time: '2020-02-10T06:00:00'
+                        peak_shift_hours: 0
+                        volume_m3:
+                          value: 4000000
+                          difference: 0
+                          percent: 0.0
+                        above_threshold: true
+                      - peak_m3s:
+                          value: 25
+                          difference: 5
+                          percent: 25.0
+                        peak_time: '2020-02-10T04:00:00'
+                        peak_shift_hours: -2
+                        volume_m3:
+                          value: 4500000
+                          difference: 500000
+                          percent: 12.5
+                        above_threshold: true
+                    cut_off: 0
+                    average:
+                    - events: 1
+                      peak_difference_m3s: 0
+                      peak_percent_median: 0
+                      peak_higher: 0
+                      peak_lower: 0
+                      shift_hours_median: 0
+                      volume_difference_m3: 0
+                      volume_percent_median: 0.0
+                    - events: 1
+                      peak_difference_m3s: 5
+                      peak_percent_median: 25
+                      peak_higher: 1
+                      peak_lower: 0
+                      shift_hours_median: -2
+                      volume_difference_m3: 500000
+                      volume_percent_median: 12.5
+                  frequency:
+                  - events: 1
+                    per_year: 0.998
+                    difference: 0
+                  - events: 1
+                    per_year: 0.998
+                    difference: 0
+                  annual_maxima:
+                    years:
+                    - year: 2020
+                      runs:
+                      - peak_m3s:
+                          value: 20
+                          difference: 0
+                          percent: 0.0
+                        peak_time: '2020-02-10T06:00:00'
+                      - peak_m3s:
+                          value: 25
+                          difference: 5
+                          percent: 25.0
+                        peak_time: '2020-02-10T04:00:00'
+                    left_out: []
+                    average:
+                    - years: 1
+                      mean_m3s:
+                        value: 20
+                        difference: 0
+                        percent: 0.0
+                      difference_median_m3s: 0
+                      higher: 0
+                      lower: 0
+                    - years: 1
+                      mean_m3s:
+                        value: 25
+                        difference: 5
+                        percent: 25.0
+                      difference_median_m3s: 5
+                      higher: 1
+                      lower: 0
+                    ranked:
+                    - - return_period_years: 2
+                        peak_m3s: 20
+                    - - return_period_years: 2
+                        peak_m3s: 25
+                limitations:
+                - All differences are between runs of one model.
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '404':
+          description: '`experiment_not_found`: There is no experiment with this id, or it is of someone
+            else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                experiment_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no experiment with this id, or it is of someone else.
+                    code: experiment_not_found
+        '409':
+          description: '`runs_not_finished`: Not every model of the experiment has a finished run. `not_comparable`:
+            The results of the runs cannot be compared'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                runs_not_finished:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Not every model of the experiment has a finished run.
+                    code: runs_not_finished
+                not_comparable:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: The results of the runs cannot be compared.
+                    code: not_comparable
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/analyses/{analysis_id}:
+    get:
+      tags:
+      - studies
+      summary: View Analysis
+      description: Show a comparison. It never changes.
+      operationId: view_analysis
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: analysis_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Analysis Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisOut'
+              example:
+                id: 4d6f8102-b3c5-4e70-8d9f-2a3b4c5d6e7f
+                experiment_id: 3c5e7091-a2b4-4d6f-9c8e-1f2a3b4c5d6e
+                created_at: '2026-03-02T09:30:00Z'
+                created_by: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                algorithm: rffm-flood-comparison 1
+                settings:
+                  warmup_days: 365
+                  threshold_quantile: 0.95
+                  separation_hours: 72
+                  water_year_month: 10
+                  time_label: start
+                  thresholds: {}
+                runs:
+                - position: 0
+                  title: Present land cover
+                  scenario_id: 81a3c546-f709-42b4-a1d3-6e7f8091a2b3
+                  revision: 1
+                  job_id: a3c5e768-192b-44d6-83f5-8091a2b3c4d5
+                  finished_at: '2026-03-02T09:25:00Z'
+                  results_sha256: 1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b
+                  model: wetspa 2.0.0 distributed
+                  generator: rffm-wetspa 2.0.0
+                  runner: 0.6.0
+                  inputs:
+                    precip_file: 5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d
+                    grid_dir/slope.asc: 7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f
+                    grid_dir/runoff_co.asc: b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1
+                  balance_mm:
+                    rain_mm: 912.4
+                - position: 1
+                  title: Town in the upper valley
+                  scenario_id: 92b4d657-081a-43c5-b2e4-7f8091a2b3c4
+                  revision: 1
+                  job_id: b4d6f879-2a3c-45e7-9406-91a2b3c4d5e6
+                  finished_at: '2026-03-02T09:25:00Z'
+                  results_sha256: 3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d
+                  model: wetspa 2.0.0 distributed
+                  generator: rffm-wetspa 2.0.0
+                  runner: 0.6.0
+                  inputs:
+                    precip_file: 5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d
+                    grid_dir/slope.asc: 7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f
+                    grid_dir/runoff_co.asc: d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3
+                  balance_mm:
+                    rain_mm: 912.4
+                controlled:
+                - position: 1
+                  controlled: true
+                  checks:
+                  - name: inputs_known
+                    passed: true
+                    detail: The runs name their 3 input files.
+                evidence_fits: true
+                points:
+                - name: basin_outlet
+                  subbasin: null
+                  threshold_m3s: 8
+                  threshold_from: quantile
+                  period:
+                    start: '2019-10-01T00:00:00'
+                    end: '2020-10-01T00:00:00'
+                    steps: 8784
+                    measures:
+                      mean_m3s:
+                      - value: 2
+                        difference: 0
+                        percent: 0.0
+                      - value: 2.1
+                        difference: 0.10000000000000009
+                        percent: 5.000000000000004
+                      max_m3s:
+                      - value: 20
+                        difference: 0
+                        percent: 0.0
+                      - value: 25
+                        difference: 5
+                        percent: 25.0
+                      volume_m3:
+                      - value: 63244800
+                        difference: 0
+                        percent: 0.0
+                      - value: 66407040
+                        difference: 3162240
+                        percent: 5.0
+                      q05_m3s:
+                      - value: 0.5
+                        difference: 0.0
+                        percent: 0.0
+                      - value: 0.45
+                        difference: -0.04999999999999999
+                        percent: -9.999999999999998
+                      q50_m3s:
+                      - value: 1.6
+                        difference: 0.0
+                        percent: 0.0
+                      - value: 1.6
+                        difference: 0.0
+                        percent: 0.0
+                      q95_m3s:
+                      - value: 8
+                        difference: 0
+                        percent: 0.0
+                      - value: 9
+                        difference: 1
+                        percent: 12.5
+                      hours_above:
+                      - value: 440
+                        difference: 0
+                        percent: 0.0
+                      - value: 484
+                        difference: 44
+                        percent: 10.0
+                  events:
+                    windows:
+                    - start: '2020-02-09T12:00:00'
+                      end: '2020-02-12T18:00:00'
+                      runs:
+                      - peak_m3s:
+                          value: 20
+                          difference: 0
+                          percent: 0.0
+                        peak_time: '2020-02-10T06:00:00'
+                        peak_shift_hours: 0
+                        volume_m3:
+                          value: 4000000
+                          difference: 0
+                          percent: 0.0
+                        above_threshold: true
+                      - peak_m3s:
+                          value: 25
+                          difference: 5
+                          percent: 25.0
+                        peak_time: '2020-02-10T04:00:00'
+                        peak_shift_hours: -2
+                        volume_m3:
+                          value: 4500000
+                          difference: 500000
+                          percent: 12.5
+                        above_threshold: true
+                    cut_off: 0
+                    average:
+                    - events: 1
+                      peak_difference_m3s: 0
+                      peak_percent_median: 0
+                      peak_higher: 0
+                      peak_lower: 0
+                      shift_hours_median: 0
+                      volume_difference_m3: 0
+                      volume_percent_median: 0.0
+                    - events: 1
+                      peak_difference_m3s: 5
+                      peak_percent_median: 25
+                      peak_higher: 1
+                      peak_lower: 0
+                      shift_hours_median: -2
+                      volume_difference_m3: 500000
+                      volume_percent_median: 12.5
+                  frequency:
+                  - events: 1
+                    per_year: 0.998
+                    difference: 0
+                  - events: 1
+                    per_year: 0.998
+                    difference: 0
+                  annual_maxima:
+                    years:
+                    - year: 2020
+                      runs:
+                      - peak_m3s:
+                          value: 20
+                          difference: 0
+                          percent: 0.0
+                        peak_time: '2020-02-10T06:00:00'
+                      - peak_m3s:
+                          value: 25
+                          difference: 5
+                          percent: 25.0
+                        peak_time: '2020-02-10T04:00:00'
+                    left_out: []
+                    average:
+                    - years: 1
+                      mean_m3s:
+                        value: 20
+                        difference: 0
+                        percent: 0.0
+                      difference_median_m3s: 0
+                      higher: 0
+                      lower: 0
+                    - years: 1
+                      mean_m3s:
+                        value: 25
+                        difference: 5
+                        percent: 25.0
+                      difference_median_m3s: 5
+                      higher: 1
+                      lower: 0
+                    ranked:
+                    - - return_period_years: 2
+                        peak_m3s: 20
+                    - - return_period_years: 2
+                        peak_m3s: 25
+                limitations:
+                - All differences are between runs of one model.
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+        '404':
+          description: '`analysis_not_found`: There is no analysis with this id, or it is of someone else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                analysis_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no analysis with this id, or it is of someone else.
+                    code: analysis_not_found
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/analyses/{analysis_id}/files/{name}:
+    get:
+      tags:
+      - studies
+      summary: Download Analysis File
+      description: |-
+        Download a comparison: a report, everything about the experiment, or a table.
+
+        The report keeps apart what was calculated, and what the person expected or concluded.
+      operationId: download_analysis_file
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: analysis_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Analysis Id
+      - name: name
+        in: path
+        required: true
+        schema:
+          enum:
+          - report.md
+          - manifest.json
+          - period.csv
+          - floods.csv
+          - annual-maxima.csv
+          type: string
+          title: Name
+      responses:
+        '200':
+          description: The file, as an attachment
+          content:
+            text/markdown:
+              schema:
+                type: string
+            text/csv:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: object
+              example:
+                format: rffm-experiment
+                schema: 1
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+        '404':
+          description: '`analysis_not_found`: There is no analysis with this id, or it is of someone else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                analysis_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no analysis with this id, or it is of someone else.
+                    code: analysis_not_found
         '422':
           description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
           content:
@@ -7488,6 +10606,121 @@ components:
       required:
       - sha256
       title: AcceptedLicence
+    AnalysisName:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - created_at
+      title: AnalysisName
+    AnalysisOut:
+      properties:
+        algorithm:
+          type: string
+          title: Algorithm
+        settings:
+          $ref: '#/components/schemas/NewAnalysis'
+        runs:
+          items:
+            $ref: '#/components/schemas/ComparedRun'
+          type: array
+          title: Runs
+        controlled:
+          items:
+            $ref: '#/components/schemas/MemberChecks'
+          type: array
+          title: Controlled
+          description: One entry per alternative
+        evidence_fits:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Evidence Fits
+          description: 'Whether the baseline that ran has the parameters that were calibrated. null: there
+            is no calibration to compare with'
+        points:
+          items:
+            $ref: '#/components/schemas/PointComparison'
+          type: array
+          title: Points
+        limitations:
+          items:
+            type: string
+          type: array
+          title: Limitations
+        id:
+          type: string
+          format: uuid
+          title: Id
+        experiment_id:
+          type: string
+          format: uuid
+          title: Experiment Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        created_by:
+          type: string
+          format: uuid
+          title: Created By
+      type: object
+      required:
+      - algorithm
+      - settings
+      - runs
+      - controlled
+      - evidence_fits
+      - points
+      - limitations
+      - id
+      - experiment_id
+      - created_at
+      - created_by
+      title: AnalysisOut
+      description: Calculated values only. What a person concludes from them is a note of the study.
+    AnnualMaxima:
+      properties:
+        years:
+          items:
+            $ref: '#/components/schemas/Year'
+          type: array
+          title: Years
+        left_out:
+          items:
+            type: integer
+          type: array
+          title: Left Out
+          description: Water years that the period does not cover whole
+        average:
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/YearlyAverage'
+            - type: 'null'
+          type: array
+          title: Average
+        ranked:
+          items:
+            items:
+              $ref: '#/components/schemas/RankedMaximum'
+            type: array
+          type: array
+          title: Ranked
+      type: object
+      required:
+      - years
+      - left_out
+      - average
+      - ranked
+      title: AnnualMaxima
     Area:
       properties:
         bbox:
@@ -7934,6 +11167,159 @@ components:
       - seed
       - fingerprint
       title: CalibrationOptions
+    Change:
+      properties:
+        value:
+          type: number
+          title: Value
+        difference:
+          type: number
+          title: Difference
+          description: From the baseline
+        percent:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Percent
+          description: Of the baseline. null when that is zero
+      type: object
+      required:
+      - value
+      - difference
+      - percent
+      title: Change
+    Changed:
+      properties:
+        cells:
+          type: integer
+          title: Cells
+        area_km2:
+          type: number
+          title: Area Km2
+        percent_of_selection:
+          type: number
+          title: Percent Of Selection
+        percent_of_catchment:
+          type: number
+          title: Percent Of Catchment
+        subbasins:
+          items:
+            type: integer
+            exclusiveMaximum: 2147483648.0
+            minimum: 1.0
+          type: array
+          maxItems: 20000
+          title: Subbasins
+      type: object
+      required:
+      - cells
+      - area_km2
+      - percent_of_selection
+      - percent_of_catchment
+      - subbasins
+      title: Changed
+    ChangedMap:
+      properties:
+        name:
+          type: string
+          pattern: ^[A-Za-z0-9_]{1,40}$
+          title: Name
+        title:
+          type: string
+          maxLength: 2000
+          title: Title
+        unit:
+          type: string
+          maxLength: 2000
+          title: Unit
+        cells:
+          type: integer
+          title: Cells
+        outside:
+          type: integer
+          title: Outside
+          description: Cells outside the chosen subbasins that change as well
+        mean_before:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Mean Before
+          description: Over the chosen subbasins
+        mean_after:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Mean After
+        sha256_before:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          title: Sha256 Before
+        sha256_after:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          title: Sha256 After
+      type: object
+      required:
+      - name
+      - title
+      - unit
+      - cells
+      - outside
+      - mean_before
+      - mean_after
+      - sha256_before
+      - sha256_after
+      title: ChangedMap
+    Check:
+      properties:
+        name:
+          type: string
+          enum:
+          - inputs_known
+          - only_land_cover_differs
+          - land_cover_as_planned
+          - same_settings
+          - same_time
+          title: Name
+        passed:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Passed
+          description: 'null: it cannot be told'
+        detail:
+          type: string
+          title: Detail
+      type: object
+      required:
+      - name
+      - passed
+      - detail
+      title: Check
+    ClassArea:
+      properties:
+        number:
+          type: integer
+          title: Number
+        name:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Name
+        before_km2:
+          type: number
+          title: Before Km2
+        after_km2:
+          type: number
+          title: After Km2
+      type: object
+      required:
+      - number
+      - name
+      - before_km2
+      - after_km2
+      title: ClassArea
     CloneRequest:
       properties:
         title:
@@ -7961,6 +11347,101 @@ components:
       required:
       - title
       title: CloneRequest
+    ComparedPeriod:
+      properties:
+        start:
+          type: string
+          format: date-time
+          title: Start
+        end:
+          type: string
+          format: date-time
+          title: End
+        steps:
+          type: integer
+          title: Steps
+        measures:
+          $ref: '#/components/schemas/PeriodMeasures'
+      type: object
+      required:
+      - start
+      - end
+      - steps
+      - measures
+      title: ComparedPeriod
+    ComparedRun:
+      properties:
+        position:
+          type: integer
+          title: Position
+        title:
+          type: string
+          title: Title
+        scenario_id:
+          type: string
+          format: uuid
+          title: Scenario Id
+        revision:
+          type: integer
+          title: Revision
+        job_id:
+          type: string
+          format: uuid
+          title: Job Id
+        finished_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Finished At
+        results_sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          title: Results Sha256
+        model:
+          type: string
+          title: Model
+          description: Name, version and kind of the model
+        generator:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Generator
+        runner:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Runner
+          description: Version of the runner
+        inputs:
+          additionalProperties:
+            type: string
+          type: object
+          title: Inputs
+          description: SHA-256 of every file that the model read
+        balance_mm:
+          additionalProperties:
+            anyOf:
+            - type: number
+            - type: 'null'
+          type: object
+          title: Balance Mm
+          description: Water balance of the whole run, with its warm-up
+      type: object
+      required:
+      - position
+      - title
+      - scenario_id
+      - revision
+      - job_id
+      - finished_at
+      - results_sha256
+      - model
+      - generator
+      - runner
+      - inputs
+      - balance_mm
+      title: ComparedRun
     ConfigToCheck:
       properties:
         config:
@@ -8017,6 +11498,154 @@ components:
       - crs
       title: Domain
       description: 'Where the model is: the area with its prepared maps or mesh.'
+    Evidence:
+      properties:
+        job_id:
+          type: string
+          format: uuid
+          title: Job Id
+        objective:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Objective
+        model:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Model
+          description: distributed or semi
+        calibration_period:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Calibration Period
+        calibration:
+          anyOf:
+          - additionalProperties:
+              anyOf:
+              - type: number
+              - type: 'null'
+            type: object
+          - type: 'null'
+          title: Calibration
+        validation_period:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Validation Period
+        validation:
+          anyOf:
+          - additionalProperties:
+              anyOf:
+              - type: number
+              - type: 'null'
+            type: object
+          - type: 'null'
+          title: Validation
+          description: 'null: the model was never compared with flow that it was not fitted to'
+        parameters:
+          additionalProperties:
+            anyOf:
+            - type: number
+            - type: integer
+          type: object
+          title: Parameters
+          description: Of the calibrated model
+      type: object
+      required:
+      - job_id
+      - objective
+      - model
+      - calibration_period
+      - calibration
+      - validation_period
+      - validation
+      - parameters
+      title: Evidence
+      description: How well the baseline follows measured flow, from the calibration that made it.
+    ExperimentName:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - title
+      - created_at
+      title: ExperimentName
+    ExperimentOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        study_id:
+          type: string
+          format: uuid
+          title: Study Id
+        title:
+          type: string
+          title: Title
+        config_path:
+          type: string
+          title: Config Path
+        points:
+          items:
+            $ref: '#/components/schemas/Point'
+          type: array
+          title: Points
+        evidence:
+          anyOf:
+          - $ref: '#/components/schemas/Evidence'
+          - type: 'null'
+          description: 'null: the baseline was not evaluated'
+        members:
+          items:
+            $ref: '#/components/schemas/MemberOut'
+          type: array
+          title: Members
+          description: The baseline first
+        analyses:
+          items:
+            $ref: '#/components/schemas/AnalysisName'
+          type: array
+          title: Analyses
+          description: The newest first
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        created_by:
+          type: string
+          format: uuid
+          title: Created By
+      type: object
+      required:
+      - id
+      - study_id
+      - title
+      - config_path
+      - points
+      - evidence
+      - members
+      - analyses
+      - created_at
+      - created_by
+      title: ExperimentOut
     FieldError:
       description: One thing that is wrong in a request.
       properties:
@@ -8041,6 +11670,97 @@ components:
       - msg
       title: FieldError
       type: object
+    Flood:
+      properties:
+        start:
+          type: string
+          format: date-time
+          title: Start
+        end:
+          type: string
+          format: date-time
+          title: End
+        runs:
+          items:
+            $ref: '#/components/schemas/FloodInRun'
+          type: array
+          title: Runs
+      type: object
+      required:
+      - start
+      - end
+      - runs
+      title: Flood
+    FloodAverage:
+      properties:
+        events:
+          type: integer
+          title: Events
+        peak_difference_m3s:
+          type: number
+          title: Peak Difference M3S
+        peak_percent_median:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Peak Percent Median
+        peak_higher:
+          type: integer
+          title: Peak Higher
+        peak_lower:
+          type: integer
+          title: Peak Lower
+        shift_hours_median:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Shift Hours Median
+        volume_difference_m3:
+          type: number
+          title: Volume Difference M3
+        volume_percent_median:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Volume Percent Median
+      type: object
+      required:
+      - events
+      - peak_difference_m3s
+      - peak_percent_median
+      - peak_higher
+      - peak_lower
+      - shift_hours_median
+      - volume_difference_m3
+      - volume_percent_median
+      title: FloodAverage
+    FloodInRun:
+      properties:
+        peak_m3s:
+          $ref: '#/components/schemas/Change'
+        peak_time:
+          type: string
+          format: date-time
+          title: Peak Time
+          description: The step with the highest flow, as the results name it
+        peak_shift_hours:
+          type: number
+          title: Peak Shift Hours
+          description: 'Later than in the baseline. Below zero: earlier'
+        volume_m3:
+          $ref: '#/components/schemas/Change'
+          description: All flow in the window, also the baseflow
+        above_threshold:
+          type: boolean
+          title: Above Threshold
+      type: object
+      required:
+      - peak_m3s
+      - peak_time
+      - peak_shift_hours
+      - volume_m3
+      - above_threshold
+      title: FloodInRun
     FloodModel-Output:
       properties:
         path:
@@ -8099,6 +11819,30 @@ components:
       - problem
       title: FloodModel
       description: A folder with a model of SFINCS.
+    Floods:
+      properties:
+        windows:
+          items:
+            $ref: '#/components/schemas/Flood'
+          type: array
+          title: Windows
+        cut_off:
+          type: integer
+          title: Cut Off
+          description: Left out, because the period starts or ends during them
+        average:
+          items:
+            anyOf:
+            - $ref: '#/components/schemas/FloodAverage'
+            - type: 'null'
+          type: array
+          title: Average
+      type: object
+      required:
+      - windows
+      - cut_off
+      - average
+      title: Floods
     FoundInflow-Output:
       properties:
         path:
@@ -8141,6 +11885,23 @@ components:
       - gauges
       title: FoundInflow
       description: River flow that a run of WetSpa made for a flood model. The flow itself is not sent.
+    Frequency:
+      properties:
+        events:
+          type: integer
+          title: Events
+        per_year:
+          type: number
+          title: Per Year
+        difference:
+          type: integer
+          title: Difference
+      type: object
+      required:
+      - events
+      - per_year
+      - difference
+      title: Frequency
     Health:
       properties:
         status:
@@ -8151,7 +11912,7 @@ components:
         version:
           type: string
           title: Version
-          default: 0.3.0
+          default: 0.4.0
       type: object
       required:
       - status
@@ -8456,6 +12217,85 @@ components:
       - needs_newer_runner
       title: JobSummary
     JsonValue: {}
+    LandCover:
+      properties:
+        name:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9_-]{0,39}$
+          title: Name
+        identity:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          title: Identity
+          description: Of the choices, the maps and the model it came from
+        generator:
+          type: string
+          maxLength: 2000
+          title: Generator
+        recipe:
+          additionalProperties:
+            anyOf:
+            - type: string
+            - type: integer
+            - type: boolean
+            - items:
+                type: integer
+              type: array
+            - type: 'null'
+          type: object
+          title: Recipe
+        selection:
+          $ref: '#/components/schemas/Selection'
+        change:
+          $ref: '#/components/schemas/Changed'
+        transitions:
+          items:
+            $ref: '#/components/schemas/Transition'
+          type: array
+          maxItems: 5000
+          title: Transitions
+        classes:
+          items:
+            $ref: '#/components/schemas/ClassArea'
+          type: array
+          maxItems: 1000
+          title: Classes
+        maps:
+          items:
+            $ref: '#/components/schemas/ChangedMap'
+          type: array
+          maxItems: 100
+          minItems: 1
+          title: Maps
+        notes:
+          items:
+            type: string
+            maxLength: 2000
+          type: array
+          maxItems: 100
+          title: Notes
+        limitations:
+          items:
+            type: string
+            maxLength: 2000
+          type: array
+          maxItems: 100
+          title: Limitations
+      type: object
+      required:
+      - name
+      - identity
+      - generator
+      - recipe
+      - selection
+      - change
+      - transitions
+      - classes
+      - maps
+      - notes
+      - limitations
+      title: LandCover
+      description: A change of the land cover, as rffm-maps made it.
     MapFolder-Output:
       properties:
         path:
@@ -8685,6 +12525,77 @@ components:
       - set
       - maps
       title: MapStepOptions
+    MemberChecks:
+      properties:
+        position:
+          type: integer
+          title: Position
+        controlled:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Controlled
+          description: 'true: nothing but the planned land cover differs from the baseline. false: something
+            else differs too, so the differences cannot be ascribed to the land cover. null: it cannot
+            be told'
+        checks:
+          items:
+            $ref: '#/components/schemas/Check'
+          type: array
+          title: Checks
+      type: object
+      required:
+      - position
+      - controlled
+      - checks
+      title: MemberChecks
+    MemberOut:
+      properties:
+        position:
+          type: integer
+          title: Position
+          description: 0 is the baseline
+        role:
+          type: string
+          enum:
+          - baseline
+          - alternative
+          title: Role
+        title:
+          type: string
+          title: Title
+        scenario_id:
+          type: string
+          format: uuid
+          title: Scenario Id
+        revision:
+          type: integer
+          title: Revision
+        land_cover:
+          anyOf:
+          - $ref: '#/components/schemas/LandCover'
+          - type: 'null'
+          description: What changes. null for the baseline
+        run:
+          anyOf:
+          - $ref: '#/components/schemas/JobSummary'
+          - type: 'null'
+          description: 'The last run that you can see. null: none yet'
+        attempts:
+          type: integer
+          title: Attempts
+          description: How many runs there were
+      type: object
+      required:
+      - position
+      - role
+      - title
+      - scenario_id
+      - revision
+      - land_cover
+      - run
+      - attempts
+      title: MemberOut
     ModelerRole:
       properties:
         modeler:
@@ -8726,6 +12637,78 @@ components:
       - simulated_m3s
       title: MonthlyFlow
       description: Only from a runner whose owner chose to share monthly values.
+    NewAlternative:
+      properties:
+        title:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Title
+        landcover_job_id:
+          type: string
+          format: uuid
+          title: Landcover Job Id
+          description: A finished job of the type `map_step` with the step `landcover`
+      additionalProperties: false
+      type: object
+      required:
+      - title
+      - landcover_job_id
+      title: NewAlternative
+    NewAnalysis:
+      properties:
+        warmup_days:
+          type: integer
+          maximum: 36500.0
+          minimum: 0.0
+          title: Warmup Days
+          description: Left out at the start of every run, because the first storages are a guess
+        threshold_quantile:
+          type: number
+          maximum: 0.9999
+          minimum: 0.5
+          title: Threshold Quantile
+          description: A flood is above this quantile of the flow of the baseline at the same point
+          default: 0.95
+        separation_hours:
+          type: integer
+          maximum: 8760.0
+          minimum: 0.0
+          title: Separation Hours
+          description: Floods that are closer together are one
+          default: 72
+        water_year_month:
+          type: integer
+          maximum: 12.0
+          minimum: 1.0
+          title: Water Year Month
+          description: Month in which a water year begins
+          default: 10
+        time_label:
+          type: string
+          enum:
+          - start
+          - end
+          title: Time Label
+          description: 'What a time in the input tables of the model names: the start of its step, as
+            rffm-maps writes them, or its end. The results do not tell it'
+          default: start
+        thresholds:
+          patternProperties:
+            ^[A-Za-z0-9_]{1,32}$:
+              type: number
+              minimum: 0.0
+          type: object
+          maxProperties: 51
+          title: Thresholds
+          description: In m3/s by point, instead of the quantile
+          default: {}
+      additionalProperties: false
+      type: object
+      required:
+      - warmup_days
+      title: NewAnalysis
+      description: How to compare. The same for every run and every point.
     NewBoundaryFile:
       discriminator:
         mapping:
@@ -8785,6 +12768,63 @@ components:
       - unit
       title: NewDischarge
       type: object
+    NewExperiment:
+      properties:
+        title:
+          type: string
+          maxLength: 80
+          minLength: 1
+          title: Title
+        config_path:
+          type: string
+          maxLength: 500
+          minLength: 1
+          title: Config Path
+          description: The settings file of the baseline, such as the `calibrated.json` of a calibration.
+            Every model of the experiment starts from it
+        model:
+          type: string
+          enum:
+          - distributed
+          - semi
+          title: Model
+          default: distributed
+        baseline_title:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Baseline Title
+          default: Baseline
+        alternatives:
+          items:
+            $ref: '#/components/schemas/NewAlternative'
+          type: array
+          maxItems: 10
+          minItems: 1
+          title: Alternatives
+        points:
+          items:
+            $ref: '#/components/schemas/Point'
+          type: array
+          maxItems: 50
+          title: Points
+          description: Outlets of subbasins to compare, besides the outlet of the basin
+          default: []
+        calibration_job_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Calibration Job Id
+          description: 'A finished job of the type `calibrate_basin` that made the settings file. Left
+            out: the baseline counts as not evaluated'
+      additionalProperties: false
+      type: object
+      required:
+      - title
+      - config_path
+      - alternatives
+      title: NewExperiment
     NewInflowFile:
       additionalProperties: false
       description: River flow at one or more points, from a JSON file of `rffm-flood inflow`.
@@ -8857,6 +12897,36 @@ components:
       - type
       - config
       title: NewModelRun
+    NewNote:
+      properties:
+        kind:
+          type: string
+          enum:
+          - hypothesis
+          - assumption
+          - interpretation
+          - limitation
+          title: Kind
+          description: 'hypothesis: what the person expects. assumption: what is taken for granted. interpretation:
+            what the person concludes. limitation: what the study cannot tell'
+        text:
+          type: string
+          maxLength: 4000
+          minLength: 1
+          title: Text
+        experiment_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Experiment Id
+          description: 'Left out: about the whole study'
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - text
+      title: NewNote
     NewProject:
       properties:
         title:
@@ -8973,6 +13043,25 @@ components:
       required:
       - revision
       title: NewScenarioRun
+    NewStudy:
+      properties:
+        title:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Title
+        question:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Question
+          description: What the study wants to find out
+      additionalProperties: false
+      type: object
+      required:
+      - title
+      - question
+      title: NewStudy
     NewWaterLevel:
       additionalProperties: false
       description: The water level at one place, from a CSV file with the columns time and value.
@@ -9002,6 +13091,54 @@ components:
       - vertical_datum
       title: NewWaterLevel
       type: object
+    NoteOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        kind:
+          type: string
+          enum:
+          - hypothesis
+          - assumption
+          - interpretation
+          - limitation
+          title: Kind
+        text:
+          type: string
+          title: Text
+        experiment_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Experiment Id
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        created_by:
+          type: string
+          format: uuid
+          title: Created By
+        withdrawn_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Withdrawn At
+          description: The person no longer stands by it
+      type: object
+      required:
+      - id
+      - kind
+      - text
+      - experiment_id
+      - created_at
+      - created_by
+      - withdrawn_at
+      title: NoteOut
     Period:
       properties:
         start:
@@ -9019,6 +13156,55 @@ components:
       - start
       - end
       title: Period
+    PeriodMeasures:
+      properties:
+        mean_m3s:
+          items:
+            $ref: '#/components/schemas/Change'
+          type: array
+          title: Mean M3S
+        max_m3s:
+          items:
+            $ref: '#/components/schemas/Change'
+          type: array
+          title: Max M3S
+        volume_m3:
+          items:
+            $ref: '#/components/schemas/Change'
+          type: array
+          title: Volume M3
+        q05_m3s:
+          items:
+            $ref: '#/components/schemas/Change'
+          type: array
+          title: Q05 M3S
+        q50_m3s:
+          items:
+            $ref: '#/components/schemas/Change'
+          type: array
+          title: Q50 M3S
+        q95_m3s:
+          items:
+            $ref: '#/components/schemas/Change'
+          type: array
+          title: Q95 M3S
+        hours_above:
+          items:
+            $ref: '#/components/schemas/Change'
+          type: array
+          title: Hours Above
+          description: Hours above the threshold
+      type: object
+      required:
+      - mean_m3s
+      - max_m3s
+      - volume_m3
+      - q05_m3s
+      - q50_m3s
+      - q95_m3s
+      - hours_above
+      title: PeriodMeasures
+      description: A list has one entry per run, the baseline first.
     PersonOut:
       properties:
         id:
@@ -9058,6 +13244,65 @@ components:
       - status
       - message
       title: PersonOut
+    Point:
+      properties:
+        name:
+          type: string
+          pattern: ^[A-Za-z0-9_]{1,32}$
+          title: Name
+        subbasin:
+          type: integer
+          exclusiveMaximum: 2147483648.0
+          minimum: 1.0
+          title: Subbasin
+      additionalProperties: false
+      type: object
+      required:
+      - name
+      - subbasin
+      title: Point
+    PointComparison:
+      properties:
+        name:
+          type: string
+          title: Name
+        subbasin:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Subbasin
+          description: 'null: the outlet of the basin'
+        threshold_m3s:
+          type: number
+          title: Threshold M3S
+        threshold_from:
+          type: string
+          enum:
+          - quantile
+          - given
+          title: Threshold From
+        period:
+          $ref: '#/components/schemas/ComparedPeriod'
+        events:
+          $ref: '#/components/schemas/Floods'
+        frequency:
+          items:
+            $ref: '#/components/schemas/Frequency'
+          type: array
+          title: Frequency
+        annual_maxima:
+          $ref: '#/components/schemas/AnnualMaxima'
+      type: object
+      required:
+      - name
+      - subbasin
+      - threshold_m3s
+      - threshold_from
+      - period
+      - events
+      - frequency
+      - annual_maxima
+      title: PointComparison
     Problem:
       description: An error, as RFC 9457 describes it.
       properties:
@@ -9418,6 +13663,19 @@ components:
       - lower
       - upper
       title: Range
+    RankedMaximum:
+      properties:
+        return_period_years:
+          type: number
+          title: Return Period Years
+        peak_m3s:
+          type: number
+          title: Peak M3S
+      type: object
+      required:
+      - return_period_years
+      - peak_m3s
+      title: RankedMaximum
     ResultsFile:
       title: ResultsFile
       description: 'The API checks only these two keys. The website reads the rest: see the table of job
@@ -10007,6 +14265,28 @@ components:
       - updated_at
       - latest
       title: ScenarioWithRevision
+    Selection:
+      properties:
+        subbasins:
+          items:
+            type: integer
+            exclusiveMaximum: 2147483648.0
+            minimum: 1.0
+          type: array
+          maxItems: 20000
+          title: Subbasins
+        cells:
+          type: integer
+          title: Cells
+        area_km2:
+          type: number
+          title: Area Km2
+      type: object
+      required:
+      - subbasins
+      - cells
+      - area_km2
+      title: Selection
     Sensitivity-Output:
       properties:
         name:
@@ -10300,6 +14580,131 @@ components:
       - options_schema
       - experimental
       title: SolverModel
+    StudyChange:
+      properties:
+        title:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Title
+        question:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Question
+        archived:
+          type: boolean
+          title: Archived
+      additionalProperties: false
+      type: object
+      minProperties: 1
+      title: StudyChange
+    StudyDetail:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        project_id:
+          type: string
+          format: uuid
+          title: Project Id
+        title:
+          type: string
+          title: Title
+        question:
+          type: string
+          title: Question
+        archived:
+          type: boolean
+          title: Archived
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+        notes:
+          items:
+            $ref: '#/components/schemas/NoteOut'
+          type: array
+          title: Notes
+          description: The oldest first
+        experiments:
+          items:
+            $ref: '#/components/schemas/ExperimentName'
+          type: array
+          title: Experiments
+          description: The newest first
+      type: object
+      required:
+      - id
+      - project_id
+      - title
+      - question
+      - archived
+      - created_at
+      - updated_at
+      - notes
+      - experiments
+      title: StudyDetail
+    StudyOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        project_id:
+          type: string
+          format: uuid
+          title: Project Id
+        title:
+          type: string
+          title: Title
+        question:
+          type: string
+          title: Question
+        archived:
+          type: boolean
+          title: Archived
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+      type: object
+      required:
+      - id
+      - project_id
+      - title
+      - question
+      - archived
+      - created_at
+      - updated_at
+      title: StudyOut
+    StudyPage:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/StudyOut'
+          type: array
+          title: Items
+        next:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next
+          description: 'For `after`. null: this was the last page'
+      type: object
+      required:
+      - items
+      - next
+      title: StudyPage
     TimeWindow:
       properties:
         start:
@@ -10319,6 +14724,27 @@ components:
       - end
       title: TimeWindow
       description: The simulated period, on the clock of the input data.
+    Transition:
+      properties:
+        from:
+          type: integer
+          title: From
+        to:
+          type: integer
+          title: To
+        cells:
+          type: integer
+          title: Cells
+        area_km2:
+          type: number
+          title: Area Km2
+      type: object
+      required:
+      - from
+      - to
+      - cells
+      - area_km2
+      title: Transition
     UserOut:
       properties:
         id:
@@ -10376,6 +14802,59 @@ components:
       - problems
       - not_checked
       title: Validation
+    Year:
+      properties:
+        year:
+          type: integer
+          title: Year
+          description: The calendar year in which the water year ends
+        runs:
+          items:
+            $ref: '#/components/schemas/YearlyMaximum'
+          type: array
+          title: Runs
+      type: object
+      required:
+      - year
+      - runs
+      title: Year
+    YearlyAverage:
+      properties:
+        years:
+          type: integer
+          title: Years
+        mean_m3s:
+          $ref: '#/components/schemas/Change'
+        difference_median_m3s:
+          type: number
+          title: Difference Median M3S
+        higher:
+          type: integer
+          title: Higher
+        lower:
+          type: integer
+          title: Lower
+      type: object
+      required:
+      - years
+      - mean_m3s
+      - difference_median_m3s
+      - higher
+      - lower
+      title: YearlyAverage
+    YearlyMaximum:
+      properties:
+        peak_m3s:
+          $ref: '#/components/schemas/Change'
+        peak_time:
+          type: string
+          format: date-time
+          title: Peak Time
+      type: object
+      required:
+      - peak_m3s
+      - peak_time
+      title: YearlyMaximum
   securitySchemes:
     session:
       type: apiKey
@@ -10395,6 +14874,8 @@ tags:
   description: What belongs together, and where its files are.
 - name: scenarios
   description: Run configs with a history, and their runs.
+- name: studies
+  description: Research questions, experiments and comparisons.
 - name: boundary files
   description: Uploaded series, for who wants that.
 - name: models

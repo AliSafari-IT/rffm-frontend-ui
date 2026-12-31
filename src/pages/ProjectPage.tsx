@@ -16,6 +16,7 @@ import { useAction } from '../data/useAction'
 import { useLinked } from '../data/useBasins'
 import { once, usePolling } from '../data/usePolling'
 import { ProjectFields } from './Scenarios'
+import { StudyFields } from './StudyPage'
 
 export function ProjectPage() {
   const { id = '' } = useParams()
@@ -50,6 +51,7 @@ function Opened({ id }: { id: string }) {
           changed or started until you take it back.
         </p>
       )}
+      <StudyList project={project} />
       <ScenarioList project={project} />
       {files.error && <ActionError error={files.error} />}
       {files.data && (
@@ -62,6 +64,66 @@ function Opened({ id }: { id: string }) {
       )}
       <Settings key={version ?? project.updated_at} {...{ project, version, reload }} />
     </>
+  )
+}
+
+function StudyList({ project }: { project: Project }) {
+  const navigate = useNavigate()
+  const [archived, setArchived] = useState(false)
+  const load = useCallback(() => api.studies(project.id, archived), [project.id, archived])
+  const { data: studies, error } = usePolling(load, once)
+  const action = useAction()
+  const [title, setTitle] = useState('')
+  const [question, setQuestion] = useState('')
+  const create = (event: FormEvent) => {
+    event.preventDefault()
+    void action.run(async () => {
+      const study = await api.createStudy(project.id, title, question)
+      await navigate(`/studies/${study.id}`)
+    })
+  }
+  return (
+    <section aria-labelledby="studies">
+      <h3 id="studies">{archived ? 'Archived studies' : 'Studies'}</h3>
+      <p>
+        A study answers a research question with controlled experiments, such as: what does another
+        land use do to floods?
+      </p>
+      <ActionError error={error} />
+      {!studies && !error && <p role="status">Loading…</p>}
+      {studies?.length === 0 && (
+        <p className="muted">{archived ? 'Nothing is archived.' : 'No studies yet.'}</p>
+      )}
+      <ul className="rows">
+        {studies?.map((study) => (
+          <li key={study.id}>
+            <span>
+              <Link to={`/studies/${study.id}`}>
+                <strong>{study.title}</strong>
+              </Link>
+              <small className="request">{study.question}</small>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {!project.archived && (
+        <details>
+          <summary>New study</summary>
+          <form className="start-form" onSubmit={create}>
+            <StudyFields {...{ title, setTitle, question, setQuestion }} />
+            <div>
+              <button className="button primary" disabled={action.busy}>
+                Create the study
+              </button>
+            </div>
+            <ActionError error={action.error} problems={action.problems} />
+          </form>
+        </details>
+      )}
+      <button type="button" className="button small" onClick={() => setArchived(!archived)}>
+        {archived ? 'Show current studies' : 'Show archived studies'}
+      </button>
+    </section>
   )
 }
 
@@ -201,7 +263,7 @@ function Settings(props: { project: Project; version: string | null; reload: () 
         )}
         <ConfirmButton
           label="Delete the project"
-          question="Only a project without scenarios and files can be deleted."
+          question="Only a project without studies, scenarios and files can be deleted."
           yes="Yes, delete"
           no="Keep it"
           busy={busy}

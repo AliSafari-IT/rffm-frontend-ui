@@ -3135,3 +3135,58 @@ section + section > h3,
 .folded {
   margin-top: 1.25rem;
 }
+
+/* Studies and experiments */
+.statements ul {
+  list-style: none;
+  padding: 0;
+}
+
+.statements li {
+  border-left: 3px solid var(--line);
+  padding: 0.2rem 0 0.2rem 0.9rem;
+  margin-bottom: 0.9rem;
+}
+
+.statements li p {
+  margin: 0;
+}
+
+.fair {
+  border-left: 4px solid var(--ready);
+  padding: 0.1rem 1rem;
+  margin: 1rem 0;
+}
+
+.alternative {
+  margin: 1rem 0;
+}
+
+.alternative > label:not(.switch) {
+  display: grid;
+  gap: 0.3rem;
+  max-width: 30rem;
+  margin: 0.6rem 0;
+}
+
+.statements li > .button,
+.statements li > .row-actions {
+  margin-left: 0.8rem;
+}
+
+.class-choice {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.legend .mark {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.legend .mark.diamond {
+  border-radius: 0;
+  transform: rotate(45deg);
+}

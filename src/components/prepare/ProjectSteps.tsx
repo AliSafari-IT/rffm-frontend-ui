@@ -145,14 +145,21 @@ interface Props {
   computers: Computer[] | undefined
 }
 
-const nameOfStep = (job: ModelRun, project: Project['project']) =>
-  job.step === 'new'
-    ? 'Making the project'
-    : job.step === 'look'
-      ? 'Reading the project'
-      : (project?.steps.find((step) => step.name === job.step)?.title ?? job.step)
+/** Steps that are not in the list of a project. */
+const OTHER_STEPS: Record<string, string> = {
+  new: 'Making the project',
+  look: 'Reading the project',
+  landcover_places: 'Reading the land cover',
+  landcover: 'Making another land cover',
+}
 
-function Working(props: {
+const nameOfStep = (job: ModelRun, project: Project['project']) =>
+  OTHER_STEPS[job.step ?? ''] ??
+  project?.steps.find((step) => step.name === job.step)?.title ??
+  job.step
+
+/** The step that runs or waits now. */
+export function Working(props: {
   job: ModelRun
   user: User
   computers: Computer[] | undefined
@@ -196,7 +203,7 @@ function Working(props: {
   )
 }
 
-const Failure = ({ job }: { job: ModelRun }) => (
+export const Failure = ({ job }: { job: ModelRun }) => (
   <div className="note failure" role="alert">
     <p>
       <strong>This did not work.</strong> {job.error}
