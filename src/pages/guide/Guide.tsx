@@ -20,6 +20,7 @@ import { Prepare } from './Prepare'
 import { Privacy } from './Privacy'
 import { Problems } from './Problems'
 import { Results } from './Results'
+import { Scenarios } from './Scenarios'
 import { Scores } from './Scores'
 import { YourData } from './YourData'
 
@@ -33,6 +34,7 @@ const TEXTS: Record<string, ComponentType> = {
   calibrate: Calibrate,
   results: Results,
   'flood-map': FloodMap,
+  scenarios: Scenarios,
   problems: Problems,
   model: Model,
   parameters: Parameters,

@@ -6,6 +6,8 @@ import { FloodView } from './FloodView'
 import { Hydrograph, type Line } from './Hydrograph'
 
 const COLORS = ['#0b6e99', '#d9822b', '#2a9d8f', '#8e6bbf', '#6c757d']
+/** What the runner writes when the run itself gives the flow. */
+const GIVEN = 'given values'
 const HOUR_MS = 60 * 60 * 1000
 
 /** The clock of the model as text. It names no time zone, so none may be added. */
@@ -109,7 +111,9 @@ function InflowChart({ inflow }: { inflow: FloodInflow }) {
     <>
       <h2>River flow into the flood model</h2>
       <p>
-        Calculated by {inflow.model}: {inflow.title}.
+        {inflow.model === GIVEN
+          ? 'The flow that was given for this run. It was not calculated by a model here.'
+          : `Calculated by ${inflow.model}: ${inflow.title}.`}
       </p>
       <Hydrograph
         time={time}

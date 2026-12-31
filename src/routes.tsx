@@ -9,12 +9,14 @@ import { MapPage } from './pages/MapPage'
 import { NewCalibration } from './pages/NewCalibration'
 import { NotFound } from './pages/NotFound'
 import { People } from './pages/People'
-import { Planned } from './pages/Planned'
 import { PrepareData } from './pages/PrepareData'
+import { ProjectPage } from './pages/ProjectPage'
 import { RffmModel } from './pages/RffmModel'
 import { RunPage } from './pages/RunPage'
 import { SetUpComputer } from './pages/SetUpComputer'
 import { Runs } from './pages/Runs'
+import { NewScenario, ScenarioPage } from './pages/ScenarioPage'
+import { Scenarios } from './pages/Scenarios'
 import { RegisterPage, SignInPage } from './pages/SignIn'
 
 export const routes: RouteObject[] = [
@@ -31,14 +33,10 @@ export const routes: RouteObject[] = [
       { path: 'guide', element: <GuideRoute /> },
       { path: 'guide/:page', element: <GuideRoute /> },
       { path: 'map', element: <MapPage /> },
-      {
-        path: 'scenarios',
-        element: (
-          <Planned title="Scenarios">
-            Set up model inputs, boundary conditions and options for a run, checked as you type.
-          </Planned>
-        ),
-      },
+      { path: 'scenarios', element: <Scenarios /> },
+      { path: 'scenarios/projects/:id', element: <ProjectPage /> },
+      { path: 'scenarios/projects/:id/new', element: <NewScenario /> },
+      { path: 'scenarios/:id', element: <ScenarioPage /> },
       { path: 'prepare', element: <PrepareData /> },
       { path: 'runs', element: <Runs /> },
       { path: 'runs/new-calibration', element: <NewCalibration /> },

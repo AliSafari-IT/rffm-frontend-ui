@@ -3030,3 +3030,108 @@ section + section > h3,
   overflow: auto;
   white-space: pre-wrap;
 }
+
+/* ---- scenarios ---- */
+
+.lines {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.plain {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.start-form textarea.app-auth-input {
+  height: auto;
+}
+
+.scenario-form textarea {
+  font-family: ui-monospace, monospace;
+}
+
+.start-form select {
+  width: 100%;
+  min-width: 0;
+  height: 2.9rem;
+  padding: 0 0.7rem;
+  border: 1px solid #8595a3;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.start-form > .muted,
+.start-form > .code,
+.start-form .options > .muted,
+.places > .muted {
+  margin: 0;
+}
+
+.scenario-form .options {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.scenario-form .options .fields {
+  align-items: start;
+}
+
+.upload > .start-form {
+  margin-top: 0.75rem;
+}
+
+.file-choice,
+.places {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.place {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.place .fields {
+  width: 100%;
+  align-items: start;
+}
+
+.place legend {
+  padding: 0 0.4rem;
+  font-weight: 600;
+}
+
+.scenario-form .options legend {
+  font-size: 1rem;
+}
+
+.manage {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.manage h3,
+.manage .link-form {
+  margin: 0;
+}
+
+.folded {
+  margin-top: 1.25rem;
+}

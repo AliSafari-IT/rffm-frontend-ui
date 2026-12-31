@@ -124,6 +124,19 @@ export interface Model {
 /** What a run is, for any model. rffm-simulation-engine describes all of it. */
 export type RunConfig = components['schemas']['RunConfig-Input']
 
+type Schemas = components['schemas']
+/** One mistake in what was sent, and where it is. */
+export type FieldError = Schemas['FieldError']
+/** Scenarios and uploaded files of one study. */
+export type Project = Schemas['ProjectOut']
+export type ProjectChange = Schemas['ProjectChange']
+/** A saved run config, which can be changed and run again. Every change is a new revision. */
+export type Scenario = Schemas['ScenarioOut']
+export type Revision = Schemas['RevisionOut']
+export type ScenarioRun = Schemas['ScenarioRunOut']
+export type BoundaryFile = Schemas['BoundaryFileOut']
+export type NewBoundaryFile = Schemas['NewBoundaryFile']
+
 /** What a modeler chooses for a calibration. The names are those of the API. */
 export interface CalibrationOptions {
   method: string
@@ -247,11 +260,14 @@ export class ApiError extends Error {
   readonly status: number
   /** The kind of the error, such as job_not_found. docs/api.md of rffm-backend-api lists them. */
   readonly code: string | undefined
+  /** Every mistake that the API found, when it lists them. */
+  readonly errors: FieldError[]
 
-  constructor(message: string, status: number, code?: string) {
+  constructor(message: string, status: number, code?: string, errors: FieldError[] = []) {
     super(message)
     this.status = status
     this.code = code
+    this.errors = errors
   }
 }
 
@@ -279,9 +295,14 @@ function reason(data: unknown): string {
 function failure(status: number, data: unknown) {
   // Without an API, the web server can answer with the page itself: that is not JSON.
   if (typeof data !== 'object' || data === null) return new ApiError(OFFLINE, 0)
-  const code = (data as { code?: unknown }).code
+  const { code, errors } = data as { code?: unknown; errors?: unknown }
   const text = status >= 500 ? OFFLINE : reason(data)
-  return new ApiError(text, status, typeof code === 'string' ? code : undefined)
+  return new ApiError(
+    text,
+    status,
+    typeof code === 'string' ? code : undefined,
+    Array.isArray(errors) ? (errors as FieldError[]) : [],
+  )
 }
 
 /** The paths of the generated client, without the /api that API_BASE_URL already has. */
@@ -345,6 +366,27 @@ type NewJob = paths['/api/jobs']['post']['requestBody']['content']['application/
 const start = (body: NewJob) => runAnswer(client.POST('/jobs', { body }))
 
 const CHECKS_PAGE = 100
+
+const byProject = (id: string) => ({ path: { project_id: id } })
+const byScenario = (id: string) => ({ path: { scenario_id: id } })
+const byFile = (id: string) => ({ path: { file_id: id } })
+
+/** Every page of a list. */
+async function everything<T>(
+  load: (page: { after?: string; limit: number }) => Promise<{ items: T[]; next: string | null }>,
+): Promise<T[]> {
+  const all: T[] = []
+  let after: string | undefined
+  do {
+    const { items, next } = await load({ after, limit: 100 })
+    all.push(...items)
+    after = next ?? undefined
+  } while (after)
+  return all
+}
+
+/** How many runs of a scenario its page shows. */
+export const SCENARIO_RUNS = 50
 
 export const api = {
   me: (): Promise<User> => answer(client.GET('/me')),
@@ -424,6 +466,132 @@ export const api = {
   /** `set` are options to change; `maps` exist already, and are shown as well. */
   startMapStep: (configPath: string, step: string, set: Choices = {}, maps: string[] = []) =>
     start({ type: 'map_step', config_path: configPath, options: { step, set, maps } }),
+  projects: (archived: boolean, mine: boolean): Promise<Project[]> =>
+    everything((page) =>
+      answer(client.GET('/projects', { params: { query: { ...page, archived, mine } } })),
+    ),
+  /** With the version of what is on the screen, for `changeProject`. */
+  project: async (id: string): Promise<{ project: Project; version: string | null }> => {
+    const request = client.GET('/projects/{project_id}', { params: byProject(id) })
+    const project = await answer(request)
+    return { project, version: (await request).response.headers.get('ETag') }
+  },
+  createProject: (title: string, description: string): Promise<Project> =>
+    answer(client.POST('/projects', { body: { title, description: description || null } })),
+  changeProject: (id: string, version: string | null, body: ProjectChange): Promise<Project> =>
+    answer(
+      client.PATCH('/projects/{project_id}', {
+        params: { ...byProject(id), header: { 'If-Match': version ?? undefined } },
+        body,
+        headers: { 'Content-Type': 'application/merge-patch+json' },
+      }),
+    ),
+  deleteProject: (id: string) =>
+    answer(client.DELETE('/projects/{project_id}', { params: byProject(id) })),
+  scenarios: (projectId: string, archived: boolean): Promise<Scenario[]> =>
+    everything((page) =>
+      answer(
+        client.GET('/projects/{project_id}/scenarios', {
+          params: { ...byProject(projectId), query: { ...page, archived } },
+        }),
+      ),
+    ),
+  createScenario: (projectId: string, title: string, config: RunConfig): Promise<Scenario> =>
+    answer(
+      client.POST('/projects/{project_id}/scenarios', {
+        params: byProject(projectId),
+        body: { title, config },
+      }),
+    ),
+  /** The mistakes that the API finds without the files. */
+  checkConfig: async (config: RunConfig): Promise<FieldError[]> =>
+    (await answer(client.POST('/scenarios/validate', { body: { config } }))).problems,
+  scenario: (id: string) =>
+    answer(client.GET('/scenarios/{scenario_id}', { params: byScenario(id) })),
+  changeScenario: (id: string, body: { title?: string; archived?: boolean }): Promise<Scenario> =>
+    answer(
+      client.PATCH('/scenarios/{scenario_id}', {
+        params: byScenario(id),
+        body,
+        headers: { 'Content-Type': 'application/merge-patch+json' },
+      }),
+    ),
+  deleteScenario: (id: string) =>
+    answer(client.DELETE('/scenarios/{scenario_id}', { params: byScenario(id) })),
+  revisions: (id: string): Promise<Revision[]> =>
+    everything((page) =>
+      answer(
+        client.GET('/scenarios/{scenario_id}/revisions', {
+          params: { ...byScenario(id), query: page },
+        }),
+      ),
+    ),
+  revision: (id: string, revision: number): Promise<Revision> =>
+    answer(
+      client.GET('/scenarios/{scenario_id}/revisions/{revision}', {
+        params: { path: { scenario_id: id, revision } },
+      }),
+    ),
+  /** `basedOn` is the latest revision on the screen: refused when there is a newer one. */
+  addRevision: (id: string, basedOn: number, note: string, config: RunConfig): Promise<Revision> =>
+    answer(
+      client.POST('/scenarios/{scenario_id}/revisions', {
+        params: byScenario(id),
+        body: { based_on: basedOn, note: note || null, config },
+      }),
+    ),
+  copyScenario: (id: string, title: string, revision: number): Promise<Scenario> =>
+    answer(
+      client.POST('/scenarios/{scenario_id}/clone', {
+        params: byScenario(id),
+        body: { title, revision },
+      }),
+    ),
+  /** The same `key` again gives the run that it started before. */
+  runScenario: (id: string, revision: number, key: string): Promise<ScenarioRun> =>
+    answer(
+      client.POST('/scenarios/{scenario_id}/runs', {
+        params: { ...byScenario(id), header: { 'Idempotency-Key': key } },
+        body: { revision },
+      }),
+    ),
+  /** The newest ones. */
+  scenarioRuns: async (id: string): Promise<ScenarioRun[]> =>
+    (
+      await answer(
+        client.GET('/scenarios/{scenario_id}/runs', {
+          params: { ...byScenario(id), query: { limit: SCENARIO_RUNS } },
+        }),
+      )
+    ).items,
+  boundaryFiles: (projectId: string): Promise<BoundaryFile[]> =>
+    everything((page) =>
+      answer(
+        client.GET('/projects/{project_id}/boundary-files', {
+          params: { ...byProject(projectId), query: page },
+        }),
+      ),
+    ),
+  uploadBoundaryFile: (
+    projectId: string,
+    about: NewBoundaryFile,
+    file: File,
+  ): Promise<BoundaryFile> =>
+    answer(
+      client.POST('/projects/{project_id}/boundary-files', {
+        params: byProject(projectId),
+        // The description can only say "binary" for a file, which becomes a text here.
+        body: { about, file: file as unknown as string },
+        bodySerializer: () => {
+          const form = new FormData()
+          form.append('about', JSON.stringify(about))
+          form.append('file', file)
+          return form
+        },
+      }),
+    ),
+  deleteBoundaryFile: (id: string) =>
+    answer(client.DELETE('/boundary-files/{file_id}', { params: byFile(id) })),
   stopSearch: (id: string) => runAnswer(client.POST('/jobs/{job_id}/stop', job(id))),
   cancelRun: (id: string) => runAnswer(client.POST('/jobs/{job_id}/cancel', job(id))),
   /** The page that opens the file checks what is in it. */
@@ -438,6 +606,9 @@ export const isModeler = (user: User) => user.roles.includes('modeler')
 
 export const resultsUrl = (id: string) => `${API_BASE_URL}/jobs/${encodeURIComponent(id)}/results`
 
+export const boundaryFileUrl = (id: string) =>
+  `${API_BASE_URL}/boundary-files/${encodeURIComponent(id)}/content`
+
 export const programUrl = (platform: Program['platform']) => `${API_BASE_URL}/programs/${platform}`
 
 export const RUN_TYPES: Record<JobType, string> = {
@@ -451,11 +622,10 @@ export const RUN_TYPES: Record<JobType, string> = {
 /** One run of a model, and not a calibration, a check or a map step. */
 export const isModelRun = (run: ModelRun) => run.type === 'run_model' || run.type === 'run_package'
 
-/** The model of a run. A model that this page does not know yet has only its id. */
-export const modelName = (run: ModelRun) => {
-  const id = run.solver ?? 'wetspa'
-  return { wetspa: 'WetSpa', sfincs: 'SFINCS' }[id] ?? id
-}
+/** A model that this page does not know yet has only its id. */
+export const solverName = (id: string) => ({ wetspa: 'WetSpa', sfincs: 'SFINCS' })[id] ?? id
+
+export const modelName = (run: ModelRun) => solverName(run.solver ?? 'wetspa')
 
 /** Its results are a flood map, and not river flow over time. */
 export const isFloodRun = (run: ModelRun) => run.type === 'run_model' && run.solver === 'sfincs'

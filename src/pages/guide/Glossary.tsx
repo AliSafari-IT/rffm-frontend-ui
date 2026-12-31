@@ -36,7 +36,14 @@ const WORDS: [string, string][] = [
   ],
   ['Raster, grid', 'Map made of cells that each hold one value.'],
   ['Runner', 'Program on your computer that carries out the runs you start on this website.'],
-  ['Scenario', 'Settings file that changes only a few things of another one.'],
+  [
+    'Revision',
+    'A scenario on this website as it was saved once. It never changes, and each run names its revision.',
+  ],
+  [
+    'Scenario',
+    'Another version of a run, to compare. On this website it is saved in a project. On your computer it is a settings file that changes only a few things of another one.',
+  ],
   ['Sensitivity', 'How much the result changes when one parameter changes.'],
   [
     'Settings file',

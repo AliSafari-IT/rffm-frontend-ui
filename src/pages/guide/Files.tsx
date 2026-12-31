@@ -207,7 +207,8 @@ export function Files() {
 }`}</Code>
       <p>
         Use it like any settings file, here or in the terminal:{' '}
-        <code>mybasin/wetter-soil.json</code>.
+        <code>mybasin/wetter-soil.json</code>. You can also{' '}
+        <Page to="scenarios">save scenarios on this website</Page>, without such a file.
       </p>
 
       <h2>Tables of the model</h2>
