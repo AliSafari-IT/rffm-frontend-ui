@@ -1,5 +1,6 @@
 /** Studies and experiments: types of the API, what a land-cover step tells, and texts for people. */
 import type { components } from './api.generated'
+import type { StepTable } from './mapSteps'
 import { damaged, isObject, type Json } from './resultsFile'
 
 type Schemas = components['schemas']
@@ -125,10 +126,50 @@ export function subbasinsOf(text: string): number[] | null {
 /** A subbasin is added, or taken out when it was there. */
 export function toggled(text: string, subbasin: number): string {
   const now = subbasinsOf(text) ?? []
-  const next = now.includes(subbasin)
-    ? now.filter((each) => each !== subbasin)
-    : [...now, subbasin].sort((a, b) => a - b)
-  return next.join(', ')
+  return listText(
+    now.includes(subbasin) ? now.filter((each) => each !== subbasin) : [...now, subbasin],
+  )
+}
+
+/** The other way round: "1-3, 7" for 1, 2, 3 and 7. */
+export function listText(numbers: readonly number[]): string {
+  const parts: [first: number, last: number][] = []
+  for (const number of [...numbers].sort((a, b) => a - b)) {
+    const part = parts.at(-1)
+    if (part && number === part[1] + 1) part[1] = number
+    else parts.push([number, number])
+  }
+  return parts.map(([first, last]) => (first === last ? first : `${first}-${last}`)).join(', ')
+}
+
+const columnOf = (table: StepTable | undefined, key: string) =>
+  table?.columns.findIndex((column) => column.key === key) ?? -1
+
+/** These subbasins and all whose water comes through them, as the map tool finds them. */
+export function withUpstream(table: StepTable | undefined, subbasins: number[]): number[] {
+  const to = columnOf(table, 'flows_to')
+  const found = new Set(subbasins)
+  for (let before = -1; to >= 0 && before !== found.size;) {
+    before = found.size
+    for (const row of table!.rows) {
+      if (typeof row[0] === 'number' && found.has(row[to] as number)) found.add(row[0])
+    }
+  }
+  return [...found].sort((a, b) => a - b)
+}
+
+/** How much of a land cover there is in these subbasins, km². undefined: the table does not tell. */
+export function areaIn(
+  table: StepTable | undefined,
+  number: number,
+  subbasins: number[],
+): number | undefined {
+  const [area, share] = [columnOf(table, 'area_km2'), columnOf(table, `class_${number}`)]
+  if (area < 0 || share < 0) return undefined
+  const chosen = new Set(subbasins)
+  return table!.rows
+    .filter(([id]) => chosen.has(id as number))
+    .reduce((sum, row) => sum + (Number(row[area]) * Number(row[share])) / 100, 0)
 }
 
 /** A name for a folder, from a title. */
