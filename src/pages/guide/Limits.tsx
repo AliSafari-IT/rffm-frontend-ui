@@ -75,8 +75,8 @@ export function Limits() {
             </>,
           ],
           [
-            'Experiments with another climate, or with a part of a land cover',
-            'Only whole classes in whole subbasins can change yet, and only the land cover',
+            'Experiments with the future weather of climate models',
+            'You can give a change of rain and temperature, or remove the trend of the record',
           ],
           ['Dams, pumping, irrigation and sewers', 'Take care in basins where these are large'],
           [
@@ -92,9 +92,9 @@ export function Limits() {
           [
             'Two runs beside each other',
             <>
-              An <Page to="experiments">experiment</Page> compares two land covers. For all else, a{' '}
-              <Page to="scenarios">scenario</Page> lists its runs, and you open the results of each
-              one.
+              An <Page to="experiments">experiment</Page> compares land covers and weathers. For all
+              else, a <Page to="scenarios">scenario</Page> lists its runs, and you open the results
+              of each one.
             </>,
           ],
         ]}

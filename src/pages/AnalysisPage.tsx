@@ -15,6 +15,7 @@ import {
   shiftText,
   type Analysis,
   type Change,
+  type Experiment,
   type PointComparison,
 } from '../data/studies'
 import { once, usePolling } from '../data/usePolling'
@@ -56,7 +57,7 @@ function Opened({ id }: { id: string }) {
 
       <section aria-labelledby="control">
         <h2 id="control">Is it a fair comparison?</h2>
-        <Controlled analysis={analysis} />
+        <Controlled {...{ analysis, experiment }} />
       </section>
 
       <section aria-labelledby="results">
@@ -196,29 +197,42 @@ const FILES = [
 const CHECK_TEXTS: Record<string, string> = {
   inputs_known: 'The runs tell which files they read',
   only_land_cover_differs: 'Only maps of the land cover differ',
-  land_cover_as_planned: 'Those maps are the planned ones',
+  only_planned_inputs_differ: 'Only files of the planned change differ',
+  land_cover_as_planned: 'The maps of the land cover are the planned ones',
+  weather_as_planned: 'The tables of the weather are the planned ones',
   same_settings: 'Model and parameters are the same',
   same_time: 'The time steps are the same',
 }
 
-function Controlled({ analysis }: { analysis: Analysis }) {
-  return analysis.controlled.map(({ position, controlled, checks }) => (
+/** What differs from the baseline on purpose. */
+function plannedChange(experiment: Experiment, position: number): string {
+  const member = experiment.members.find((each) => each.position === position)
+  return member?.climate ? (member.land_cover ? 'land cover and weather' : 'weather') : 'land cover'
+}
+
+function Controlled({ analysis, experiment }: { analysis: Analysis; experiment: Experiment }) {
+  const about = analysis.controlled.map((each) => ({
+    ...each,
+    what: plannedChange(experiment, each.position),
+    all: [...each.checks, ...(each.weather_checks ?? [])],
+  }))
+  return about.map(({ position, controlled, what, all }) => (
     <div key={position} className={controlled ? 'fair' : 'note'}>
       <p>
         <strong>
           {analysis.runs[position]?.title}:{' '}
           {controlled
-            ? 'yes, nothing but the planned land cover differs.'
+            ? `yes, nothing but the planned ${what} differs.`
             : controlled === false
               ? 'no, something else differs too.'
               : 'this cannot be told.'}
         </strong>
-        {controlled === false && ' The differences below cannot be ascribed to the land cover.'}
+        {controlled === false && ` The differences below cannot be ascribed to the ${what}.`}
       </p>
       <details open={!controlled}>
         <summary>What was checked</summary>
         <ul>
-          {checks.map(({ name, passed, detail }) => (
+          {all.map(({ name, passed, detail }) => (
             <li key={name}>
               <strong>{passed ? 'Yes' : passed === false ? 'No' : 'Unknown'}:</strong>{' '}
               {CHECK_TEXTS[name] ?? name}. <span className="muted">{detail}</span>

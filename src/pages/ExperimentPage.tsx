@@ -5,6 +5,7 @@ import { Connection } from '../components/Connection'
 import { ModelersOnly } from '../components/ModelersOnly'
 import { RunStatusBadge } from '../components/RunStatusBadge'
 import { LandCoverChange } from '../components/study/LandCoverChange'
+import { WeatherChange } from '../components/study/WeatherChange'
 import { Notes } from '../components/study/Notes'
 import { api, isActive, type User } from '../data/api'
 import {
@@ -259,11 +260,12 @@ function Plan({ experiment }: { experiment: Experiment }) {
       <h3>Evidence for the baseline</h3>
       <EvidenceTable evidence={experiment.evidence} />
       {experiment.members.map(
-        ({ position, title, land_cover: cover }) =>
-          cover && (
+        ({ position, title, land_cover: cover, climate }) =>
+          (cover || climate) && (
             <article key={position}>
               <h3>{title}</h3>
-              <LandCoverChange cover={cover} />
+              {cover && <LandCoverChange cover={cover} />}
+              {climate && <WeatherChange climate={climate} />}
             </article>
           ),
       )}
@@ -288,7 +290,7 @@ export function EvidenceTable({ evidence }: { evidence: Evidence | null }) {
     <>
       <div className="table-wrap">
         <table>
-          <caption>Agreement with measured flow, under the present land cover</caption>
+          <caption>Agreement with measured flow, under the present conditions</caption>
           <thead>
             <tr>
               <th scope="col">Period</th>

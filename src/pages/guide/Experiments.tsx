@@ -4,10 +4,11 @@ import { Page, Table } from './parts'
 export function Experiments() {
   return (
     <>
-      <h1>Study a land-use change</h1>
+      <h1>Study a change of land or climate</h1>
       <p className="lead">
-        What happens to floods when grassland becomes a town, or fields become forest? An experiment
-        runs the same model for both, and compares the floods at every place that you choose.
+        What happens to floods when grassland becomes a town, or when the air gets two degrees
+        warmer? An experiment runs the same model for both, and compares the floods at every place
+        that you choose.
       </p>
 
       <h2>What you need</h2>
@@ -38,6 +39,10 @@ export function Experiments() {
           and in which subbasins. All of a land cover can change, or a percentage of it. You can
           also take the other land cover from a second map.
         </li>
+        <li>
+          Or let it read the weather, and make another one. With a land cover and a weather you can
+          also run the two together.
+        </li>
         <li>Choose the places inside the basin, and the calibration that gives the parameters.</li>
         <li>Save the plan and start the runs. The plan cannot be changed after that.</li>
         <li>
@@ -60,6 +65,28 @@ export function Experiments() {
         how much the place matters. It is not the uncertainty of the model.
       </p>
 
+      <h2>Another weather</h2>
+      <p>There are two ways, and they answer different questions:</p>
+      <ul>
+        <li>
+          <strong>A change that you give</strong>: rainfall in percent and temperature in °C, for
+          the year or for each month. It shows how sensitive your basin is. Every storm of the
+          record gets the same percentage, and dry days stay dry.
+        </li>
+        <li>
+          <strong>The record without its trend</strong>: the straight line through the yearly values
+          goes away. You need ten whole years, and thirty are better. The page first shows the
+          trend, how uncertain it is, and whether it can be chance. What is left is not a world
+          without climate change.
+        </li>
+      </ul>
+      <p>
+        When the temperature changes, you choose what potential evapotranspiration does. It is
+        calculated again if your project calculates it. A measured series can follow the
+        temperature, or get a percentage that you give. Without snow, the temperature only works
+        through evapotranspiration. Neither way is a projection of a climate model.
+      </p>
+
       <h2>What is calculated</h2>
       <Table
         caption="Results at each place"
@@ -77,16 +104,20 @@ export function Experiments() {
       />
       <p>
         <strong>Is it a fair comparison?</strong> Your runner sends a fingerprint of every file that
-        the model read. The page compares them, and says so when anything but the planned maps
-        differs.
+        the model read. The page compares them, and says so when anything but the planned maps and
+        tables differs.
       </p>
 
       <h2>What it cannot tell</h2>
       <ul>
         <li>All differences are of one model. They do not say how uncertain they are.</li>
         <li>
-          The potential evapotranspiration, the streams, the soil and the calibrated parameters stay
-          those of the present land cover.
+          The streams, the soil and the calibrated parameters stay those of the present. With
+          another land cover, potential evapotranspiration stays too.
+        </li>
+        <li>
+          With another weather, storms come on the same days as in the record. Real climate change
+          can bring other storms.
         </li>
         <li>The rules for a percentage are simple. They do not predict where towns will grow.</li>
         <li>
