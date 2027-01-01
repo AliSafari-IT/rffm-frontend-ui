@@ -62,6 +62,8 @@ export interface Places {
   /** Subbasins whose water leaves the basin. */
   outlets: number[]
   translations: string[]
+  /** The kinds of change that the map tool knows. Older ones do not tell. */
+  methods?: string[]
   limitations: string[]
 }
 
@@ -84,6 +86,9 @@ export function readLandCover(raw: unknown): LandCoverAnswer | undefined {
       'limitations',
     )
     if (typeof raw.config !== 'string' || !complete) throw damaged('its land cover is not complete')
+    if (raw.methods !== undefined && !lists(raw, 'methods')) {
+      throw damaged('its land cover is not complete')
+    }
     return { kind: 'places', places: raw as unknown as Places }
   }
   const { manifest } = raw

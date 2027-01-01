@@ -914,6 +914,12 @@ export interface components {
             evidence_fits: boolean | null;
             /** Points */
             points: components["schemas"]["PointComparison"][];
+            /**
+             * Draws
+             * @description One entry for each group of random draws of the same change
+             * @default []
+             */
+            draws?: components["schemas"]["Draws"][];
             /** Limitations */
             limitations: string[];
             /**
@@ -1390,6 +1396,27 @@ export interface components {
             crs: string | null;
         };
         /**
+         * Draws
+         * @description Alternatives that differ only in the seed: the same amount of change in other places.
+         */
+        Draws: {
+            /** Positions */
+            positions: number[];
+            /** Points */
+            points: components["schemas"]["DrawsAtPoint"][];
+        };
+        /** DrawsAtPoint */
+        DrawsAtPoint: {
+            /** Name */
+            name: string;
+            /** @description Median change of the flood peaks */
+            peak_percent_median: components["schemas"]["Spread"] | null;
+            /** @description Change of the highest flow */
+            max_percent: components["schemas"]["Spread"] | null;
+            /** @description Change of the volume of the whole period */
+            volume_percent: components["schemas"]["Spread"] | null;
+        };
+        /**
          * Evidence
          * @description How well the baseline follows measured flow, from the calibration that made it.
          */
@@ -1638,7 +1665,7 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 0.4.0
+             * @default 0.5.0
              */
             version: string;
         };
@@ -1830,6 +1857,8 @@ export interface components {
             };
             selection: components["schemas"]["Selection"];
             change: components["schemas"]["Changed"];
+            /** @description Only when a percentage of a land cover changes */
+            share?: components["schemas"]["Share"] | null;
             /** Transitions */
             transitions: components["schemas"]["Transition"][];
             /** Classes */
@@ -3157,6 +3186,44 @@ export interface components {
              */
             problem: string | null;
         };
+        /**
+         * Share
+         * @description How many cells a percentage of a land cover is. Which ones is in the recipe.
+         */
+        Share: {
+            /**
+             * Eligible Cells
+             * @description Cells that can change
+             */
+            eligible_cells: number;
+            /**
+             * Of Cells
+             * @description Cells that the percentage is of
+             */
+            of_cells: number;
+            /**
+             * Asked Cells
+             * @description Before rounding to whole cells
+             */
+            asked_cells: number;
+            /**
+             * Cells
+             * @description Cells that change
+             */
+            cells: number;
+            /** Achieved Percent */
+            achieved_percent: number;
+            /**
+             * Equal Cells
+             * @description Cells that are equal where the rule stopped
+             */
+            equal_cells: number;
+            /**
+             * Equal Taken
+             * @description How many of those change
+             */
+            equal_taken: number;
+        };
         /** SolverModel */
         SolverModel: {
             /**
@@ -3197,6 +3264,18 @@ export interface components {
              * @description Settings, also those in `parameters`, that a form should leave out
              */
             experimental: string[];
+        };
+        /**
+         * Spread
+         * @description Of the change against the baseline, over the draws.
+         */
+        Spread: {
+            /** Lowest */
+            lowest: number;
+            /** Median */
+            median: number;
+            /** Highest */
+            highest: number;
         };
         /** StudyChange */
         StudyChange: {
@@ -3402,7 +3481,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "status": "ok",
-                     *       "version": "0.4.0"
+                     *       "version": "0.5.0"
                      *     }
                      */
                     "application/json": components["schemas"]["Health"];

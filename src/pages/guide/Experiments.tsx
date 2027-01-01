@@ -35,7 +35,8 @@ export function Experiments() {
         </li>
         <li>
           Make an experiment. Let your computer read the present land cover, and choose what changes
-          and in which subbasins. You can also take the other land cover from a second map.
+          and in which subbasins. All of a land cover can change, or a percentage of it. You can
+          also take the other land cover from a second map.
         </li>
         <li>Choose the places inside the basin, and the calibration that gives the parameters.</li>
         <li>Save the plan and start the runs. The plan cannot be changed after that.</li>
@@ -45,6 +46,18 @@ export function Experiments() {
         </li>
         <li>Write your interpretation, and download the report and the tables.</li>
       </ol>
+
+      <h2>A percentage of a land cover</h2>
+      <p>
+        With a percentage you also choose which cells change: those nearest to the new land cover,
+        the flattest ones, or random ones. Make 10, 20 and 30 % with the same rule to see how the
+        floods grow with the change: the smaller change is always a part of the larger one.
+      </p>
+      <p>
+        With random cells, make several draws. They have the same amount of change in other places,
+        and the comparison shows the lowest, median and highest change over the draws. That tells
+        how much the place matters. It is not the uncertainty of the model.
+      </p>
 
       <h2>What is calculated</h2>
       <Table
@@ -74,6 +87,7 @@ export function Experiments() {
           The potential evapotranspiration, the streams, the soil and the calibrated parameters stay
           those of the present land cover.
         </li>
+        <li>The rules for a percentage are simple. They do not predict where towns will grow.</li>
         <li>
           A few years are too few for rare floods. The page shows return periods from five years on.
         </li>

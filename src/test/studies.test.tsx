@@ -440,6 +440,75 @@ describe('the design of an experiment', () => {
     )
   })
 
+  it('asks for random draws of a percentage, only from a map tool that knows them', async () => {
+    const asked = vi.fn<(body: unknown) => Answer>(() => [201, mapJob('m2', 'landcover')])
+    start(PAGE, {
+      [JOBS]: [200, [mapJob('m1', 'landcover_places')]],
+      'GET /jobs/m1/results': [
+        200,
+        { ...PLACES, landcover: { ...PLACES.landcover, methods: ['convert', 'map', 'share'] } },
+      ],
+      [CALIBRATIONS]: [200, []],
+      'POST /jobs': asked,
+    })
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText(/Name of the alternative/), 'Town')
+    await user.click(screen.getByLabelText(/A part of it becomes another/))
+    await user.click(screen.getByLabelText(/Grasslands/))
+    await user.selectOptions(screen.getByLabelText('What it becomes'), 'Urban')
+    await user.click(screen.getByLabelText('In the whole basin'))
+    await user.type(screen.getByLabelText('Percentage that changes'), '120')
+    expect(screen.getByText('Give a percentage above 0 and up to 100.')).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Percentage that changes'))
+    await user.type(screen.getByLabelText('Percentage that changes'), '12.5')
+    await user.selectOptions(screen.getByLabelText(/^Which cells/), 'Random cells')
+    await user.clear(screen.getByLabelText(/^Draws/))
+    await user.type(screen.getByLabelText(/^Draws/), '3')
+    await user.click(screen.getByRole('button', { name: 'Make these 3 land covers' }))
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(3))
+    const sets = asked.mock.calls.map(
+      ([body]) => (body as { options: { set: Record<string, unknown> } }).options.set,
+    )
+    expect(sets.map((set) => [set['landcover.name'], set['landcover.seed']])).toEqual([
+      ['town_1', 1],
+      ['town_2', 2],
+      ['town_3', 3],
+    ])
+    expect(sets[0]).toMatchObject({
+      'landcover.method': 'share',
+      'landcover.percent': 12.5,
+      'landcover.percent_of': 'class',
+      'landcover.rule': 'random',
+    })
+  })
+
+  it('shows what was asked and what whole cells made of it', async () => {
+    const share = {
+      eligible_cells: 20,
+      of_cells: 20,
+      asked_cells: 5.1,
+      cells: 5,
+      achieved_percent: 25,
+      equal_cells: 4,
+      equal_taken: 2,
+    }
+    const recipe = { percent: 25.5, percent_of: 'class', rule: 'flattest' }
+    start(PAGE, {
+      [JOBS]: [200, [mapJob('m2', 'landcover'), mapJob('m1', 'landcover_places')]],
+      'GET /jobs/m1/results': [200, PLACES],
+      'GET /jobs/m2/results': [
+        200,
+        mapResult('landcover', { kind: 'alternative', manifest: { ...COVER, recipe, share } }),
+      ],
+      [CALIBRATIONS]: [200, []],
+    })
+    expect(await screen.findByText(/Asked for 25.5 % of the cells/)).toHaveTextContent(
+      'reached 25 % with 5 whole cells. The flattest cells changed first. 4 cells were equal for the last 2 places',
+    )
+    // This map tool does not know percentages.
+    expect(screen.queryByLabelText(/A part of it/)).not.toBeInTheDocument()
+  })
+
   it('saves the plan with its places and the calibration as evidence', async () => {
     const made = vi.fn<(body: unknown) => Answer>(() => [201, experiment([null, null])])
     const { router } = start(PAGE, {
@@ -577,6 +646,24 @@ describe('the page of a comparison', () => {
       'href',
       expect.stringContaining('/analyses/x1/files/report.md'),
     )
+  })
+
+  it('shows the range over random draws', async () => {
+    const spread = { lowest: 20, median: 40, highest: 50 }
+    const points = ['basin_outlet', 'bridge'].map((name) => ({
+      name,
+      peak_percent_median: null,
+      max_percent: spread,
+      volume_percent: spread,
+    }))
+    const draws = [{ positions: [1], points }]
+    start('/analyses/x1', { 'GET /analyses/x1': [200, { ...analysis(), draws }] })
+    const range = await screen.findByRole('region', { name: 'Range of Town' })
+    expect(
+      within(range).getByRole('row', { name: /^Outlet of the basin Highest flow/ }),
+    ).toHaveTextContent('+20 %+40 %+50 %')
+    expect(within(range).getAllByText('unknown')).toHaveLength(6)
+    expect(screen.getByText(/not a confidence interval/)).toBeInTheDocument()
   })
 
   it('keeps results, hypotheses and interpretation in parts of their own', async () => {

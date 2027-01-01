@@ -1,5 +1,32 @@
 import { className, numberText, percentText, type LandCover } from '../../data/studies'
 
+const OF: Record<string, string> = {
+  class: 'of the cells that could change',
+  subbasins: 'of the chosen subbasins',
+  basin: 'of the basin',
+}
+const RULES: Record<string, string> = {
+  nearest: 'The cells nearest to the new land cover changed first.',
+  flattest: 'The flattest cells changed first.',
+  random: 'The cells were drawn at random',
+}
+
+/** The percentage that was asked for, and what whole cells made of it. */
+function Share({ cover: { recipe, share } }: { cover: LandCover }) {
+  if (!share) return null
+  const rule = String(recipe.rule)
+  return (
+    <p>
+      Asked for {String(recipe.percent)} % {OF[String(recipe.percent_of)]}, reached{' '}
+      {numberText(share.achieved_percent)} % with {share.cells.toLocaleString('en')} whole cells.{' '}
+      {RULES[rule] ?? rule}
+      {rule === 'random' && `, with seed ${String(recipe.seed)}.`}
+      {share.equal_taken < share.equal_cells &&
+        ` ${share.equal_cells.toLocaleString('en')} cells were equal for the last ${share.equal_taken.toLocaleString('en')} places, and the northern ones were taken.`}
+    </p>
+  )
+}
+
 /** What an alternative changed on the maps of the model. */
 export function LandCoverChange({ cover }: { cover: LandCover }) {
   const { change, selection, classes, maps, transitions } = cover
@@ -13,6 +40,7 @@ export function LandCoverChange({ cover }: { cover: LandCover }) {
         {numberText(change.percent_of_selection)} % of the chosen subbasins (
         {selection.subbasins.length}) and {numberText(change.percent_of_catchment)} % of the basin.
       </p>
+      <Share cover={cover} />
       <details>
         <summary>What changes on the maps</summary>
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Area per class">
@@ -46,7 +74,7 @@ export function LandCoverChange({ cover }: { cover: LandCover }) {
         </ul>
         <div className="table-wrap" tabIndex={0} role="region" aria-label="Input maps">
           <table>
-            <caption>Input maps of the model, average over the basin</caption>
+            <caption>Input maps of the model, average over the chosen subbasins</caption>
             <thead>
               <tr>
                 <th scope="col">Map</th>

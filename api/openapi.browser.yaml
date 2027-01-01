@@ -13,7 +13,7 @@ info:
   contact:
     name: RFFM on GitHub
     url: https://github.com/AliSafari-IT/rffm-backend-api/issues
-  version: 0.4.0
+  version: 0.5.0
 servers:
 - url: /
   description: The address that this description comes from
@@ -34,7 +34,7 @@ paths:
                 $ref: '#/components/schemas/Health'
               example:
                 status: ok
-                version: 0.4.0
+                version: 0.5.0
         '500':
           description: '`internal_error`: A mistake in the API. Its log has the details'
           content:
@@ -10651,6 +10651,13 @@ components:
             $ref: '#/components/schemas/PointComparison'
           type: array
           title: Points
+        draws:
+          items:
+            $ref: '#/components/schemas/Draws'
+          type: array
+          title: Draws
+          description: One entry for each group of random draws of the same change
+          default: []
         limitations:
           items:
             type: string
@@ -11498,6 +11505,51 @@ components:
       - crs
       title: Domain
       description: 'Where the model is: the area with its prepared maps or mesh.'
+    Draws:
+      properties:
+        positions:
+          items:
+            type: integer
+          type: array
+          title: Positions
+        points:
+          items:
+            $ref: '#/components/schemas/DrawsAtPoint'
+          type: array
+          title: Points
+      type: object
+      required:
+      - positions
+      - points
+      title: Draws
+      description: 'Alternatives that differ only in the seed: the same amount of change in other places.'
+    DrawsAtPoint:
+      properties:
+        name:
+          type: string
+          title: Name
+        peak_percent_median:
+          anyOf:
+          - $ref: '#/components/schemas/Spread'
+          - type: 'null'
+          description: Median change of the flood peaks
+        max_percent:
+          anyOf:
+          - $ref: '#/components/schemas/Spread'
+          - type: 'null'
+          description: Change of the highest flow
+        volume_percent:
+          anyOf:
+          - $ref: '#/components/schemas/Spread'
+          - type: 'null'
+          description: Change of the volume of the whole period
+      type: object
+      required:
+      - name
+      - peak_percent_median
+      - max_percent
+      - volume_percent
+      title: DrawsAtPoint
     Evidence:
       properties:
         job_id:
@@ -11912,7 +11964,7 @@ components:
         version:
           type: string
           title: Version
-          default: 0.4.0
+          default: 0.5.0
       type: object
       required:
       - status
@@ -12237,6 +12289,7 @@ components:
             anyOf:
             - type: string
             - type: integer
+            - type: number
             - type: boolean
             - items:
                 type: integer
@@ -12248,6 +12301,11 @@ components:
           $ref: '#/components/schemas/Selection'
         change:
           $ref: '#/components/schemas/Changed'
+        share:
+          anyOf:
+          - $ref: '#/components/schemas/Share'
+          - type: 'null'
+          description: Only when a percentage of a land cover changes
         transitions:
           items:
             $ref: '#/components/schemas/Transition'
@@ -14531,6 +14589,46 @@ components:
       - problem
       title: SettingsFile
       description: One entry of `rffm-wetspa list-basins`. Newer models may tell more.
+    Share:
+      properties:
+        eligible_cells:
+          type: integer
+          title: Eligible Cells
+          description: Cells that can change
+        of_cells:
+          type: integer
+          title: Of Cells
+          description: Cells that the percentage is of
+        asked_cells:
+          type: number
+          title: Asked Cells
+          description: Before rounding to whole cells
+        cells:
+          type: integer
+          title: Cells
+          description: Cells that change
+        achieved_percent:
+          type: number
+          title: Achieved Percent
+        equal_cells:
+          type: integer
+          title: Equal Cells
+          description: Cells that are equal where the rule stopped
+        equal_taken:
+          type: integer
+          title: Equal Taken
+          description: How many of those change
+      type: object
+      required:
+      - eligible_cells
+      - of_cells
+      - asked_cells
+      - cells
+      - achieved_percent
+      - equal_cells
+      - equal_taken
+      title: Share
+      description: How many cells a percentage of a land cover is. Which ones is in the recipe.
     SolverModel:
       properties:
         id:
@@ -14580,6 +14678,24 @@ components:
       - options_schema
       - experimental
       title: SolverModel
+    Spread:
+      properties:
+        lowest:
+          type: number
+          title: Lowest
+        median:
+          type: number
+          title: Median
+        highest:
+          type: number
+          title: Highest
+      type: object
+      required:
+      - lowest
+      - median
+      - highest
+      title: Spread
+      description: Of the change against the baseline, over the draws.
     StudyChange:
       properties:
         title:

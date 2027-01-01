@@ -80,6 +80,9 @@ function Opened({ id }: { id: string }) {
         {point && <Place key={point.name} {...{ analysis, point }} />}
         <h3>All places</h3>
         <AllPlaces analysis={analysis} />
+        {analysis.draws?.map((group) => (
+          <DrawsTable key={group.positions.join()} {...{ analysis, group }} />
+        ))}
       </section>
 
       <section aria-labelledby="hypotheses">
@@ -126,6 +129,58 @@ function Opened({ id }: { id: string }) {
           ))}
         </ul>
       </section>
+    </>
+  )
+}
+
+type Group = NonNullable<Analysis['draws']>[number]
+const SPREADS = [
+  ['peak_percent_median', 'Flood peak, median change'],
+  ['max_percent', 'Highest flow'],
+  ['volume_percent', 'Volume'],
+] as const
+
+/** How far alternatives are apart that differ only in which cells were drawn. */
+function DrawsTable({ analysis, group }: { analysis: Analysis; group: Group }) {
+  const titles = group.positions.map((i) => analysis.runs[i]?.title).join(', ')
+  return (
+    <>
+      <h3>How much the place of the change matters</h3>
+      <p>
+        {titles}: the same amount of change, in {group.positions.length} random sets of cells. This
+        range is not a confidence interval, and says nothing about the uncertainty of the model.
+      </p>
+      <div className="table-wrap" tabIndex={0} role="region" aria-label={`Range of ${titles}`}>
+        <table>
+          <caption>Change from the baseline over {group.positions.length} draws</caption>
+          <thead>
+            <tr>
+              <th scope="col">Place</th>
+              <th scope="col">Measure</th>
+              <th scope="col">Lowest</th>
+              <th scope="col">Median</th>
+              <th scope="col">Highest</th>
+            </tr>
+          </thead>
+          <tbody>
+            {group.points.flatMap((point) =>
+              SPREADS.map(([key, label]) => {
+                const spread = point[key]
+                const place = analysis.points.find(({ name }) => name === point.name)
+                return (
+                  <tr key={`${point.name} ${key}`}>
+                    <th scope="row">{place ? pointTitle(place) : point.name}</th>
+                    <td>{label}</td>
+                    {(['lowest', 'median', 'highest'] as const).map((each) => (
+                      <td key={each}>{spread ? percentText(spread[each]) : 'unknown'}</td>
+                    ))}
+                  </tr>
+                )
+              }),
+            )}
+          </tbody>
+        </table>
+      </div>
     </>
   )
 }
