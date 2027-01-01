@@ -5,6 +5,7 @@ import { Connection } from '../components/Connection'
 import { ModelersOnly } from '../components/ModelersOnly'
 import { RunStatusBadge } from '../components/RunStatusBadge'
 import { LandCoverChange } from '../components/study/LandCoverChange'
+import { MeasuredFlow } from '../components/study/MeasuredFlow'
 import { WeatherChange } from '../components/study/WeatherChange'
 import { Notes } from '../components/study/Notes'
 import { api, isActive, type User } from '../data/api'
@@ -52,6 +53,14 @@ function Opened({ id, user }: { id: string; user: User }) {
       <section aria-labelledby="runs">
         <h2 id="runs">Runs</h2>
         <Runs {...{ experiment, user, reload }} />
+      </section>
+      <section aria-labelledby="measured">
+        <h2 id="measured">Measured flow</h2>
+        <MeasuredFlow
+          {...{ experiment, reload }}
+          projectId={study.project_id}
+          closed={study.archived}
+        />
       </section>
       <section aria-labelledby="compare">
         <h2 id="compare">Comparisons</h2>
@@ -279,8 +288,8 @@ export function EvidenceTable({ evidence }: { evidence: Evidence | null }) {
   if (!evidence) {
     return (
       <p className="note">
-        <strong>The baseline was not evaluated.</strong> Nobody knows how well it simulates real
-        floods, so the differences are of the model only.
+        <strong>There is no calibration with this experiment.</strong> Only measured flow that you
+        add can show how well the baseline simulates real floods.
       </p>
     )
   }

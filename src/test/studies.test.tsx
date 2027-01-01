@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Computer } from '../data/api'
@@ -17,6 +17,7 @@ import {
   type PointComparison,
 } from '../data/studies'
 import { givenText, readWeather, type Climate } from '../data/weather'
+import { tidied, type PlaceValidation } from '../data/measured'
 import { fakeApi, open, type Answer } from './fakeApi'
 
 const WHEN = '2026-12-31T10:00:00Z'
@@ -411,6 +412,16 @@ const SERIES = {
 }
 
 describe('texts and numbers of a study', () => {
+  it('leaves out rows without a measurement', () => {
+    const text =
+      'time,value\r\n2001-01-01,1.5\n2001-01-02,\n2001-01-03T00:00,-999\n\n2001-01-04 06:00,0\n'
+    expect(tidied(text)).toEqual({
+      text: 'time,value\n2001-01-01T00:00,1.5\n2001-01-04 06:00,0',
+      rows: 2,
+      missing: 2,
+    })
+  })
+
   it('reads lists of subbasins', () => {
     expect(subbasinsOf('1-3, 7,')).toEqual([1, 2, 3, 7])
     expect(subbasinsOf('')).toEqual([])
@@ -890,7 +901,7 @@ describe('the page of an experiment', () => {
       },
     })
     const user = userEvent.setup()
-    expect(await screen.findByText(/baseline was not evaluated/)).toBeInTheDocument()
+    expect(await screen.findByText(/no calibration with this experiment/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Compare the runs' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Start all 2 runs' }))
     const warmup = await screen.findByLabelText(/Days to leave out/)
@@ -976,5 +987,175 @@ describe('the page of a comparison', () => {
     expect(await screen.findByText(/something else differs too/)).toBeInTheDocument()
     expect(screen.getByText(/cannot be ascribed to the land cover/)).toBeInTheDocument()
     expect(screen.getByText(/Also precip_file/)).toBeInTheDocument()
+  })
+})
+
+const OBSERVED = {
+  id: 'o1',
+  title: 'Gauge at the bridge',
+  place: 'bridge',
+  role: 'independent',
+  source: 'Water agency',
+  independence: 'Only the outlet was used.',
+  checked: false,
+  time_label: 'start',
+  first_day: '2001-10-01',
+  last_day: '2003-09-30',
+  file_id: 'f1',
+  sha256: 'd'.repeat(64),
+} as const
+const against = (measured: number, calculated: number) => ({
+  measured,
+  calculated,
+  percent: (100 * (calculated - measured)) / measured,
+})
+const FLOOD = {
+  start: '2002-01-05T00:00:00',
+  end: '2002-01-07T00:00:00',
+  peak_m3s: against(25, 20),
+  measured_peak_time: '2002-01-06T12:00:00',
+  calculated_peak_time: '2002-01-06T15:00:00',
+  late_hours: 3,
+  volume_m3: against(100, 90),
+  measured_above: true,
+  calculated_above: false,
+}
+const VALIDATION: PlaceValidation[] = [
+  { name: 'basin_outlet', subbasin: null, status: 'none', observations: [] },
+  {
+    name: 'bridge',
+    subbasin: 3,
+    status: 'independent',
+    observations: [
+      {
+        observation: OBSERVED,
+        problem: null,
+        evaluation: {
+          start: '2001-10-01T00:00:00',
+          end: '2003-10-01T00:00:00',
+          step_hours: 24,
+          steps: 730,
+          missing_percent: 0,
+          scores: {
+            nse: 0.71,
+            log_nse: null,
+            kge: 0.8,
+            kge_correlation: 0.9,
+            kge_variability: 0.95,
+            kge_bias: 0.9,
+            pbias_percent: -10,
+            rmse_m3s: 1.2,
+          },
+          volume: against(100, 90),
+          floods: {
+            threshold_m3s: 21,
+            windows: [FLOOD],
+            cut_off: 2,
+            measured: 4,
+            found: 3,
+            only_calculated: 1,
+            peak_percent_median: -20,
+            peak_percent_median_size: 22,
+            late_hours_median: 3,
+            late_hours_median_size: 3,
+            volume_percent_median: -10,
+            volume_percent_median_size: 12,
+          },
+          annual_maxima: { years: [], mean_m3s: null },
+        },
+      },
+      {
+        observation: { ...OBSERVED, id: 'o2', title: 'Old gauge', role: 'calibration' },
+        problem: 'Only 3 time steps have both.',
+        evaluation: null,
+      },
+    ],
+  },
+]
+
+describe('measured flow', () => {
+  it('is uploaded without its empty rows, with the role that the person chose', async () => {
+    const user = userEvent.setup()
+    const asked = vi.fn<(body: unknown) => Answer>(() => [
+      422,
+      { code: 'validation_failed', detail: 'So this is not independent data.', errors: [] },
+    ])
+    const { calls } = start('/experiments/e1', {
+      'GET /projects/p1/boundary-files?limit=100': [200, { items: [], next: null }],
+      'POST /projects/p1/boundary-files': [
+        201,
+        { id: 'f1', name: 'gauge', kind: 'discharge', first_time: WHEN, last_time: WHEN },
+      ],
+      'POST /experiments/e1/observations': asked,
+    })
+    await user.click(await screen.findByText('Add measured flow'))
+    const csv = new File(['time,value\n2001-01-01,1\n2001-01-02,\n'], 'gauge.csv')
+    await user.upload(screen.getByLabelText(/New file/), csv)
+    expect(await screen.findByText(/1 rows? with a flow, and 1 without/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Name of this flow'), 'Gauge')
+    await user.selectOptions(screen.getByLabelText(/Where was it measured/), 'bridge')
+    await user.type(screen.getByLabelText(/Who measured it/), 'Agency')
+    await user.click(screen.getByRole('radio', { name: /^Independent/ }))
+    await user.type(screen.getByLabelText(/Why is it independent/), 'Not used.')
+    // Vitest cannot send the file of a form, so what goes into the form is checked.
+    const form = vi.spyOn(FormData.prototype, 'append').mockImplementation(() => {})
+    // jsdom does not see the file that was chosen, so a click would find the form incomplete.
+    fireEvent.submit(screen.getByRole('button', { name: 'Add this flow' }).closest('form')!)
+    expect(await screen.findByText(/So this is not independent/)).toBeInTheDocument()
+    const upload = form.mock.calls.find(([name]) => name === 'file')![1] as unknown as File
+    expect(await upload.text()).toBe('time,value\n2001-01-01T00:00,1')
+    form.mockRestore()
+    expect(asked.mock.calls[0]![0]).toEqual({
+      title: 'Gauge',
+      file_id: 'f1',
+      place: 'bridge',
+      role: 'independent',
+      independence: 'Not used.',
+      source: 'Agency',
+      time_label: 'start',
+    })
+    // A second try takes the file that is there already.
+    await user.click(screen.getByRole('radio', { name: /^Calibration/ }))
+    await user.click(screen.getByRole('button', { name: 'Add this flow' }))
+    await waitFor(() => expect(asked).toHaveBeenCalledTimes(2))
+    expect(asked.mock.calls[1]![0]).not.toHaveProperty('independence')
+    expect(calls.filter((key) => key === 'POST /projects/p1/boundary-files')).toHaveLength(1)
+  })
+
+  it('is listed with its role, and can be taken out', async () => {
+    const user = userEvent.setup()
+    const { calls } = start('/experiments/e1', {
+      'GET /projects/p1/boundary-files?limit=100': [200, { items: [], next: null }],
+      'GET /experiments/e1': [
+        200,
+        experiment([job('r0'), job('r1')], { observations: [OBSERVED] }),
+      ],
+      'DELETE /experiments/e1/observations/o1': [204, null],
+    })
+    expect(await screen.findByText('Gauge at the bridge')).toBeInTheDocument()
+    expect(screen.getByText(/The role is what you say/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Take out Gauge at the bridge' }))
+    await user.click(screen.getByRole('button', { name: 'Yes, take it out' }))
+    await waitFor(() => expect(calls.includes('DELETE /experiments/e1/observations/o1')).toBe(true))
+  })
+
+  it('gives scores, and marks each place without it as not validated', async () => {
+    start('/analyses/x1', { 'GET /analyses/x1': [200, { ...analysis(), validation: VALIDATION }] })
+    const states = await screen.findByRole('table', { name: /What is known about the baseline/ })
+    expect(
+      within(states).getByRole('row', { name: /Outlet of the basin Not validated/ }),
+    ).toBeVisible()
+    expect(within(states).getByRole('row', { name: /bridge.*independent flow/ })).toBeVisible()
+    const scores = screen.getByRole('table', { name: /The model against the measurements/ })
+    for (const row of [
+      /NSE\) 0.71/,
+      /too 3 of 4/,
+      /low flow unknown/,
+      /error −20 % \(size 22 %\)/,
+    ]) {
+      expect(within(scores).getByRole('row', { name: row })).toBeInTheDocument()
+    }
+    expect(screen.getByText('Only 3 time steps have both.')).toBeInTheDocument()
+    expect(screen.getByText(/The baseline here: Not validated/)).toBeInTheDocument()
   })
 })

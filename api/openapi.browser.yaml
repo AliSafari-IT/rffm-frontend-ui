@@ -13,7 +13,7 @@ info:
   contact:
     name: RFFM on GitHub
     url: https://github.com/AliSafari-IT/rffm-backend-api/issues
-  version: 0.6.0
+  version: 0.7.0
 servers:
 - url: /
   description: The address that this description comes from
@@ -34,7 +34,7 @@ paths:
                 $ref: '#/components/schemas/Health'
               example:
                 status: ok
-                version: 0.6.0
+                version: 0.7.0
         '500':
           description: '`internal_error`: A mistake in the API. Its log has the details'
           content:
@@ -7207,6 +7207,15 @@ paths:
                     passed: true
                     detail: The runs name their 3 input files.
                 evidence_fits: true
+                validation:
+                - name: basin_outlet
+                  subbasin: null
+                  status: validation
+                  observations: []
+                - name: upper_bridge
+                  subbasin: 3
+                  status: none
+                  observations: []
                 points:
                 - name: basin_outlet
                   subbasin: null
@@ -7589,6 +7598,15 @@ paths:
                     passed: true
                     detail: The runs name their 3 input files.
                 evidence_fits: true
+                validation:
+                - name: basin_outlet
+                  subbasin: null
+                  status: validation
+                  observations: []
+                - name: upper_bridge
+                  subbasin: 3
+                  status: none
+                  observations: []
                 points:
                 - name: basin_outlet
                   subbasin: null
@@ -7893,6 +7911,8 @@ paths:
           - period.csv
           - floods.csv
           - annual-maxima.csv
+          - validation.csv
+          - validation-floods.csv
           type: string
           title: Name
       responses:
@@ -7984,6 +8004,374 @@ paths:
                     status: 404
                     detail: There is no analysis with this id, or it is of someone else.
                     code: analysis_not_found
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/experiments/{experiment_id}/observations:
+    post:
+      tags:
+      - studies
+      summary: Add Observation
+      description: |-
+        Add measured flow. Every later analysis compares the baseline with it.
+
+        422 when the calibration of the experiment used this flow, and the role says that it did not.
+      operationId: add_observation
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: experiment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Experiment Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewObservation'
+            examples:
+              independent:
+                summary: A gauge inside the basin
+                value:
+                  title: Gauge at the upper bridge
+                  file_id: d6f80a91-4c5e-46a9-b628-b3c4d5e6f708
+                  place: upper_bridge
+                  role: independent
+                  source: The water agency, station 12, checked in 2025
+                  independence: The calibration only used the gauge at the outlet.
+                  time_label: start
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObservationOut'
+              example:
+                title: Gauge at the upper bridge
+                file_id: d6f80a91-4c5e-46a9-b628-b3c4d5e6f708
+                place: upper_bridge
+                role: independent
+                source: The water agency, station 12, checked in 2025
+                independence: The calibration only used the gauge at the outlet.
+                time_label: start
+                id: e7091ba2-5d6f-47ba-8739-c4d5e6f70819
+                checked: true
+                first_day: '2019-01-01'
+                last_day: '2021-12-31'
+                sha256: 9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '404':
+          description: '`experiment_not_found`: There is no experiment with this id, or it is of someone
+            else. `boundary_file_not_found`: There is no such uploaded file, or it is of someone else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                experiment_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no experiment with this id, or it is of someone else.
+                    code: experiment_not_found
+                boundary_file_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no such uploaded file, or it is of someone else.
+                    code: boundary_file_not_found
+        '409':
+          description: '`archived`: The project or the scenario is archived'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                archived:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: The project or the scenario is archived.
+                    code: archived
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/experiments/{experiment_id}/observations/{observation_id}:
+    delete:
+      tags:
+      - studies
+      summary: Remove Observation
+      description: Take measured flow out of the experiment. Analyses that used it stay as they are.
+      operationId: remove_observation
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: experiment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Experiment Id
+      - name: observation_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Observation Id
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '404':
+          description: '`observation_not_found`: The experiment has no measured flow with this id'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                observation_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: The experiment has no measured flow with this id.
+                    code: observation_not_found
         '422':
           description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
           content:
@@ -8681,8 +9069,8 @@ paths:
       description: |-
         Delete a file.
 
-        409 while a revision of a scenario names it, because that revision could not run again. A run
-        that already started keeps its copy on the computer.
+        409 while a revision of a scenario names it, because that revision could not run again, or while
+        an experiment compares with it. A run that already started keeps its copy on the computer.
       operationId: delete_boundary_file
       security:
       - session:
@@ -8780,7 +9168,7 @@ paths:
                     detail: There is no such uploaded file, or it is of someone else.
                     code: boundary_file_not_found
         '409':
-          description: '`file_in_use`: A revision of a scenario names the file'
+          description: '`file_in_use`: A revision of a scenario or an experiment names the file'
           content:
             application/problem+json:
               schema:
@@ -8791,7 +9179,7 @@ paths:
                     type: about:blank
                     title: Conflict
                     status: 409
-                    detail: A revision of a scenario names the file.
+                    detail: A revision of a scenario or an experiment names the file.
                     code: file_in_use
         '422':
           description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
@@ -10669,6 +11057,14 @@ components:
           title: Draws
           description: One entry for each group of random draws of the same change
           default: []
+        validation:
+          items:
+            $ref: '#/components/schemas/PlaceValidation'
+          type: array
+          title: Validation
+          description: How well the baseline follows measured flow, one entry per place. Empty for analyses
+            from before API 0.7.0
+          default: []
         limitations:
           items:
             type: string
@@ -11684,6 +12080,48 @@ components:
       - max_percent
       - volume_percent
       title: DrawsAtPoint
+    Evaluation:
+      properties:
+        start:
+          type: string
+          format: date-time
+          title: Start
+        end:
+          type: string
+          format: date-time
+          title: End
+        step_hours:
+          type: number
+          title: Step Hours
+          description: The longer of the steps of the two flows
+        steps:
+          type: integer
+          title: Steps
+          description: With both measured and calculated flow
+        missing_percent:
+          type: number
+          title: Missing Percent
+        scores:
+          $ref: '#/components/schemas/FlowScores'
+        volume:
+          $ref: '#/components/schemas/MeasuredCalculated'
+          description: In m3, over those steps
+        floods:
+          $ref: '#/components/schemas/MeasuredFloods'
+        annual_maxima:
+          $ref: '#/components/schemas/MeasuredYears'
+      type: object
+      required:
+      - start
+      - end
+      - step_hours
+      - steps
+      - missing_percent
+      - scores
+      - volume
+      - floods
+      - annual_maxima
+      title: Evaluation
     Evidence:
       properties:
         job_id:
@@ -11805,6 +12243,13 @@ components:
           type: array
           title: Members
           description: The baseline first
+        observations:
+          items:
+            $ref: '#/components/schemas/ObservationOut'
+          type: array
+          title: Observations
+          description: Measured flow to compare the baseline with
+          default: []
         analyses:
           items:
             $ref: '#/components/schemas/AnalysisName'
@@ -12029,6 +12474,58 @@ components:
       - cut_off
       - average
       title: Floods
+    FlowScores:
+      properties:
+        nse:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Nse
+        log_nse:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Log Nse
+        kge:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Kge
+        kge_correlation:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Kge Correlation
+        kge_variability:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Kge Variability
+        kge_bias:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Kge Bias
+        pbias_percent:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Pbias Percent
+        rmse_m3s:
+          type: number
+          title: Rmse M3S
+      type: object
+      required:
+      - nse
+      - log_nse
+      - kge
+      - kge_correlation
+      - kge_variability
+      - kge_bias
+      - pbias_percent
+      - rmse_m3s
+      title: FlowScores
+      description: null where a score has no meaning. docs/experiments.md has the formulas.
     FoundInflow-Output:
       properties:
         path:
@@ -12098,7 +12595,7 @@ components:
         version:
           type: string
           title: Version
-          default: 0.6.0
+          default: 0.7.0
       type: object
       required:
       - status
@@ -12717,6 +13214,172 @@ components:
       - set
       - maps
       title: MapStepOptions
+    MeasuredCalculated:
+      properties:
+        measured:
+          type: number
+          title: Measured
+        calculated:
+          type: number
+          title: Calculated
+        percent:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Percent
+          description: Difference in % of the measured value
+      type: object
+      required:
+      - measured
+      - calculated
+      - percent
+      title: MeasuredCalculated
+    MeasuredFlood:
+      properties:
+        start:
+          type: string
+          format: date-time
+          title: Start
+        end:
+          type: string
+          format: date-time
+          title: End
+        peak_m3s:
+          $ref: '#/components/schemas/MeasuredCalculated'
+        measured_peak_time:
+          type: string
+          format: date-time
+          title: Measured Peak Time
+        calculated_peak_time:
+          type: string
+          format: date-time
+          title: Calculated Peak Time
+        late_hours:
+          type: number
+          title: Late Hours
+          description: 'Of the calculated peak. Below zero: too early'
+        volume_m3:
+          $ref: '#/components/schemas/MeasuredCalculated'
+        measured_above:
+          type: boolean
+          title: Measured Above
+        calculated_above:
+          type: boolean
+          title: Calculated Above
+      type: object
+      required:
+      - start
+      - end
+      - peak_m3s
+      - measured_peak_time
+      - calculated_peak_time
+      - late_hours
+      - volume_m3
+      - measured_above
+      - calculated_above
+      title: MeasuredFlood
+    MeasuredFloods:
+      properties:
+        threshold_m3s:
+          type: number
+          title: Threshold M3S
+        windows:
+          items:
+            $ref: '#/components/schemas/MeasuredFlood'
+          type: array
+          title: Windows
+        cut_off:
+          type: integer
+          title: Cut Off
+          description: Left out, because a gap or an end of the record is in them
+        measured:
+          type: integer
+          title: Measured
+          description: Floods in the measured flow
+        found:
+          type: integer
+          title: Found
+          description: Of these, above the threshold in the model too
+        only_calculated:
+          type: integer
+          title: Only Calculated
+          description: Floods of the model that were not measured
+        peak_percent_median:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Peak Percent Median
+        peak_percent_median_size:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Peak Percent Median Size
+          description: Without the sign
+        late_hours_median:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Late Hours Median
+        late_hours_median_size:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Late Hours Median Size
+        volume_percent_median:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Volume Percent Median
+        volume_percent_median_size:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Volume Percent Median Size
+      type: object
+      required:
+      - threshold_m3s
+      - windows
+      - cut_off
+      - measured
+      - found
+      - only_calculated
+      - peak_percent_median
+      - peak_percent_median_size
+      - late_hours_median
+      - late_hours_median_size
+      - volume_percent_median
+      - volume_percent_median_size
+      title: MeasuredFloods
+      description: Medians are over the floods in which the measured flow is above the threshold.
+    MeasuredYear:
+      properties:
+        year:
+          type: integer
+          title: Year
+        peak_m3s:
+          $ref: '#/components/schemas/MeasuredCalculated'
+      type: object
+      required:
+      - year
+      - peak_m3s
+      title: MeasuredYear
+    MeasuredYears:
+      properties:
+        years:
+          items:
+            $ref: '#/components/schemas/MeasuredYear'
+          type: array
+          title: Years
+          description: Only water years that were measured whole
+        mean_m3s:
+          anyOf:
+          - $ref: '#/components/schemas/MeasuredCalculated'
+          - type: 'null'
+      type: object
+      required:
+      - years
+      - mean_m3s
+      title: MeasuredYears
     MemberChecks:
       properties:
         position:
@@ -13140,6 +13803,80 @@ components:
       - kind
       - text
       title: NewNote
+    NewObservation:
+      properties:
+        title:
+          type: string
+          maxLength: 120
+          minLength: 1
+          title: Title
+        file_id:
+          type: string
+          format: uuid
+          title: File Id
+          description: 'An uploaded series of flow in m3/s of the same project. Leave out the rows without
+            a measurement: the API sees the gaps and fills nothing in'
+        place:
+          type: string
+          pattern: ^[A-Za-z0-9_]{1,32}$
+          title: Place
+          description: A point of the experiment, or the outlet of the basin
+          default: basin_outlet
+        role:
+          type: string
+          enum:
+          - calibration
+          - validation
+          - independent
+          title: Role
+          description: 'calibration: the model was fitted to it. validation: the model was not fitted
+            to it. independent: no calibration used it in any way'
+        source:
+          type: string
+          maxLength: 500
+          minLength: 3
+          title: Source
+          description: Who measured it, and where it comes from
+        independence:
+          anyOf:
+          - type: string
+            maxLength: 500
+            minLength: 3
+          - type: 'null'
+          title: Independence
+          description: 'With the role `independent`: why no calibration used it'
+        time_label:
+          type: string
+          enum:
+          - start
+          - end
+          title: Time Label
+          description: 'What a time in the file names: the start of a step or its end. The clock must
+            be that of the model'
+          default: start
+        first_day:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: First Day
+          description: Use the flow from this day on
+        last_day:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Last Day
+          description: Up to and with this day
+      additionalProperties: false
+      type: object
+      required:
+      - title
+      - file_id
+      - role
+      - source
+      title: NewObservation
+      description: First upload the file to the project, as a boundary file of the kind `discharge`.
     NewProject:
       properties:
         title:
@@ -13352,6 +14089,99 @@ components:
       - created_by
       - withdrawn_at
       title: NoteOut
+    ObservationOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        title:
+          type: string
+          title: Title
+        place:
+          type: string
+          title: Place
+          description: A point of the experiment, or basin_outlet
+        role:
+          type: string
+          enum:
+          - calibration
+          - validation
+          - independent
+          title: Role
+        source:
+          type: string
+          title: Source
+          description: Who measured it, and where it comes from
+        independence:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Independence
+          description: Why the person says that no calibration used it. Only with the role `independent`
+        checked:
+          type: boolean
+          title: Checked
+          description: 'Whether the API could compare the role with a calibration. false: the experiment
+            names none, so the role is only what the person says'
+        time_label:
+          type: string
+          enum:
+          - start
+          - end
+          title: Time Label
+        first_day:
+          type: string
+          format: date
+          title: First Day
+          description: Of the flow that is used
+        last_day:
+          type: string
+          format: date
+          title: Last Day
+        file_id:
+          type: string
+          format: uuid
+          title: File Id
+        sha256:
+          type: string
+          title: Sha256
+      type: object
+      required:
+      - id
+      - title
+      - place
+      - role
+      - source
+      - independence
+      - checked
+      - time_label
+      - first_day
+      - last_day
+      - file_id
+      - sha256
+      title: ObservationOut
+      description: Measured flow at one place of the experiment. It never changes.
+    ObservationResult:
+      properties:
+        observation:
+          $ref: '#/components/schemas/ObservationOut'
+        problem:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Problem
+          description: Why it could not be used. Then there are no scores
+        evaluation:
+          anyOf:
+          - $ref: '#/components/schemas/Evaluation'
+          - type: 'null'
+      type: object
+      required:
+      - observation
+      - problem
+      - evaluation
+      title: ObservationResult
     Period:
       properties:
         start:
@@ -13457,6 +14287,39 @@ components:
       - status
       - message
       title: PersonOut
+    PlaceValidation:
+      properties:
+        name:
+          type: string
+          title: Name
+        subbasin:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Subbasin
+        status:
+          type: string
+          enum:
+          - independent
+          - validation
+          - calibration_only
+          - none
+          title: Status
+          description: 'The strongest evidence there is. none: no flow was measured here, or none that
+            could be used. It tells what was compared, and not that the model is good'
+        observations:
+          items:
+            $ref: '#/components/schemas/ObservationResult'
+          type: array
+          title: Observations
+      type: object
+      required:
+      - name
+      - subbasin
+      - status
+      - observations
+      title: PlaceValidation
+      description: What is known about the baseline at one place.
     Point:
       properties:
         name:
