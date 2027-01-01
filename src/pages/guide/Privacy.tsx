@@ -92,7 +92,8 @@ export function Privacy() {
         Projects and <Page to="scenarios">scenarios</Page> are kept here, with the paths of your
         files and the values that you type. A boundary file is only sent when you upload it. The
         runner then puts a copy in the folder <code>rffm-uploads</code> of your workspace. You can
-        delete an uploaded file when no scenario names it.
+        delete an uploaded file when no scenario and no experiment names it. Measured flow that you
+        add to an experiment is such an uploaded file.
       </p>
 
       <h2>Who can see your runs</h2>

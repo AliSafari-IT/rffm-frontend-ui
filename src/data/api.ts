@@ -13,6 +13,7 @@ import type {
   StudyChange,
   StudyDetail,
 } from './studies'
+import type { NewObservation, Observation } from './measured'
 
 /** Of the access to model runs. An admin approves it. */
 export type AccessStatus = 'none' | 'pending' | 'approved' | 'rejected' | 'suspended' | 'revoked'
@@ -650,6 +651,16 @@ export const api = {
   analyse: (id: string, body: NewAnalysis): Promise<Analysis> =>
     answer(
       client.POST('/experiments/{experiment_id}/analyses', { params: byExperiment(id), body }),
+    ),
+  addObservation: (id: string, body: NewObservation): Promise<Observation> =>
+    answer(
+      client.POST('/experiments/{experiment_id}/observations', { params: byExperiment(id), body }),
+    ),
+  removeObservation: (id: string, observationId: string) =>
+    answer(
+      client.DELETE('/experiments/{experiment_id}/observations/{observation_id}', {
+        params: { path: { experiment_id: id, observation_id: observationId } },
+      }),
     ),
   analysis: (id: string): Promise<Analysis> =>
     answer(client.GET('/analyses/{analysis_id}', { params: { path: { analysis_id: id } } })),

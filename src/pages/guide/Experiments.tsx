@@ -87,6 +87,30 @@ export function Experiments() {
         through evapotranspiration. Neither way is a projection of a climate model.
       </p>
 
+      <h2>Measured flow</h2>
+      <p>
+        Add the flow that was measured at the outlet, or at another place of the experiment. Each
+        comparison then tells how well the baseline follows it: the whole flow, the floods, their
+        time and their volume. You say what its role is:
+      </p>
+      <ul>
+        <li>
+          <strong>Calibration</strong>: the model was fitted to it. Good scores only show the fit.
+        </li>
+        <li>
+          <strong>Validation</strong>: the model was not fitted to it, such as other years.
+        </li>
+        <li>
+          <strong>Independent</strong>: no calibration used it in any way, such as a gauge inside
+          the basin. You write down why.
+        </li>
+      </ul>
+      <p>
+        The website refuses a role that does not fit the calibration of the experiment. It cannot
+        see a calibration that you made elsewhere. Places without measured flow are marked as not
+        validated. Nobody measured the alternatives, so they have no scores.
+      </p>
+
       <h2>What is calculated</h2>
       <Table
         caption="Results at each place"

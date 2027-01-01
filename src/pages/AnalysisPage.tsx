@@ -5,7 +5,9 @@ import { ModelersOnly } from '../components/ModelersOnly'
 import { ALTERNATIVE_COLOR, BASELINE_COLOR, FlowOfRuns } from '../components/study/FlowOfRuns'
 import { Notes } from '../components/study/Notes'
 import { ReturnPeriods } from '../components/study/ReturnPeriods'
+import { Validation } from '../components/study/Validation'
 import { analysisFileUrl, api } from '../data/api'
+import { STATUS_TEXTS, statusOf } from '../data/measured'
 import {
   differenceText,
   momentText,
@@ -59,6 +61,13 @@ function Opened({ id }: { id: string }) {
         <h2 id="control">Is it a fair comparison?</h2>
         <Controlled {...{ analysis, experiment }} />
       </section>
+
+      {analysis.validation && analysis.validation.length > 0 && (
+        <section aria-labelledby="measured">
+          <h2 id="measured">How well does the baseline follow measured flow?</h2>
+          <Validation places={analysis.validation} />
+        </section>
+      )}
 
       <section aria-labelledby="results">
         <h2 id="results">Calculated results</h2>
@@ -192,6 +201,8 @@ const FILES = [
   ['period.csv', 'the whole period, per place and run'],
   ['floods.csv', 'every flood, per place and run'],
   ['annual-maxima.csv', 'the highest flow of each water year'],
+  ['validation.csv', 'the scores of the baseline against measured flow'],
+  ['validation-floods.csv', 'every flood, measured and calculated'],
 ] as const
 
 const CHECK_TEXTS: Record<string, string> = {
@@ -304,8 +315,10 @@ function Place({ analysis, point }: { analysis: Analysis; point: PointComparison
   const { period, events, frequency, annual_maxima: annual } = point
   const floods = all ? events.windows : events.windows.slice(0, FEW)
   const runs = analysis.runs
+  const status = statusOf(analysis.validation, point.name)
   return (
     <>
+      {status && <p className="muted">The baseline here: {STATUS_TEXTS[status]}.</p>}
       <p>
         {momentText(period.start)} to {momentText(period.end)}. A flood is above{' '}
         <strong>{numberText(point.threshold_m3s)} m³/s</strong>

@@ -596,6 +596,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/experiments/{experiment_id}/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Observation
+         * @description Add measured flow. Every later analysis compares the baseline with it.
+         *
+         *     422 when the calibration of the experiment used this flow, and the role says that it did not.
+         */
+        post: operations["add_observation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/{experiment_id}/observations/{observation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Observation
+         * @description Take measured flow out of the experiment. Analyses that used it stay as they are.
+         */
+        delete: operations["remove_observation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/boundary-files": {
         parameters: {
             query?: never;
@@ -643,8 +685,8 @@ export interface paths {
          * Delete Boundary File
          * @description Delete a file.
          *
-         *     409 while a revision of a scenario names it, because that revision could not run again. A run
-         *     that already started keeps its copy on the computer.
+         *     409 while a revision of a scenario names it, because that revision could not run again, or while
+         *     an experiment compares with it. A run that already started keeps its copy on the computer.
          */
         delete: operations["delete_boundary_file"];
         options?: never;
@@ -920,6 +962,12 @@ export interface components {
              * @default []
              */
             draws?: components["schemas"]["Draws"][];
+            /**
+             * Validation
+             * @description How well the baseline follows measured flow, one entry per place. Empty for analyses from before API 0.7.0
+             * @default []
+             */
+            validation?: components["schemas"]["PlaceValidation"][];
             /** Limitations */
             limitations: string[];
             /**
@@ -1473,6 +1521,36 @@ export interface components {
             /** @description Change of the volume of the whole period */
             volume_percent: components["schemas"]["Spread"] | null;
         };
+        /** Evaluation */
+        Evaluation: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Step Hours
+             * @description The longer of the steps of the two flows
+             */
+            step_hours: number;
+            /**
+             * Steps
+             * @description With both measured and calculated flow
+             */
+            steps: number;
+            /** Missing Percent */
+            missing_percent: number;
+            scores: components["schemas"]["FlowScores"];
+            /** @description In m3, over those steps */
+            volume: components["schemas"]["MeasuredCalculated"];
+            floods: components["schemas"]["MeasuredFloods"];
+            annual_maxima: components["schemas"]["MeasuredYears"];
+        };
         /**
          * Evidence
          * @description How well the baseline follows measured flow, from the calibration that made it.
@@ -1553,6 +1631,12 @@ export interface components {
              * @description The baseline first
              */
             members: components["schemas"]["MemberOut"][];
+            /**
+             * Observations
+             * @description Measured flow to compare the baseline with
+             * @default []
+             */
+            observations?: components["schemas"]["ObservationOut"][];
             /**
              * Analyses
              * @description The newest first
@@ -1680,6 +1764,28 @@ export interface components {
             average: (components["schemas"]["FloodAverage"] | null)[];
         };
         /**
+         * FlowScores
+         * @description null where a score has no meaning. docs/experiments.md has the formulas.
+         */
+        FlowScores: {
+            /** Nse */
+            nse: number | null;
+            /** Log Nse */
+            log_nse: number | null;
+            /** Kge */
+            kge: number | null;
+            /** Kge Correlation */
+            kge_correlation: number | null;
+            /** Kge Variability */
+            kge_variability: number | null;
+            /** Kge Bias */
+            kge_bias: number | null;
+            /** Pbias Percent */
+            pbias_percent: number | null;
+            /** Rmse M3S */
+            rmse_m3s: number;
+        };
+        /**
          * FoundInflow
          * @description River flow that a run of WetSpa made for a flood model. The flow itself is not sent.
          */
@@ -1722,7 +1828,7 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 0.6.0
+             * @default 0.7.0
              */
             version: string;
         };
@@ -2055,6 +2161,112 @@ export interface components {
              */
             maps: string[];
         };
+        /** MeasuredCalculated */
+        MeasuredCalculated: {
+            /** Measured */
+            measured: number;
+            /** Calculated */
+            calculated: number;
+            /**
+             * Percent
+             * @description Difference in % of the measured value
+             */
+            percent: number | null;
+        };
+        /** MeasuredFlood */
+        MeasuredFlood: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            peak_m3s: components["schemas"]["MeasuredCalculated"];
+            /**
+             * Measured Peak Time
+             * Format: date-time
+             */
+            measured_peak_time: string;
+            /**
+             * Calculated Peak Time
+             * Format: date-time
+             */
+            calculated_peak_time: string;
+            /**
+             * Late Hours
+             * @description Of the calculated peak. Below zero: too early
+             */
+            late_hours: number;
+            volume_m3: components["schemas"]["MeasuredCalculated"];
+            /** Measured Above */
+            measured_above: boolean;
+            /** Calculated Above */
+            calculated_above: boolean;
+        };
+        /**
+         * MeasuredFloods
+         * @description Medians are over the floods in which the measured flow is above the threshold.
+         */
+        MeasuredFloods: {
+            /** Threshold M3S */
+            threshold_m3s: number;
+            /** Windows */
+            windows: components["schemas"]["MeasuredFlood"][];
+            /**
+             * Cut Off
+             * @description Left out, because a gap or an end of the record is in them
+             */
+            cut_off: number;
+            /**
+             * Measured
+             * @description Floods in the measured flow
+             */
+            measured: number;
+            /**
+             * Found
+             * @description Of these, above the threshold in the model too
+             */
+            found: number;
+            /**
+             * Only Calculated
+             * @description Floods of the model that were not measured
+             */
+            only_calculated: number;
+            /** Peak Percent Median */
+            peak_percent_median: number | null;
+            /**
+             * Peak Percent Median Size
+             * @description Without the sign
+             */
+            peak_percent_median_size: number | null;
+            /** Late Hours Median */
+            late_hours_median: number | null;
+            /** Late Hours Median Size */
+            late_hours_median_size: number | null;
+            /** Volume Percent Median */
+            volume_percent_median: number | null;
+            /** Volume Percent Median Size */
+            volume_percent_median_size: number | null;
+        };
+        /** MeasuredYear */
+        MeasuredYear: {
+            /** Year */
+            year: number;
+            peak_m3s: components["schemas"]["MeasuredCalculated"];
+        };
+        /** MeasuredYears */
+        MeasuredYears: {
+            /**
+             * Years
+             * @description Only water years that were measured whole
+             */
+            years: components["schemas"]["MeasuredYear"][];
+            mean_m3s: components["schemas"]["MeasuredCalculated"] | null;
+        };
         /** MemberChecks */
         MemberChecks: {
             /** Position */
@@ -2320,6 +2532,59 @@ export interface components {
              */
             experiment_id?: string | null;
         };
+        /**
+         * NewObservation
+         * @description First upload the file to the project, as a boundary file of the kind `discharge`.
+         */
+        NewObservation: {
+            /** Title */
+            title: string;
+            /**
+             * File Id
+             * Format: uuid
+             * @description An uploaded series of flow in m3/s of the same project. Leave out the rows without a measurement: the API sees the gaps and fills nothing in
+             */
+            file_id: string;
+            /**
+             * Place
+             * @description A point of the experiment, or the outlet of the basin
+             * @default basin_outlet
+             */
+            place?: string;
+            /**
+             * Role
+             * @description calibration: the model was fitted to it. validation: the model was not fitted to it. independent: no calibration used it in any way
+             * @enum {string}
+             */
+            role: "calibration" | "validation" | "independent";
+            /**
+             * Source
+             * @description Who measured it, and where it comes from
+             */
+            source: string;
+            /**
+             * Independence
+             * @description With the role `independent`: why no calibration used it
+             */
+            independence?: string | null;
+            /**
+             * Time Label
+             * @description What a time in the file names: the start of a step or its end. The clock must be that of the model
+             * @default start
+             * @enum {string}
+             */
+            time_label?: "start" | "end";
+            /**
+             * First Day
+             * @description Use the flow from this day on
+             */
+            first_day?: string | null;
+            /**
+             * Last Day
+             * @description Up to and with this day
+             */
+            last_day?: string | null;
+        };
         /** NewProject */
         NewProject: {
             /** Title */
@@ -2444,6 +2709,77 @@ export interface components {
              */
             withdrawn_at: string | null;
         };
+        /**
+         * ObservationOut
+         * @description Measured flow at one place of the experiment. It never changes.
+         */
+        ObservationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Place
+             * @description A point of the experiment, or basin_outlet
+             */
+            place: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "calibration" | "validation" | "independent";
+            /**
+             * Source
+             * @description Who measured it, and where it comes from
+             */
+            source: string;
+            /**
+             * Independence
+             * @description Why the person says that no calibration used it. Only with the role `independent`
+             */
+            independence: string | null;
+            /**
+             * Checked
+             * @description Whether the API could compare the role with a calibration. false: the experiment names none, so the role is only what the person says
+             */
+            checked: boolean;
+            /**
+             * Time Label
+             * @enum {string}
+             */
+            time_label: "start" | "end";
+            /**
+             * First Day
+             * Format: date
+             * @description Of the flow that is used
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /**
+             * File Id
+             * Format: uuid
+             */
+            file_id: string;
+            /** Sha256 */
+            sha256: string;
+        };
+        /** ObservationResult */
+        ObservationResult: {
+            observation: components["schemas"]["ObservationOut"];
+            /**
+             * Problem
+             * @description Why it could not be used. Then there are no scores
+             */
+            problem: string | null;
+            evaluation: components["schemas"]["Evaluation"] | null;
+        };
         /** Period */
         Period: {
             /** Start */
@@ -2499,6 +2835,24 @@ export interface components {
              * @description What the person wrote with the request for access
              */
             message: string | null;
+        };
+        /**
+         * PlaceValidation
+         * @description What is known about the baseline at one place.
+         */
+        PlaceValidation: {
+            /** Name */
+            name: string;
+            /** Subbasin */
+            subbasin: number | null;
+            /**
+             * Status
+             * @description The strongest evidence there is. none: no flow was measured here, or none that could be used. It tells what was compared, and not that the model is good
+             * @enum {string}
+             */
+            status: "independent" | "validation" | "calibration_only" | "none";
+            /** Observations */
+            observations: components["schemas"]["ObservationResult"][];
         };
         /** Point */
         Point: {
@@ -3756,7 +4110,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "status": "ok",
-                     *       "version": "0.6.0"
+                     *       "version": "0.7.0"
                      *     }
                      */
                     "application/json": components["schemas"]["Health"];
@@ -8019,6 +8373,20 @@ export interface operations {
                      *         }
                      *       ],
                      *       "evidence_fits": true,
+                     *       "validation": [
+                     *         {
+                     *           "name": "basin_outlet",
+                     *           "subbasin": null,
+                     *           "status": "validation",
+                     *           "observations": []
+                     *         },
+                     *         {
+                     *           "name": "upper_bridge",
+                     *           "subbasin": 3,
+                     *           "status": "none",
+                     *           "observations": []
+                     *         }
+                     *       ],
                      *       "points": [
                      *         {
                      *           "name": "basin_outlet",
@@ -8418,6 +8786,20 @@ export interface operations {
                      *         }
                      *       ],
                      *       "evidence_fits": true,
+                     *       "validation": [
+                     *         {
+                     *           "name": "basin_outlet",
+                     *           "subbasin": null,
+                     *           "status": "validation",
+                     *           "observations": []
+                     *         },
+                     *         {
+                     *           "name": "upper_bridge",
+                     *           "subbasin": 3,
+                     *           "status": "none",
+                     *           "observations": []
+                     *         }
+                     *       ],
                      *       "points": [
                      *         {
                      *           "name": "basin_outlet",
@@ -8726,7 +9108,7 @@ export interface operations {
             header?: never;
             path: {
                 analysis_id: string;
-                name: "report.md" | "manifest.json" | "period.csv" | "floods.csv" | "annual-maxima.csv";
+                name: "report.md" | "manifest.json" | "period.csv" | "floods.csv" | "annual-maxima.csv" | "validation.csv" | "validation-floods.csv";
             };
             cookie?: never;
         };
@@ -8768,6 +9150,186 @@ export interface operations {
                 };
             };
             /** @description `analysis_not_found`: There is no analysis with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    add_observation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewObservation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Gauge at the upper bridge",
+                     *       "file_id": "d6f80a91-4c5e-46a9-b628-b3c4d5e6f708",
+                     *       "place": "upper_bridge",
+                     *       "role": "independent",
+                     *       "source": "The water agency, station 12, checked in 2025",
+                     *       "independence": "The calibration only used the gauge at the outlet.",
+                     *       "time_label": "start",
+                     *       "id": "e7091ba2-5d6f-47ba-8739-c4d5e6f70819",
+                     *       "checked": true,
+                     *       "first_day": "2019-01-01",
+                     *       "last_day": "2021-12-31",
+                     *       "sha256": "9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e9f0e"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ObservationOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `experiment_not_found`: There is no experiment with this id, or it is of someone else. `boundary_file_not_found`: There is no such uploaded file, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `archived`: The project or the scenario is archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    remove_observation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+                observation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `observation_not_found`: The experiment has no measured flow with this id */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -9203,7 +9765,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description `file_in_use`: A revision of a scenario names the file */
+            /** @description `file_in_use`: A revision of a scenario or an experiment names the file */
             409: {
                 headers: {
                     [name: string]: unknown;
