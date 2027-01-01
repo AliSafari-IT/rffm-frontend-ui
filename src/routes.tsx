@@ -4,6 +4,7 @@ import { Account } from './pages/Account'
 import { AnalysisPage } from './pages/AnalysisPage'
 import { Calibration } from './pages/Calibration'
 import { ExperimentPage } from './pages/ExperimentPage'
+import { ParameterSetsPage } from './pages/ParameterSetsPage'
 import { Explorer } from './pages/Explorer'
 import { GuideRoute } from './pages/guide'
 import { Home } from './pages/Home'
@@ -44,6 +45,7 @@ export const routes: RouteObject[] = [
       { path: 'studies/:id', element: <StudyPage /> },
       { path: 'studies/:id/new-experiment', element: <NewExperimentPage /> },
       { path: 'experiments/:id', element: <ExperimentPage /> },
+      { path: 'experiments/:id/sets/:jobId', element: <ParameterSetsPage /> },
       { path: 'analyses/:id', element: <AnalysisPage /> },
       { path: 'prepare', element: <PrepareData /> },
       { path: 'runs', element: <Runs /> },

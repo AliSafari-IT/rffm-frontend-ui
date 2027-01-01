@@ -638,6 +638,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/experiments/{experiment_id}/ensembles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Ensemble
+         * @description Run every model of the experiment with many parameter sets, as one job.
+         *
+         *     It needs a runner with the feature `ensemble`. To stop it, cancel the job.
+         */
+        post: operations["start_ensemble"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/{experiment_id}/ensembles/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View Ensemble
+         * @description Show how the effects vary over the parameter sets.
+         *
+         *     It is calculated from the stored runs on every request. docs/experiments.md defines each number.
+         */
+        get: operations["view_ensemble"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/{experiment_id}/ensembles/{job_id}/files/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Ensemble File
+         * @description Download a report, the effects, or the values and the flow of every set.
+         */
+        get: operations["download_ensemble_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project_id}/boundary-files": {
         parameters: {
             query?: never;
@@ -1673,6 +1737,128 @@ export interface components {
             /** @description Change of the volume of the whole period */
             volume_percent: components["schemas"]["Spread"] | null;
         };
+        /**
+         * EnsembleName
+         * @description Runs of all models of the experiment with many parameter sets, as one job.
+         */
+        EnsembleName: {
+            job: components["schemas"]["JobSummary"];
+            /**
+             * Sets
+             * @description Parameter sets
+             */
+            sets: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** EnsembleOut */
+        EnsembleOut: {
+            job: components["schemas"]["JobSummary"];
+            /**
+             * Sets
+             * @description Parameter sets
+             */
+            sets: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Experiment Id
+             * Format: uuid
+             */
+            experiment_id: string;
+            plan: components["schemas"]["EnsemblePlan"];
+            /**
+             * Alternatives
+             * @description Titles, in the order of their position from 1
+             */
+            alternatives: string[];
+            /** @description null until the job has finished */
+            result: components["schemas"]["EnsembleResult"] | null;
+        };
+        /** EnsemblePlan */
+        EnsemblePlan: {
+            /**
+             * Sets
+             * @description Parameter sets. Each runs with every model of the experiment
+             */
+            sets: number;
+            /**
+             * Seed
+             * @description The same seed and ranges give the same sets
+             */
+            seed: number;
+            /**
+             * Ranges
+             * @description By parameter. The others keep the value of the baseline
+             */
+            ranges: {
+                [key: string]: components["schemas"]["SampledRange"];
+            };
+            /** Warmup Days */
+            warmup_days: number;
+            /** Water Year Month */
+            water_year_month: number;
+            /**
+             * Time Label
+             * @enum {string}
+             */
+            time_label: "start" | "end";
+        };
+        /** EnsembleResult */
+        EnsembleResult: {
+            /** Algorithm */
+            algorithm: string;
+            /** Generator */
+            generator: string;
+            /** Results Sha256 */
+            results_sha256: string;
+            /**
+             * Ran
+             * @description Sets that ran with every model
+             */
+            ran: number;
+            /** Failed */
+            failed: number;
+            /**
+             * Left Out
+             * @description Sets that ran, with a score below the one asked for
+             */
+            left_out: number;
+            /** Used */
+            used: number;
+            /**
+             * Errors
+             * @description Why sets failed, a few of them
+             */
+            errors: string[];
+            /** @description null: the basin has no measured flow */
+            scores: components["schemas"]["SetScores"] | null;
+            /**
+             * Controlled
+             * @description By alternative. false: another file than planned differs from the baseline
+             */
+            controlled: boolean[];
+            /**
+             * Correlation Limit
+             * @description A correlation closer to zero than this can well be chance
+             */
+            correlation_limit: number | null;
+            /**
+             * Refused
+             * @description Why there are no effects
+             */
+            refused: string | null;
+            /** Effects */
+            effects: components["schemas"]["SampledEffect"][];
+            /** Limitations */
+            limitations: string[];
+        };
         /** Evaluation */
         Evaluation: {
             /**
@@ -1794,6 +1980,12 @@ export interface components {
              * @description The newest first
              */
             analyses: components["schemas"]["AnalysisName"][];
+            /**
+             * Ensembles
+             * @description Runs with many parameter sets, the newest first
+             * @default []
+             */
+            ensembles?: components["schemas"]["EnsembleName"][];
             /**
              * Created At
              * Format: date-time
@@ -1980,7 +2172,7 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 0.8.0
+             * @default 0.9.0
              */
             version: string;
         };
@@ -2064,6 +2256,11 @@ export interface components {
              */
             solver: string | null;
             /**
+             * Parameter Sets
+             * @description Of a `run_model` of WetSpa that runs the models of an experiment with many parameter sets: how many. Its results have another format
+             */
+            parameter_sets: number | null;
+            /**
              * Status
              * @enum {string}
              */
@@ -2094,6 +2291,11 @@ export interface components {
              * @default false
              */
             needs_newer_runner: boolean;
+            /**
+             * Experiment Id
+             * @description With `parameter_sets`: the experiment, whose ensembles show the results
+             */
+            experiment_id: string | null;
             /**
              * Options
              * @description Of a `run_model`: its run config
@@ -2144,6 +2346,11 @@ export interface components {
              * @description Of a `run_model`: the id of the model
              */
             solver: string | null;
+            /**
+             * Parameter Sets
+             * @description Of a `run_model` of WetSpa that runs the models of an experiment with many parameter sets: how many. Its results have another format
+             */
+            parameter_sets: number | null;
             /**
              * Status
              * @enum {string}
@@ -2624,6 +2831,46 @@ export interface components {
              */
             unit: "m3/s";
         };
+        /**
+         * NewEnsemble
+         * @description The sets are a Latin hypercube in the ranges.
+         */
+        NewEnsemble: {
+            /**
+             * Sets
+             * @default 100
+             */
+            sets?: number;
+            /**
+             * Seed
+             * @description Left out: the API takes one and tells it
+             */
+            seed?: number | null;
+            /**
+             * Ranges
+             * @description Values that fit the basin as well as the calibrated ones, as far as known
+             */
+            ranges: {
+                [key: string]: components["schemas"]["SampledRange"];
+            };
+            /**
+             * Warmup Days
+             * @description Left out at the start of every run
+             * @default 365
+             */
+            warmup_days?: number;
+            /**
+             * Water Year Month
+             * @default 10
+             */
+            water_year_month?: number;
+            /**
+             * Time Label
+             * @default start
+             * @enum {string}
+             */
+            time_label?: "start" | "end";
+        };
         /** NewExperiment */
         NewExperiment: {
             /** Title */
@@ -2970,6 +3217,24 @@ export interface components {
             problem: string | null;
             evaluation: components["schemas"]["Evaluation"] | null;
         };
+        /**
+         * ParameterInfluence
+         * @description Rank correlations of Spearman over the sets, from -1 to 1. null: nothing varies.
+         */
+        ParameterInfluence: {
+            /** Name */
+            name: string;
+            /**
+             * With Effect
+             * @description Of the parameter and the effect
+             */
+            with_effect: number | null;
+            /**
+             * With Baseline
+             * @description Of the parameter and the flow of the baseline itself
+             */
+            with_baseline: number | null;
+        };
         /** Period */
         Period: {
             /** Start */
@@ -3279,7 +3544,7 @@ export interface components {
         };
         /**
          * ResultsFile
-         * @description The API checks only these two keys. The website reads the rest: see the table of job types in docs/api.md for where each format is described.
+         * @description The API checks only these two keys. The website reads the rest: see the table of job types in docs/api.md for where each format is described. A job with `parameter_sets` has the format rffm-ensemble. The list leaves it out, because it was promised to be complete before there were such jobs.
          */
         ResultsFile: {
             /** @enum {string} */
@@ -3536,6 +3801,55 @@ export interface components {
              */
             token: string;
         };
+        /**
+         * SampledEffect
+         * @description The effect of one alternative. Within a set, both runs have the same parameters.
+         */
+        SampledEffect: {
+            /**
+             * Position
+             * @description Of the alternative in the experiment
+             */
+            position: number;
+            /** Place */
+            place: string;
+            /**
+             * Measure
+             * @enum {string}
+             */
+            measure: "max_m3s" | "annual_maximum" | "mean_m3s" | "q95_m3s" | "q50_m3s" | "q05_m3s";
+            /** @description The flow of the baseline in m3/s */
+            baseline: components["schemas"]["SetSpread"];
+            /** @description Alternative minus baseline in m3/s */
+            difference: components["schemas"]["SetSpread"];
+            /** @description null: the baseline is zero in a set */
+            percent: components["schemas"]["SetSpread"] | null;
+            /**
+             * Higher
+             * @description Sets in which the alternative is higher
+             */
+            higher: number;
+            /** Lower */
+            lower: number;
+            /** Parameters */
+            parameters: components["schemas"]["ParameterInfluence"][];
+        };
+        /**
+         * SampledRange
+         * @description Where the values of a parameter are drawn from. Every value is as likely.
+         */
+        SampledRange: {
+            /** Lower */
+            lower: number;
+            /** Upper */
+            upper: number;
+            /**
+             * Logarithmic
+             * @description Equally likely on a logarithmic scale. For a range of many powers of 10
+             * @default false
+             */
+            logarithmic?: boolean;
+        };
         /** ScenarioChange */
         ScenarioChange: {
             /** Title */
@@ -3770,6 +4084,36 @@ export interface components {
              * @default []
              */
             at: string[];
+        };
+        /**
+         * SetScores
+         * @description Of the baseline at the outlet, over all sets that ran.
+         */
+        SetScores: {
+            nse: components["schemas"]["SetSpread"];
+            kge: components["schemas"]["SetSpread"];
+            /** Highest Nse */
+            highest_nse: number;
+            /** Highest Kge */
+            highest_kge: number;
+        };
+        /**
+         * SetSpread
+         * @description Over the parameter sets that count: 90 in 100 lie between `low` and `high`.
+         */
+        SetSpread: {
+            /**
+             * Low
+             * @description 5 % of the sets are below it
+             */
+            low: number;
+            /** Median */
+            median: number;
+            /**
+             * High
+             * @description 5 % of the sets are above it
+             */
+            high: number;
         };
         /**
          * SettingsFile
@@ -4382,7 +4726,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "status": "ok",
-                     *       "version": "0.8.0"
+                     *       "version": "0.9.0"
                      *     }
                      */
                     "application/json": components["schemas"]["Health"];
@@ -4451,7 +4795,8 @@ export interface operations {
                      *         "created_at": "2026-03-02T09:15:00Z",
                      *         "started_at": "2026-03-02T09:15:08Z",
                      *         "finished_at": null,
-                     *         "needs_newer_runner": false
+                     *         "needs_newer_runner": false,
+                     *         "parameter_sets": null
                      *       },
                      *       {
                      *         "id": "c2a4e6f8-1b3d-4f5a-9c7e-0d2f4a6b8c1e",
@@ -4468,7 +4813,8 @@ export interface operations {
                      *         "created_at": "2026-03-02T09:15:00Z",
                      *         "started_at": "2026-03-02T09:15:08Z",
                      *         "finished_at": "2026-03-02T09:15:09Z",
-                     *         "needs_newer_runner": false
+                     *         "needs_newer_runner": false,
+                     *         "parameter_sets": null
                      *       }
                      *     ]
                      */
@@ -4558,6 +4904,7 @@ export interface operations {
                      *       "started_at": null,
                      *       "finished_at": null,
                      *       "needs_newer_runner": false,
+                     *       "parameter_sets": null,
                      *       "options": {
                      *         "format": "rffm-run",
                      *         "schema": 1,
@@ -4589,6 +4936,7 @@ export interface operations {
                      *       },
                      *       "progress": null,
                      *       "scores": [],
+                     *       "experiment_id": null,
                      *       "can_stop": false,
                      *       "stop_requested": false,
                      *       "log": []
@@ -4687,6 +5035,7 @@ export interface operations {
                      *       "started_at": "2026-03-02T09:15:08Z",
                      *       "finished_at": null,
                      *       "needs_newer_runner": false,
+                     *       "parameter_sets": null,
                      *       "options": {
                      *         "format": "rffm-run",
                      *         "schema": 1,
@@ -4731,6 +5080,7 @@ export interface operations {
                      *         "warnings": null
                      *       },
                      *       "scores": [],
+                     *       "experiment_id": null,
                      *       "can_stop": false,
                      *       "stop_requested": false,
                      *       "log": [
@@ -4832,6 +5182,7 @@ export interface operations {
                      *       "started_at": "2026-03-02T09:15:08Z",
                      *       "finished_at": "2026-03-02T09:16:30Z",
                      *       "needs_newer_runner": false,
+                     *       "parameter_sets": null,
                      *       "options": {
                      *         "format": "rffm-run",
                      *         "schema": 1,
@@ -4876,6 +5227,7 @@ export interface operations {
                      *         "warnings": null
                      *       },
                      *       "scores": [],
+                     *       "experiment_id": null,
                      *       "can_stop": false,
                      *       "stop_requested": false,
                      *       "log": [
@@ -4986,6 +5338,7 @@ export interface operations {
                      *       "started_at": "2026-03-02T09:15:08Z",
                      *       "finished_at": null,
                      *       "needs_newer_runner": false,
+                     *       "parameter_sets": null,
                      *       "options": {
                      *         "method": "dds",
                      *         "objective": "kge",
@@ -5025,6 +5378,7 @@ export interface operations {
                      *           0.74
                      *         ]
                      *       ],
+                     *       "experiment_id": null,
                      *       "can_stop": false,
                      *       "stop_requested": true,
                      *       "log": []
@@ -6943,7 +7297,8 @@ export interface operations {
                      *             "created_at": "2026-03-02T09:15:00Z",
                      *             "started_at": null,
                      *             "finished_at": null,
-                     *             "needs_newer_runner": false
+                     *             "needs_newer_runner": false,
+                     *             "parameter_sets": null
                      *           }
                      *         }
                      *       ],
@@ -7053,7 +7408,8 @@ export interface operations {
                      *         "created_at": "2026-03-02T09:15:00Z",
                      *         "started_at": null,
                      *         "finished_at": null,
-                     *         "needs_newer_runner": false
+                     *         "needs_newer_runner": false,
+                     *         "parameter_sets": null
                      *       }
                      *     }
                      */
@@ -8116,7 +8472,8 @@ export interface operations {
                      *             "created_at": "2026-03-02T09:15:00Z",
                      *             "started_at": "2026-03-02T09:15:00Z",
                      *             "finished_at": "2026-03-02T09:25:00Z",
-                     *             "needs_newer_runner": false
+                     *             "needs_newer_runner": false,
+                     *             "parameter_sets": null
                      *           },
                      *           "attempts": 1
                      *         },
@@ -8211,7 +8568,8 @@ export interface operations {
                      *             "created_at": "2026-03-02T09:15:00Z",
                      *             "started_at": "2026-03-02T09:15:00Z",
                      *             "finished_at": "2026-03-02T09:25:00Z",
-                     *             "needs_newer_runner": false
+                     *             "needs_newer_runner": false,
+                     *             "parameter_sets": null
                      *           },
                      *           "attempts": 1
                      *         }
@@ -8371,7 +8729,8 @@ export interface operations {
                      *             "created_at": "2026-03-02T09:15:00Z",
                      *             "started_at": null,
                      *             "finished_at": null,
-                     *             "needs_newer_runner": false
+                     *             "needs_newer_runner": false,
+                     *             "parameter_sets": null
                      *           },
                      *           "attempts": 1
                      *         },
@@ -8466,7 +8825,8 @@ export interface operations {
                      *             "created_at": "2026-03-02T09:15:00Z",
                      *             "started_at": null,
                      *             "finished_at": null,
-                     *             "needs_newer_runner": false
+                     *             "needs_newer_runner": false,
+                     *             "parameter_sets": null
                      *           },
                      *           "attempts": 1
                      *         }
@@ -9603,6 +9963,451 @@ export interface operations {
             };
             /** @description `observation_not_found`: The experiment has no measured flow with this id */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    start_ensemble: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewEnsemble"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "job": {
+                     *         "id": "d6f80a91-4c5e-46a9-b628-b3c4d5e6f708",
+                     *         "owner_id": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *         "type": "run_model",
+                     *         "config_path": "mill-creek/run/calibrations/kge/calibrated.json",
+                     *         "step": null,
+                     *         "solver": "wetspa",
+                     *         "status": "queued",
+                     *         "attempts": 0,
+                     *         "runner": null,
+                     *         "error": null,
+                     *         "error_code": null,
+                     *         "created_at": "2026-03-02T09:15:00Z",
+                     *         "started_at": null,
+                     *         "finished_at": null,
+                     *         "needs_newer_runner": false,
+                     *         "parameter_sets": 100
+                     *       },
+                     *       "sets": 100,
+                     *       "created_at": "2026-03-02T09:15:00Z",
+                     *       "experiment_id": "3c5e7091-a2b4-4d6f-9c8e-1f2a3b4c5d6e",
+                     *       "plan": {
+                     *         "sets": 100,
+                     *         "seed": 7,
+                     *         "ranges": {
+                     *           "ki": {
+                     *             "lower": 1,
+                     *             "upper": 5,
+                     *             "logarithmic": false
+                     *           },
+                     *           "kg": {
+                     *             "lower": 0.0001,
+                     *             "upper": 0.02,
+                     *             "logarithmic": true
+                     *           }
+                     *         },
+                     *         "warmup_days": 365,
+                     *         "water_year_month": 10,
+                     *         "time_label": "start"
+                     *       },
+                     *       "alternatives": [
+                     *         "Town in the upper valley"
+                     *       ],
+                     *       "result": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["EnsembleOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `experiment_not_found`: There is no experiment with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `archived`: The project or the scenario is archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `daily_limit_reached`: The person started the most jobs that a day allows */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    view_ensemble: {
+        parameters: {
+            query?: {
+                /** @description Only sets whose baseline has at least this NSE at the outlet */
+                min_nse?: number | null;
+                /** @description The same for the KGE */
+                min_kge?: number | null;
+            };
+            header?: never;
+            path: {
+                experiment_id: string;
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "job": {
+                     *         "id": "d6f80a91-4c5e-46a9-b628-b3c4d5e6f708",
+                     *         "owner_id": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *         "type": "run_model",
+                     *         "config_path": "mill-creek/run/calibrations/kge/calibrated.json",
+                     *         "step": null,
+                     *         "solver": "wetspa",
+                     *         "status": "succeeded",
+                     *         "attempts": 1,
+                     *         "runner": "laptop",
+                     *         "error": null,
+                     *         "error_code": null,
+                     *         "created_at": "2026-03-02T09:15:00Z",
+                     *         "started_at": "2026-03-02T09:15:00Z",
+                     *         "finished_at": "2026-03-02T09:25:00Z",
+                     *         "needs_newer_runner": false,
+                     *         "parameter_sets": 100
+                     *       },
+                     *       "sets": 100,
+                     *       "created_at": "2026-03-02T09:15:00Z",
+                     *       "experiment_id": "3c5e7091-a2b4-4d6f-9c8e-1f2a3b4c5d6e",
+                     *       "plan": {
+                     *         "sets": 100,
+                     *         "seed": 7,
+                     *         "ranges": {
+                     *           "ki": {
+                     *             "lower": 1,
+                     *             "upper": 5,
+                     *             "logarithmic": false
+                     *           },
+                     *           "kg": {
+                     *             "lower": 0.0001,
+                     *             "upper": 0.02,
+                     *             "logarithmic": true
+                     *           }
+                     *         },
+                     *         "warmup_days": 365,
+                     *         "water_year_month": 10,
+                     *         "time_label": "start"
+                     *       },
+                     *       "alternatives": [
+                     *         "Town in the upper valley"
+                     *       ],
+                     *       "result": {
+                     *         "algorithm": "rffm-uncertainty 1",
+                     *         "generator": "rffm-simulation-engine 0.7.0",
+                     *         "results_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                     *         "ran": 100,
+                     *         "failed": 0,
+                     *         "left_out": 40,
+                     *         "used": 60,
+                     *         "errors": [],
+                     *         "scores": {
+                     *           "nse": {
+                     *             "low": 0.2,
+                     *             "median": 0.55,
+                     *             "high": 0.7
+                     *           },
+                     *           "kge": {
+                     *             "low": 0.3,
+                     *             "median": 0.6,
+                     *             "high": 0.77
+                     *           },
+                     *           "highest_nse": 0.72,
+                     *           "highest_kge": 0.79
+                     *         },
+                     *         "controlled": [
+                     *           true
+                     *         ],
+                     *         "correlation_limit": 0.26,
+                     *         "refused": null,
+                     *         "effects": [
+                     *           {
+                     *             "position": 1,
+                     *             "place": "basin_outlet",
+                     *             "measure": "max_m3s",
+                     *             "baseline": {
+                     *               "low": 16,
+                     *               "median": 20,
+                     *               "high": 24
+                     *             },
+                     *             "difference": {
+                     *               "low": 2.5,
+                     *               "median": 4,
+                     *               "high": 6
+                     *             },
+                     *             "percent": {
+                     *               "low": 14,
+                     *               "median": 20,
+                     *               "high": 27
+                     *             },
+                     *             "higher": 60,
+                     *             "lower": 0,
+                     *             "parameters": [
+                     *               {
+                     *                 "name": "ki",
+                     *                 "with_effect": -0.7,
+                     *                 "with_baseline": 0.4
+                     *               },
+                     *               {
+                     *                 "name": "kg",
+                     *                 "with_effect": 0.1,
+                     *                 "with_baseline": 0.2
+                     *               }
+                     *             ]
+                     *           }
+                     *         ],
+                     *         "limitations": [
+                     *           "The interval is not a confidence interval."
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["EnsembleOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `experiment_not_found`: There is no experiment with this id, or it is of someone else. `ensemble_not_found`: The experiment has no such runs with many parameter sets */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `not_comparable`: The results of the runs cannot be compared */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    download_ensemble_file: {
+        parameters: {
+            query?: {
+                /** @description Only sets whose baseline has at least this NSE at the outlet */
+                min_nse?: number | null;
+                /** @description The same for the KGE */
+                min_kge?: number | null;
+            };
+            header?: never;
+            path: {
+                experiment_id: string;
+                job_id: string;
+                name: "report.md" | "effects.csv" | "sets.csv";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file, as an attachment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": string;
+                    "text/csv": string;
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `experiment_not_found`: There is no experiment with this id, or it is of someone else. `ensemble_not_found`: The experiment has no such runs with many parameter sets */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `runs_not_finished`: Not every model of the experiment has a finished run. `not_comparable`: The results of the runs cannot be compared */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -61,6 +61,7 @@ const RUN_STEPS = {
   reading: 'while your computer read the maps and tables',
   simulation: 'while the model calculated the flow',
   writing: 'while your computer wrote the results',
+  ensemble: 'while the model ran the parameter sets',
 }
 
 /** At which step the run stopped. Empty when nobody knows. */

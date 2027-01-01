@@ -13,6 +13,7 @@ import type {
   StudyChange,
   StudyDetail,
 } from './studies'
+import { setsPage, type Ensemble, type LowestScores, type NewEnsemble } from './ensembles'
 import type { NewObservation, Observation } from './measured'
 
 /** Of the access to model runs. An admin approves it. */
@@ -203,9 +204,9 @@ export interface CalibrationProgress {
 
 /** How far a single model run is. */
 export interface ModelRunProgress {
-  step: 'reading' | 'simulation' | 'writing'
+  step: 'reading' | 'simulation' | 'writing' | 'ensemble'
   model: 'semi' | 'distributed' | null
-  /** Percent of the simulation. */
+  /** Percent of the simulation. With many parameter sets: runs of all. */
   done: number
   total: number
   seconds_left?: number | null
@@ -228,6 +229,8 @@ export interface ModelRun {
   step?: string | null
   /** The model, when the run names one. Older runs do not, and are WetSpa runs. */
   solver?: string | null
+  /** With many parameter sets: how many. */
+  parameter_sets?: number | null
   status: RunStatus
   attempts: number
   /** The computer that runs it, or ran it last. */
@@ -241,6 +244,8 @@ export interface ModelRun {
 }
 
 export interface ModelRunDetail extends ModelRun {
+  /** With many parameter sets: where the results are shown. */
+  experiment_id?: string | null
   /** The last lines of the log. */
   log: string[]
   /** Each type of run has its own. */
@@ -253,7 +258,7 @@ export interface ModelRunDetail extends ModelRun {
   stop_requested?: boolean
 }
 
-const RUN_STEPS = ['reading', 'simulation', 'writing']
+const RUN_STEPS = ['reading', 'simulation', 'writing', 'ensemble']
 
 /** null while a calibration has not told anything, and for other runs. */
 export const searchProgress = ({ progress }: ModelRunDetail) =>
@@ -652,6 +657,16 @@ export const api = {
     answer(
       client.POST('/experiments/{experiment_id}/analyses', { params: byExperiment(id), body }),
     ),
+  startEnsemble: (id: string, body: NewEnsemble): Promise<Ensemble> =>
+    answer(
+      client.POST('/experiments/{experiment_id}/ensembles', { params: byExperiment(id), body }),
+    ),
+  ensemble: (id: string, jobId: string, query: LowestScores): Promise<Ensemble> =>
+    answer(
+      client.GET('/experiments/{experiment_id}/ensembles/{job_id}', {
+        params: { path: { experiment_id: id, job_id: jobId }, query },
+      }),
+    ),
   addObservation: (id: string, body: NewObservation): Promise<Observation> =>
     answer(
       client.POST('/experiments/{experiment_id}/observations', { params: byExperiment(id), body }),
@@ -692,6 +707,15 @@ export const resultsUrl = (id: string) => `${API_BASE_URL}/jobs/${encodeURICompo
 export const analysisFileUrl = (id: string, name: string) =>
   `${API_BASE_URL}/analyses/${encodeURIComponent(id)}/files/${name}`
 
+/** With the same lowest scores as the page. */
+export const ensembleFileUrl = (id: string, jobId: string, name: string, lowest: LowestScores) => {
+  const query = new URLSearchParams(
+    Object.entries(lowest).map(([key, value]) => [key, String(value)]),
+  ).toString()
+  const path = `experiments/${encodeURIComponent(id)}/ensembles/${encodeURIComponent(jobId)}`
+  return `${API_BASE_URL}/${path}/files/${name}${query && `?${query}`}`
+}
+
 export const boundaryFileUrl = (id: string) =>
   `${API_BASE_URL}/boundary-files/${encodeURIComponent(id)}/content`
 
@@ -717,8 +741,10 @@ export const modelName = (run: ModelRun) => solverName(run.solver ?? 'wetspa')
 export const isFloodRun = (run: ModelRun) => run.type === 'run_model' && run.solver === 'sfincs'
 
 /** The page with the results of a finished model run. */
-export const resultsPage = (run: ModelRun) =>
-  `${isFloodRun(run) ? '/map' : '/explorer'}?run=${encodeURIComponent(run.id)}`
+export const resultsPage = (run: ModelRun | ModelRunDetail) =>
+  'experiment_id' in run && run.experiment_id
+    ? setsPage(run.experiment_id, run.id)
+    : `${isFloodRun(run) ? '/map' : '/explorer'}?run=${encodeURIComponent(run.id)}`
 
 export const calibrationOptions = (run: ModelRunDetail) =>
   run.type === 'calibrate_basin' ? (run.options as CalibrationOptions | null) : null

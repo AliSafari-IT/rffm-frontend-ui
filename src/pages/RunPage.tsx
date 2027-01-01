@@ -4,6 +4,7 @@ import { CalibrationProgress, SearchCharts } from '../components/CalibrationProg
 import { CalibrationResult } from '../components/CalibrationResult'
 import { Connection } from '../components/Connection'
 import { ModelRunProgress } from '../components/ModelRunProgress'
+import { SetsProgress } from '../components/study/SetsProgress'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { ModelersOnly } from '../components/ModelersOnly'
 import { RunAlerts } from '../components/RunAlerts'
@@ -68,7 +69,8 @@ function Run({ id, user }: { id: string; user: User }) {
           <Status run={run} />
           <RunAlerts run={run} />
           {isActive(run) && <Connection run={run} mine={run.owner_id === user.id} />}
-          {isModelRun(run) && <ModelRunProgress run={run} />}
+          {isModelRun(run) &&
+            (run.parameter_sets ? <SetsProgress run={run} /> : <ModelRunProgress run={run} />)}
           {!calibration && <Facts run={run} />}
           {calibration && <CalibrationProgress run={run} />}
           {isActive(run) && <EndRun run={run} reload={reload} />}
@@ -96,7 +98,11 @@ function Run({ id, user }: { id: string; user: User }) {
             <div className="actions">
               {isModelRun(run) && (
                 <Link className="button primary" to={resultsPage(run)}>
-                  {isFloodRun(run) ? 'Open the flood map' : 'Open the results'}
+                  {isFloodRun(run)
+                    ? 'Open the flood map'
+                    : run.parameter_sets
+                      ? 'See the effects'
+                      : 'Open the results'}
                 </Link>
               )}
               <a className="button" href={resultsUrl(id)} download>
@@ -130,6 +136,7 @@ function Facts({ run }: { run: ModelRunDetail }) {
     ['Model', isModelRun(run) && modelName(run)],
     [isFloodRun(run) ? 'Flood model' : 'Settings file', run.config_path],
     ['River flow', isFloodRun(run) && flowOf(run.options as RunConfig | null)],
+    ['Parameter sets', run.parameter_sets],
     ['Computer', run.runner],
     ['Objective', calibrates && OBJECTIVES[options.objective]],
     ['Method', calibrates && METHODS[options.method]],
