@@ -79,6 +79,8 @@ export interface Computer {
   version?: string | null
   /** What its runner can do besides model runs, such as map_steps. */
   features?: string[]
+  /** What is older on it than the newest. An older API does not tell it. */
+  updates?: ('runner' | 'wetspa')[]
   /** Empty when the runner is older or may not share the list. */
   basins?: {
     settings: SettingsFile[]

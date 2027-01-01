@@ -8,6 +8,7 @@ import { useAction } from '../../data/useAction'
 import { isConnected, type Basin } from '../../data/useBasins'
 import { useNow } from '../../data/useNow'
 import { NoList, NotInList, PathNote, SettingsCards } from '../SettingsCards'
+import { UpdateNotice } from '../UpdateNotice'
 import { StartCheck } from './StartCheck'
 
 interface Props {
@@ -160,10 +161,13 @@ function Connection({ computers }: { computers: Computer[] | undefined }) {
     )
   }
   return (
-    <p role="status">
-      <strong className="done">{last.name} is connected.</strong> The model runs there, and your
-      files stay there.
-    </p>
+    <>
+      <p role="status">
+        <strong className="done">{last.name} is connected.</strong> The model runs there, and your
+        files stay there.
+      </p>
+      <UpdateNotice computer={last} />
+    </>
   )
 }
 

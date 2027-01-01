@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { GITHUB, TOOLS, UPDATE } from '../../data/computerSetup'
+import { BUILD_MAP_TOOL, GITHUB, PULL, TOOLS, UPDATE } from '../../data/computerSetup'
 import { Code, Note } from './parts'
 
 export function Install() {
@@ -141,12 +141,16 @@ py -m venv $HOME\\rffm
       </p>
       <Code>{UPDATE}</Code>
       <p>If you make maps with Docker, also build its image again:</p>
-      <Code>{`docker build -f ~/rffm-data-pipeline/docker/Dockerfile -t rffm-data-pipeline ~/rffm-data-pipeline`}</Code>
+      <Code>{BUILD_MAP_TOOL}</Code>
       <p>
         <Link to="/account/computer#update">Set up a computer</Link> tells from which day the model
-        on this website is. Did you not link this computer? Then do steps 2 and 4 of this page
-        again, without the last block.
+        on this website is, and your account page tells when a linked computer needs an update.
       </p>
+      <p>
+        Did you not link this computer? Then get the newest runner, and the map tool if you have it,
+        with this. After that, do steps 2 and 4 of this page again, without the last block:
+      </p>
+      <Code>{PULL}</Code>
       <Note title="Did you build the model from its source code before?">
         Remove the line with <code>RFFM_WETSPA_BIN</code> from{' '}
         <code>~/.config/systemd/user/rffm-runner.service</code> and from <code>~/.bashrc</code>, and

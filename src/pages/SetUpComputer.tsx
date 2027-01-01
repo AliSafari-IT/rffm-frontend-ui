@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { UpdateNotices } from '../components/UpdateNotice'
 import { ModelersOnly } from '../components/ModelersOnly'
 import { Licensed } from '../components/Licensed'
 import { api, programUrl, type Computer, type Program } from '../data/api'
@@ -13,6 +14,7 @@ import {
   STAY_ON,
   TOOLS,
   UPDATE,
+  BUILD_MAP_TOOL,
 } from '../data/computerSetup'
 import { agoText, dayText } from '../data/dates'
 import { megabytes } from '../data/programs'
@@ -90,7 +92,7 @@ function Steps() {
           <FirstRun computer={computer} connected={connected} />
         </Step>
       </ol>
-      <Update />
+      <Update computers={computers} />
     </>
   )
 }
@@ -156,7 +158,7 @@ function Install({ linked }: { linked: boolean }) {
   )
 }
 
-function Update() {
+function Update({ computers }: { computers: Computer[] | undefined }) {
   const [programs, setPrograms] = useState<Program[]>()
   // Only for the date. The section is complete without it.
   useEffect(() => {
@@ -172,6 +174,7 @@ function Update() {
         computer again: the link, your settings and your basins stay, and so do the results that you
         have.
       </p>
+      <UpdateNotices computers={computers} />
       {model && (
         <p>
           <strong>
@@ -194,6 +197,14 @@ function Update() {
         <li>
           “The requested URL returned error: 403” can mean that the licence changed. Read and accept
           the new one in <a href="#wetspa">step 2</a>.
+        </li>
+        <li>
+          Do you start the runner by hand? Stop it with Ctrl+C first. Leave out the line with{' '}
+          <code>systemctl</code>, and start the runner again at the end.
+        </li>
+        <li>
+          Do you make maps with Docker? Then also build the map tool again:
+          <Code name="Map tool in Docker">{BUILD_MAP_TOOL}</Code>
         </li>
         <li>
           For flood maps, the runner decides which SFINCS it uses. With Docker, a new version comes

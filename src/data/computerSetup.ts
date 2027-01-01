@@ -36,6 +36,14 @@ if [ -e rffm-data-pipeline ]; then git -C rffm-data-pipeline pull --ff-only; fi 
 systemctl --user restart rffm-runner &&
 echo "Ready: everything is up to date."`
 
+/** The same without the model, for a computer that has no token to download it. */
+export const PULL = `git -C ~/rffm-simulation-engine pull --ff-only
+if [ -e ~/rffm-data-pipeline ]; then git -C ~/rffm-data-pipeline pull --ff-only; fi`
+
+/** The map tool of the guide runs in Docker, from an image that is built on the computer. */
+export const BUILD_MAP_TOOL =
+  'docker build -f ~/rffm-data-pipeline/docker/Dockerfile -t rffm-data-pipeline ~/rffm-data-pipeline'
+
 /** The service file names a model that people build themselves; without that line, the runner takes
  * the installed one. */
 export const CONFIGURE = `mkdir -p ~/rffm-workspace ~/.config/rffm ~/.config/systemd/user &&

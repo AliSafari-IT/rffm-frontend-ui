@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { FirstSteps } from '../components/FirstSteps'
 import { HeroHydrograph } from '../components/HeroHydrograph'
+import { MyUpdates } from '../components/UpdateNotice'
 import { isModeler } from '../data/api'
 import { SITE_PAGES } from '../data/pages'
 import { useSession } from '../data/session'
@@ -94,6 +95,7 @@ export function Home() {
 
       <div className="page">
         <FirstSteps />
+        {access && <MyUpdates />}
         <section aria-labelledby="site-pages">
           <h2 id="site-pages">What you find on this website</h2>
           <ul className="site-pages">
