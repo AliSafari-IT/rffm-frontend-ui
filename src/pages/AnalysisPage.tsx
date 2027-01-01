@@ -2,9 +2,11 @@ import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ActionError } from '../components/ActionError'
 import { ModelersOnly } from '../components/ModelersOnly'
+import { Crossing } from '../components/study/Crossing'
 import { ALTERNATIVE_COLOR, BASELINE_COLOR, FlowOfRuns } from '../components/study/FlowOfRuns'
 import { Notes } from '../components/study/Notes'
 import { ReturnPeriods } from '../components/study/ReturnPeriods'
+import { Steadiness } from '../components/study/Steadiness'
 import { Validation } from '../components/study/Validation'
 import { analysisFileUrl, api } from '../data/api'
 import { STATUS_TEXTS, statusOf } from '../data/measured'
@@ -59,6 +61,11 @@ function Opened({ id }: { id: string }) {
 
       <section aria-labelledby="control">
         <h2 id="control">Is it a fair comparison?</h2>
+        {(analysis.missing ?? []).map(({ scenario_id: scenario, title }) => (
+          <p key={scenario} className="note">
+            <strong>{title} is not in this comparison:</strong> it had no finished run.
+          </p>
+        ))}
         <Controlled {...{ analysis, experiment }} />
       </section>
 
@@ -200,7 +207,9 @@ const FILES = [
   ['manifest.json', 'everything to repeat it: settings, versions and SHA-256 of every input file'],
   ['period.csv', 'the whole period, per place and run'],
   ['floods.csv', 'every flood, per place and run'],
-  ['annual-maxima.csv', 'the highest flow of each water year'],
+  ['annual-maxima.csv', 'the highest flow and the volume of each water year'],
+  ['interaction.csv', 'the effects of land cover and weather, each alone and both'],
+  ['statistics.csv', 'the tests over years and floods'],
   ['validation.csv', 'the scores of the baseline against measured flow'],
   ['validation-floods.csv', 'every flood, measured and calculated'],
 ] as const
@@ -216,15 +225,15 @@ const CHECK_TEXTS: Record<string, string> = {
 }
 
 /** What differs from the baseline on purpose. */
-function plannedChange(experiment: Experiment, position: number): string {
-  const member = experiment.members.find((each) => each.position === position)
+function plannedChange(experiment: Experiment, scenarioId?: string): string {
+  const member = experiment.members.find((each) => each.scenario_id === scenarioId)
   return member?.climate ? (member.land_cover ? 'land cover and weather' : 'weather') : 'land cover'
 }
 
 function Controlled({ analysis, experiment }: { analysis: Analysis; experiment: Experiment }) {
   const about = analysis.controlled.map((each) => ({
     ...each,
-    what: plannedChange(experiment, each.position),
+    what: plannedChange(experiment, analysis.runs[each.position]?.scenario_id),
     all: [...each.checks, ...(each.weather_checks ?? [])],
   }))
   return about.map(({ position, controlled, what, all }) => (
@@ -359,6 +368,8 @@ function Place({ analysis, point }: { analysis: Analysis; point: PointComparison
         </table>
       </div>
 
+      <Crossing analysis={analysis} place={point.name} />
+
       <h3>Floods</h3>
       {events.windows.length === 0 ? (
         <p>There is no whole flood in this period.</p>
@@ -426,7 +437,7 @@ function Place({ analysis, point }: { analysis: Analysis; point: PointComparison
       {runs.length > 2 && (
         <div className="start-form">
           <label>
-            Alternative in the charts
+            Alternative in the charts and tests
             <select value={other} onChange={({ target }) => setOther(Number(target.value))}>
               {runs.slice(1).map((run) => (
                 <option key={run.position} value={run.position}>
@@ -442,6 +453,7 @@ function Place({ analysis, point }: { analysis: Analysis; point: PointComparison
 
       <h3>Highest flow of each water year</h3>
       <Yearly {...{ analysis, annual, other }} />
+      <Steadiness analysis={analysis} place={point.name} position={other} />
     </>
   )
 }

@@ -913,6 +913,26 @@ describe('the page of an experiment', () => {
   })
 })
 
+describe('runs that are missing', () => {
+  it('can be left out of a comparison, and are named before', async () => {
+    const third = { ...experiment([job('r0'), job('r1')]).members[1]!, position: 2, title: 'Both' }
+    const plan = experiment([job('r0'), job('r1')])
+    const made = vi.fn<(body: unknown) => Answer>(() => [201, analysis()])
+    start('/experiments/e1', {
+      'GET /experiments/e1': [
+        200,
+        { ...plan, members: [...plan.members, { ...third, run: null }] },
+      ],
+      'POST /experiments/e1/analyses': made,
+    })
+    const user = userEvent.setup()
+    expect(await screen.findByText('Not finished: Both.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Compare the runs' }))
+    await waitFor(() => expect(made).toHaveBeenCalled())
+    expect(made.mock.calls[0]![0]).toMatchObject({ allow_missing: true })
+  })
+})
+
 describe('the page of a comparison', () => {
   it('shows every change with its size, at each place', async () => {
     start('/analyses/x1')
@@ -956,6 +976,122 @@ describe('the page of a comparison', () => {
     ).toHaveTextContent('+20 %+40 %+50 %')
     expect(within(range).getAllByText('unknown')).toHaveLength(6)
     expect(screen.getByText(/not a confidence interval/)).toBeInTheDocument()
+  })
+
+  it('tells two drivers apart, and never an interaction from three runs', async () => {
+    const effect = (value: number) => ({ value, percent: value })
+    const highest = {
+      measure: 'max_m3s',
+      unit: 'm3/s',
+      baseline: 100,
+      land_cover_run: 120,
+      weather_run: 130,
+      both_run: 165,
+      land_cover: effect(20),
+      land_cover_in_other_weather: effect(35),
+      weather: effect(30),
+      weather_with_other_land_cover: effect(45),
+      combined: effect(65),
+      interaction: effect(15),
+      interaction_pairs: null,
+    }
+    const yearly = {
+      ...highest,
+      measure: 'annual_maximum',
+      interaction_pairs: { pairs: 8, higher: 7, lower: 1, interval: [5, 25], refused: null },
+    }
+    const full = {
+      land_cover: { title: 'Town', position: 1 },
+      weather: { title: 'Wet', position: 2 },
+      both: { title: 'Town + wet', position: 3 },
+      controlled: true,
+      unavailable: [],
+      places: [{ name: 'basin_outlet', measures: [highest, yearly] }],
+    }
+    const part = {
+      ...full,
+      both: { title: 'Town + dry', position: null },
+      controlled: null,
+      unavailable: ['Town + dry has no finished run'],
+      places: [
+        {
+          name: 'basin_outlet',
+          measures: [{ ...highest, both_run: null, combined: null, interaction: null }],
+        },
+      ],
+    }
+    const told = {
+      ...analysis(),
+      crossed: [full, part],
+      missing: [{ title: 'Town + dry', scenario_id: 'sc4' }],
+    }
+    start('/analyses/x1', { 'GET /analyses/x1': [200, told] })
+    const table = await screen.findByRole('region', { name: 'Effects of Town + wet' })
+    expect(within(table).getByRole('row', { name: /^Highest flow m/ })).toHaveTextContent(
+      '100+20+20 %+30+30 %+65+65 %+15+15 %',
+    )
+    const both = screen.getByRole('region', { name: 'Effects of Town + wet in both states' })
+    expect(both).toHaveTextContent('above 0 in 7 of 8, below in 1average +5 to +25 (95 %)')
+    const three = screen.getByRole('region', { name: 'Effects of Town + dry' })
+    expect(within(three).getAllByText('unknown')).toHaveLength(2)
+    expect(screen.getByText('Town + dry has no finished run.')).toBeInTheDocument()
+    expect(screen.getByText('Town + dry is not in this comparison:')).toBeInTheDocument()
+  })
+
+  it('says how steady an effect is, and why there is no test', async () => {
+    const row = {
+      place: 'basin_outlet',
+      position: 1,
+      unit: 'm3/s',
+      pairs: 20,
+      higher: 18,
+      lower: 2,
+      mean: 5,
+      median: 4,
+      interval: [3, 7],
+      effect_size: 1.2,
+      t_test_p: 0.00001,
+      t_test_p_holm: 0.00002,
+      wilcoxon_p: 0.02,
+      wilcoxon_p_holm: 0.04,
+      normality_p: 0.3,
+      correlation: 0.5,
+      correlation_limit: 0.44,
+      refused: null,
+      cautions: ['Pairs resemble each other'],
+    }
+    const none = {
+      ...row,
+      pairs: 3,
+      interval: null,
+      effect_size: null,
+      t_test_p: null,
+      t_test_p_holm: null,
+      wilcoxon_p: null,
+      wilcoxon_p_holm: null,
+      normality_p: null,
+      correlation: null,
+      correlation_limit: null,
+      refused: '3 pairs are too few',
+      cautions: [],
+    }
+    const statistics = [
+      { ...row, measure: 'annual_maximum' as const },
+      { ...row, measure: 'annual_volume' as const, unit: 'm3', mean: 2e6, interval: [1e6, 3e6] },
+      { ...none, measure: 'flood_peak' as const },
+    ]
+    start('/analyses/x1', { 'GET /analyses/x1': [200, { ...analysis(), statistics }] })
+    const table = await screen.findByRole('region', { name: 'How steady the effect is' })
+    const line = (name: RegExp) => within(table).getByRole('row', { name })
+    expect(line(/^Highest flow of a year/)).toHaveTextContent(
+      '18 higher, 2 lower+5+3 to +71.20.0401',
+    )
+    expect(line(/^Volume of a year/)).toHaveTextContent('+2+1 to +3')
+    expect(line(/^Peak of a flood/)).toHaveTextContent(/–––2$/)
+    expect(screen.getByText('3 pairs are too few.')).toBeInTheDocument()
+    expect(screen.getByText(/for the 2 tests of this comparison/)).toBeInTheDocument()
+    expect(screen.getByText(/does not say that an effect is real/)).toBeInTheDocument()
+    expect(screen.getAllByText('below 0.001')).toHaveLength(4)
   })
 
   it('keeps results, hypotheses and interpretation in parts of their own', async () => {

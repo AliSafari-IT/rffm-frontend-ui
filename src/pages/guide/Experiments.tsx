@@ -124,6 +124,14 @@ export function Experiments() {
             'Highest flow of a water year',
             'With the return period of its rank. No curve is fitted',
           ],
+          [
+            'Land cover and weather together',
+            'The effect of each alone, of both, and what both do beyond the sum. Needs four runs',
+          ],
+          [
+            'Is the effect steady?',
+            'Interval, effect size and two tests over the years and floods, from six pairs on',
+          ],
         ]}
       />
       <p>
@@ -134,7 +142,10 @@ export function Experiments() {
 
       <h2>What it cannot tell</h2>
       <ul>
-        <li>All differences are of one model. They do not say how uncertain they are.</li>
+        <li>
+          All differences are of one model. A small p-value says that an effect goes the same way in
+          most years. It does not say that the effect is real or that the model is right.
+        </li>
         <li>
           The streams, the soil and the calibrated parameters stay those of the present. With
           another land cover, potential evapotranspiration stays too.

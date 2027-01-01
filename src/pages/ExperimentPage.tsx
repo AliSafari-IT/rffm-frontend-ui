@@ -11,6 +11,7 @@ import { Notes } from '../components/study/Notes'
 import { api, isActive, type User } from '../data/api'
 import {
   isReady,
+  unfinished,
   needsRuns,
   numberText,
   pointTitle,
@@ -142,6 +143,7 @@ function Comparisons({ experiment }: { experiment: Experiment }) {
   const [separation, setSeparation] = useState('72')
   const [month, setMonth] = useState('10')
   const [label, setLabel] = useState<'start' | 'end'>('start')
+  const missing = unfinished(experiment)
   const compare = (event: FormEvent) => {
     event.preventDefault()
     void run(async () => {
@@ -151,6 +153,7 @@ function Comparisons({ experiment }: { experiment: Experiment }) {
         separation_hours: Number(separation),
         water_year_month: Number(month),
         time_label: label,
+        ...(missing.length > 0 && { allow_missing: true }),
       })
       await navigate(`/analyses/${analysis.id}`)
     })
@@ -167,9 +170,18 @@ function Comparisons({ experiment }: { experiment: Experiment }) {
         ))}
       </ul>
       {!isReady(experiment) ? (
-        <p className="muted">You can compare the runs when all of them are finished.</p>
+        <p className="muted">
+          You can compare the runs when the baseline and another run are finished.
+        </p>
       ) : (
         <form className="start-form" onSubmit={compare}>
+          {missing.length > 0 && (
+            <p className="note">
+              <strong>Not finished: {missing.join(', ')}.</strong> A comparison now leaves{' '}
+              {missing.length === 1 ? 'it' : 'them'} out, and everything that needs{' '}
+              {missing.length === 1 ? 'it' : 'them'} stays unknown.
+            </p>
+          )}
           <div className="fields">
             <label>
               Days to leave out at the start
