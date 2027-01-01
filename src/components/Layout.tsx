@@ -1,19 +1,13 @@
-import { useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, type Location } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigationType, type Location } from 'react-router'
 import { REPO_URL } from '../config'
+import { SITE_PAGES } from '../data/pages'
 import { AccountMenu } from './AccountMenu'
 import { SessionProvider } from './SessionProvider'
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
-  { to: '/models/rffm', label: 'RFFM model' },
-  { to: '/prepare', label: 'Prepare data' },
-  { to: '/calibration', label: 'Calibration' },
-  { to: '/explorer', label: 'Results explorer' },
-  { to: '/map', label: 'Map' },
-  { to: '/scenarios', label: 'Scenarios' },
-  { to: '/runs', label: 'Runs' },
-  { to: '/guide', label: 'Guide' },
+  ...SITE_PAGES.map((page) => ({ ...page, end: false })),
 ]
 
 export function Layout() {
@@ -21,6 +15,12 @@ export function Layout() {
   const location = useLocation()
   const [openAt, setOpenAt] = useState<Location>()
   const open = openAt === location
+  const { pathname, hash } = location
+  const byLink = useNavigationType() !== 'POP'
+  // A link far down a page opens the next page at its top. Back returns to the old place.
+  useEffect(() => {
+    if (byLink && !hash) window.scrollTo(0, 0)
+  }, [pathname, hash, byLink])
   return (
     <SessionProvider>
       <div className="shell">
