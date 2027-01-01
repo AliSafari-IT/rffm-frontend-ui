@@ -51,7 +51,8 @@ export function Experiments() {
       <p>
         With a percentage you also choose which cells change: those nearest to the new land cover,
         the flattest ones, or random ones. Make 10, 20 and 30 % with the same rule to see how the
-        floods grow with the change: the smaller change is always a part of the larger one.
+        floods grow with the change: the smaller change is then a part of the larger one. For random
+        cells that is so only with the same seed.
       </p>
       <p>
         With random cells, make several draws. They have the same amount of change in other places,

@@ -20,7 +20,9 @@ const RULES: Record<string, string> = {
   random: 'Random cells',
 }
 const PERCENT = /^\d{1,3}(\.\d{1,6})?$/
-const SEED = /^\d{1,9}$/
+const SEED = /^\d{1,10}$/
+/** The largest seed that the map tool takes. */
+const LAST_SEED = 2 ** 31 - 1
 /** An experiment compares at most this many alternatives. */
 const MOST_DRAWS = 10
 
@@ -68,10 +70,10 @@ export function NewLandCover(props: {
         : method === 'share' &&
             !(PERCENT.test(percent.trim()) && Number(percent) > 0 && Number(percent) <= 100)
           ? 'Give a percentage above 0 and up to 100.'
-          : random && !SEED.test(seed.trim())
-            ? 'Give a whole number as the seed.'
-            : !goodCount
-              ? `Make 1 to ${MOST_DRAWS} draws.`
+          : !goodCount
+            ? `Make 1 to ${MOST_DRAWS} draws.`
+            : random && !(SEED.test(seed.trim()) && Number(seed) + count - 1 <= LAST_SEED)
+              ? `Give a whole number as the seed. The last draw can have ${LAST_SEED} at most.`
               : !everywhere && !chosen?.length
                 ? 'Choose the subbasins, by number or on the map.'
                 : ''

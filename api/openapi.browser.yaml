@@ -12289,7 +12289,6 @@ components:
             anyOf:
             - type: string
             - type: integer
-            - type: number
             - type: boolean
             - items:
                 type: integer
@@ -12297,6 +12296,7 @@ components:
             - type: 'null'
           type: object
           title: Recipe
+          description: The choices. A number with decimals is a text, such as 12.5
         selection:
           $ref: '#/components/schemas/Selection'
         change:

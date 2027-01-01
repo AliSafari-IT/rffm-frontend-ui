@@ -464,6 +464,12 @@ describe('the design of an experiment', () => {
     await user.selectOptions(screen.getByLabelText(/^Which cells/), 'Random cells')
     await user.clear(screen.getByLabelText(/^Draws/))
     await user.type(screen.getByLabelText(/^Draws/), '3')
+    const seed = screen.getByLabelText(/^Seed/)
+    await user.clear(seed)
+    await user.type(seed, '2147483646')
+    expect(screen.getByText(/at most/)).toBeInTheDocument()
+    await user.clear(seed)
+    await user.type(seed, '1')
     await user.click(screen.getByRole('button', { name: 'Make these 3 land covers' }))
     await waitFor(() => expect(asked).toHaveBeenCalledTimes(3))
     const sets = asked.mock.calls.map(

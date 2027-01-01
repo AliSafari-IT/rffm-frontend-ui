@@ -1851,7 +1851,10 @@ export interface components {
             identity: string;
             /** Generator */
             generator: string;
-            /** Recipe */
+            /**
+             * Recipe
+             * @description The choices. A number with decimals is a text, such as 12.5
+             */
             recipe: {
                 [key: string]: string | number | boolean | number[] | null;
             };
