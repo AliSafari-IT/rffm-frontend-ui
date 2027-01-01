@@ -1,11 +1,12 @@
 import { cleanup, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeApi, open } from './fakeApi'
 
 const eve = { id: 'e', email: 'eve@example.com', roles: [] as string[], status: 'none' }
 const ada = { id: 'a', email: 'ada@example.com', roles: ['modeler'], status: 'approved' }
 const laptop = { id: 'c1', name: 'Laptop', created_at: '2026-12-21T10:00:00Z', last_seen_at: null }
-const seen = { ...laptop, last_seen_at: '2026-12-22T10:00:00Z' }
+const seen = { ...laptop, id: 'c2', last_seen_at: '2026-12-22T10:00:00Z' }
 const run = (owner_id: string) => ({ id: 'j1', type: 'run_package', status: 'succeeded', owner_id })
 const runs = 'GET /jobs?limit=50&offset=0&map_steps=false'
 
@@ -47,10 +48,16 @@ describe('first steps', () => {
     expect((await next()).getByRole('link', { name: 'Get WetSpa' })).toHaveAttribute('href', href)
   })
 
-  it('then ask for a first run, also when only somebody else ran a model', async () => {
-    fakeApi({ 'GET /me': [200, ada], 'GET /runners': [200, [seen]], [runs]: [200, [run('b')]] })
+  it.each([
+    ['somebody else ran a model', run('b')],
+    ['the input data was checked', { ...run('a'), type: 'inspection' }],
+  ])('then ask for a first run, also when %s', async (_, job) => {
+    const now = { ...seen, last_seen_at: new Date().toISOString() }
+    fakeApi({ 'GET /me': [200, ada], 'GET /runners': [200, [laptop, now]], [runs]: [200, [job]] })
     open('/')
-    expect((await next()).getByRole('link', { name: 'Run the example' })).toBeInTheDocument()
+    await userEvent.click((await next()).getByRole('link', { name: 'Run the example' }))
+    // The setup page knows the computer, or its button could not be pressed.
+    expect(await screen.findByRole('button', { name: 'Run the example basin' })).toBeEnabled()
   })
 
   it('go away after the first run', async () => {
