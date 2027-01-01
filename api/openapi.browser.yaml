@@ -13,7 +13,7 @@ info:
   contact:
     name: RFFM on GitHub
     url: https://github.com/AliSafari-IT/rffm-backend-api/issues
-  version: 0.8.0
+  version: 0.9.0
 servers:
 - url: /
   description: The address that this description comes from
@@ -34,7 +34,7 @@ paths:
                 $ref: '#/components/schemas/Health'
               example:
                 status: ok
-                version: 0.8.0
+                version: 0.9.0
         '500':
           description: '`internal_error`: A mistake in the API. Its log has the details'
           content:
@@ -212,6 +212,7 @@ paths:
                 started_at: null
                 finished_at: null
                 needs_newer_runner: false
+                parameter_sets: null
                 options:
                   format: rffm-run
                   schema: 1
@@ -235,6 +236,7 @@ paths:
                     - upper_bridge
                 progress: null
                 scores: []
+                experiment_id: null
                 can_stop: false
                 stop_requested: false
                 log: []
@@ -481,6 +483,7 @@ paths:
                 started_at: '2026-03-02T09:15:08Z'
                 finished_at: null
                 needs_newer_runner: false
+                parameter_sets: null
               - id: c2a4e6f8-1b3d-4f5a-9c7e-0d2f4a6b8c1e
                 owner_id: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
                 type: run_model
@@ -496,6 +499,7 @@ paths:
                 started_at: '2026-03-02T09:15:08Z'
                 finished_at: '2026-03-02T09:15:09Z'
                 needs_newer_runner: false
+                parameter_sets: null
         '401':
           description: '`not_signed_in`: There is no valid session cookie'
           content:
@@ -646,6 +650,7 @@ paths:
                 started_at: '2026-03-02T09:15:08Z'
                 finished_at: null
                 needs_newer_runner: false
+                parameter_sets: null
                 options:
                   format: rffm-run
                   schema: 1
@@ -681,6 +686,7 @@ paths:
                   monthly: null
                   warnings: null
                 scores: []
+                experiment_id: null
                 can_stop: false
                 stop_requested: false
                 log:
@@ -850,6 +856,7 @@ paths:
                 started_at: '2026-03-02T09:15:08Z'
                 finished_at: '2026-03-02T09:16:30Z'
                 needs_newer_runner: false
+                parameter_sets: null
                 options:
                   format: rffm-run
                   schema: 1
@@ -885,6 +892,7 @@ paths:
                   monthly: null
                   warnings: null
                 scores: []
+                experiment_id: null
                 can_stop: false
                 stop_requested: false
                 log:
@@ -1075,6 +1083,7 @@ paths:
                 started_at: '2026-03-02T09:15:08Z'
                 finished_at: null
                 needs_newer_runner: false
+                parameter_sets: null
                 options:
                   method: dds
                   objective: kge
@@ -1107,6 +1116,7 @@ paths:
                   - 0.61
                 - - 0.31
                   - 0.74
+                experiment_id: null
                 can_stop: false
                 stop_requested: true
                 log: []
@@ -4548,6 +4558,7 @@ paths:
                   started_at: null
                   finished_at: null
                   needs_newer_runner: false
+                  parameter_sets: null
         '401':
           description: '`not_signed_in`: There is no valid session cookie'
           content:
@@ -4789,6 +4800,7 @@ paths:
                     started_at: null
                     finished_at: null
                     needs_newer_runner: false
+                    parameter_sets: null
                 next: null
         '401':
           description: '`not_signed_in`: There is no valid session cookie'
@@ -6582,6 +6594,7 @@ paths:
                     started_at: '2026-03-02T09:15:00Z'
                     finished_at: '2026-03-02T09:25:00Z'
                     needs_newer_runner: false
+                    parameter_sets: null
                   attempts: 1
                 - position: 1
                   role: alternative
@@ -6654,6 +6667,7 @@ paths:
                     started_at: '2026-03-02T09:15:00Z'
                     finished_at: '2026-03-02T09:25:00Z'
                     needs_newer_runner: false
+                    parameter_sets: null
                   attempts: 1
                 analyses:
                 - id: 4d6f8102-b3c5-4e70-8d9f-2a3b4c5d6e7f
@@ -6871,6 +6885,7 @@ paths:
                     started_at: null
                     finished_at: null
                     needs_newer_runner: false
+                    parameter_sets: null
                   attempts: 1
                 - position: 1
                   role: alternative
@@ -6943,6 +6958,7 @@ paths:
                     started_at: null
                     finished_at: null
                     needs_newer_runner: false
+                    parameter_sets: null
                   attempts: 1
                 analyses: []
                 created_at: '2026-03-02T09:15:00Z'
@@ -8374,6 +8390,763 @@ paths:
                     status: 404
                     detail: The experiment has no measured flow with this id.
                     code: observation_not_found
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/experiments/{experiment_id}/ensembles:
+    post:
+      tags:
+      - studies
+      summary: Start Ensemble
+      description: |-
+        Run every model of the experiment with many parameter sets, as one job.
+
+        It needs a runner with the feature `ensemble`. To stop it, cancel the job.
+      operationId: start_ensemble
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: experiment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Experiment Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewEnsemble'
+            examples:
+              two_parameters:
+                summary: Two parameters
+                value:
+                  sets: 100
+                  seed: 7
+                  ranges:
+                    ki:
+                      lower: 1
+                      upper: 5
+                      logarithmic: false
+                    kg:
+                      lower: 0.0001
+                      upper: 0.02
+                      logarithmic: true
+                  warmup_days: 365
+                  water_year_month: 10
+                  time_label: start
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnsembleOut'
+              example:
+                job:
+                  id: d6f80a91-4c5e-46a9-b628-b3c4d5e6f708
+                  owner_id: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                  type: run_model
+                  config_path: mill-creek/run/calibrations/kge/calibrated.json
+                  step: null
+                  solver: wetspa
+                  status: queued
+                  attempts: 0
+                  runner: null
+                  error: null
+                  error_code: null
+                  created_at: '2026-03-02T09:15:00Z'
+                  started_at: null
+                  finished_at: null
+                  needs_newer_runner: false
+                  parameter_sets: 100
+                sets: 100
+                created_at: '2026-03-02T09:15:00Z'
+                experiment_id: 3c5e7091-a2b4-4d6f-9c8e-1f2a3b4c5d6e
+                plan:
+                  sets: 100
+                  seed: 7
+                  ranges:
+                    ki:
+                      lower: 1
+                      upper: 5
+                      logarithmic: false
+                    kg:
+                      lower: 0.0001
+                      upper: 0.02
+                      logarithmic: true
+                  warmup_days: 365
+                  water_year_month: 10
+                  time_label: start
+                alternatives:
+                - Town in the upper valley
+                result: null
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended. `wrong_origin`: The request did not come from the website'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+                wrong_origin:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request did not come from the website.
+                    code: wrong_origin
+        '404':
+          description: '`experiment_not_found`: There is no experiment with this id, or it is of someone
+            else'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                experiment_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no experiment with this id, or it is of someone else.
+                    code: experiment_not_found
+        '409':
+          description: '`archived`: The project or the scenario is archived'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                archived:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: The project or the scenario is archived.
+                    code: archived
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '429':
+          description: '`daily_limit_reached`: The person started the most jobs that a day allows'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                daily_limit_reached:
+                  value:
+                    type: about:blank
+                    title: Too Many Requests
+                    status: 429
+                    detail: The person started the most jobs that a day allows.
+                    code: daily_limit_reached
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/experiments/{experiment_id}/ensembles/{job_id}:
+    get:
+      tags:
+      - studies
+      summary: View Ensemble
+      description: |-
+        Show how the effects vary over the parameter sets.
+
+        It is calculated from the stored runs on every request. docs/experiments.md defines each number.
+      operationId: view_ensemble
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: experiment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Experiment Id
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      - name: min_nse
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: Only sets whose baseline has at least this NSE at the outlet
+          title: Min Nse
+        description: Only sets whose baseline has at least this NSE at the outlet
+      - name: min_kge
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: The same for the KGE
+          title: Min Kge
+        description: The same for the KGE
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnsembleOut'
+              example:
+                job:
+                  id: d6f80a91-4c5e-46a9-b628-b3c4d5e6f708
+                  owner_id: 5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11
+                  type: run_model
+                  config_path: mill-creek/run/calibrations/kge/calibrated.json
+                  step: null
+                  solver: wetspa
+                  status: succeeded
+                  attempts: 1
+                  runner: laptop
+                  error: null
+                  error_code: null
+                  created_at: '2026-03-02T09:15:00Z'
+                  started_at: '2026-03-02T09:15:00Z'
+                  finished_at: '2026-03-02T09:25:00Z'
+                  needs_newer_runner: false
+                  parameter_sets: 100
+                sets: 100
+                created_at: '2026-03-02T09:15:00Z'
+                experiment_id: 3c5e7091-a2b4-4d6f-9c8e-1f2a3b4c5d6e
+                plan:
+                  sets: 100
+                  seed: 7
+                  ranges:
+                    ki:
+                      lower: 1
+                      upper: 5
+                      logarithmic: false
+                    kg:
+                      lower: 0.0001
+                      upper: 0.02
+                      logarithmic: true
+                  warmup_days: 365
+                  water_year_month: 10
+                  time_label: start
+                alternatives:
+                - Town in the upper valley
+                result:
+                  algorithm: rffm-uncertainty 1
+                  generator: rffm-simulation-engine 0.7.0
+                  results_sha256: '0000000000000000000000000000000000000000000000000000000000000000'
+                  ran: 100
+                  failed: 0
+                  left_out: 40
+                  used: 60
+                  errors: []
+                  scores:
+                    nse:
+                      low: 0.2
+                      median: 0.55
+                      high: 0.7
+                    kge:
+                      low: 0.3
+                      median: 0.6
+                      high: 0.77
+                    highest_nse: 0.72
+                    highest_kge: 0.79
+                  controlled:
+                  - true
+                  correlation_limit: 0.26
+                  refused: null
+                  effects:
+                  - position: 1
+                    place: basin_outlet
+                    measure: max_m3s
+                    baseline:
+                      low: 16.0
+                      median: 20.0
+                      high: 24.0
+                    difference:
+                      low: 2.5
+                      median: 4.0
+                      high: 6.0
+                    percent:
+                      low: 14.0
+                      median: 20.0
+                      high: 27.0
+                    higher: 60
+                    lower: 0
+                    parameters:
+                    - name: ki
+                      with_effect: -0.7
+                      with_baseline: 0.4
+                    - name: kg
+                      with_effect: 0.1
+                      with_baseline: 0.2
+                  limitations:
+                  - The interval is not a confidence interval.
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+        '404':
+          description: '`experiment_not_found`: There is no experiment with this id, or it is of someone
+            else. `ensemble_not_found`: The experiment has no such runs with many parameter sets'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                experiment_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no experiment with this id, or it is of someone else.
+                    code: experiment_not_found
+                ensemble_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: The experiment has no such runs with many parameter sets.
+                    code: ensemble_not_found
+        '409':
+          description: '`not_comparable`: The results of the runs cannot be compared'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_comparable:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: The results of the runs cannot be compared.
+                    code: not_comparable
+        '422':
+          description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                validation_failed:
+                  value:
+                    type: about:blank
+                    title: Unprocessable Content
+                    status: 422
+                    detail: The path must be relative to the runner's workspace folder.
+                    code: validation_failed
+                    errors:
+                    - type: value_error
+                      loc:
+                      - body
+                      - run_package
+                      - config_path
+                      msg: Value error, the path must be relative to the runner's workspace folder
+        '500':
+          description: '`internal_error`: A mistake in the API. Its log has the details'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                internal_error:
+                  value:
+                    type: about:blank
+                    title: Internal Server Error
+                    status: 500
+                    detail: A mistake in the API. Its log has the details.
+                    code: internal_error
+        '503':
+          description: '`sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is
+            let in'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                sign_in_unavailable:
+                  value:
+                    type: about:blank
+                    title: Service Unavailable
+                    status: 503
+                    detail: The sign-in service gave no clear answer, so nobody is let in.
+                    code: sign_in_unavailable
+  /api/experiments/{experiment_id}/ensembles/{job_id}/files/{name}:
+    get:
+      tags:
+      - studies
+      summary: Download Ensemble File
+      description: Download a report, the effects, or the values and the flow of every set.
+      operationId: download_ensemble_file
+      security:
+      - session:
+        - modeler
+      parameters:
+      - name: experiment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Experiment Id
+      - name: job_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Job Id
+      - name: name
+        in: path
+        required: true
+        schema:
+          enum:
+          - report.md
+          - effects.csv
+          - sets.csv
+          type: string
+          title: Name
+      - name: min_nse
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: Only sets whose baseline has at least this NSE at the outlet
+          title: Min Nse
+        description: Only sets whose baseline has at least this NSE at the outlet
+      - name: min_kge
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: number
+          - type: 'null'
+          description: The same for the KGE
+          title: Min Kge
+        description: The same for the KGE
+      responses:
+        '200':
+          description: The file, as an attachment
+          content:
+            text/markdown:
+              schema:
+                type: string
+            text/csv:
+              schema:
+                type: string
+        '401':
+          description: '`not_signed_in`: There is no valid session cookie'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                not_signed_in:
+                  value:
+                    type: about:blank
+                    title: Unauthorized
+                    status: 401
+                    detail: There is no valid session cookie.
+                    code: not_signed_in
+        '403':
+          description: '`activation_required`: An admin must first approve the account. `activation_pending`:
+            The request for access waits for an admin. `activation_rejected`: The request for access was
+            not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account
+            is suspended'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                activation_required:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: An admin must first approve the account.
+                    code: activation_required
+                activation_pending:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access waits for an admin.
+                    code: activation_pending
+                activation_rejected:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The request for access was not approved.
+                    code: activation_rejected
+                activation_revoked:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The access was taken away.
+                    code: activation_revoked
+                account_suspended:
+                  value:
+                    type: about:blank
+                    title: Forbidden
+                    status: 403
+                    detail: The account is suspended.
+                    code: account_suspended
+        '404':
+          description: '`experiment_not_found`: There is no experiment with this id, or it is of someone
+            else. `ensemble_not_found`: The experiment has no such runs with many parameter sets'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                experiment_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: There is no experiment with this id, or it is of someone else.
+                    code: experiment_not_found
+                ensemble_not_found:
+                  value:
+                    type: about:blank
+                    title: Not Found
+                    status: 404
+                    detail: The experiment has no such runs with many parameter sets.
+                    code: ensemble_not_found
+        '409':
+          description: '`runs_not_finished`: Not every model of the experiment has a finished run. `not_comparable`:
+            The results of the runs cannot be compared'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+              examples:
+                runs_not_finished:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: Not every model of the experiment has a finished run.
+                    code: runs_not_finished
+                not_comparable:
+                  value:
+                    type: about:blank
+                    title: Conflict
+                    status: 409
+                    detail: The results of the runs cannot be compared.
+                    code: not_comparable
         '422':
           description: '`validation_failed`: The request does not fit its schema; `errors` tells where'
           content:
@@ -12326,6 +13099,198 @@ components:
       - max_percent
       - volume_percent
       title: DrawsAtPoint
+    EnsembleName:
+      properties:
+        job:
+          $ref: '#/components/schemas/JobSummary'
+        sets:
+          type: integer
+          title: Sets
+          description: Parameter sets
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - job
+      - sets
+      - created_at
+      title: EnsembleName
+      description: Runs of all models of the experiment with many parameter sets, as one job.
+    EnsembleOut:
+      properties:
+        job:
+          $ref: '#/components/schemas/JobSummary'
+        sets:
+          type: integer
+          title: Sets
+          description: Parameter sets
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        experiment_id:
+          type: string
+          format: uuid
+          title: Experiment Id
+        plan:
+          $ref: '#/components/schemas/EnsemblePlan'
+        alternatives:
+          items:
+            type: string
+          type: array
+          title: Alternatives
+          description: Titles, in the order of their position from 1
+        result:
+          anyOf:
+          - $ref: '#/components/schemas/EnsembleResult'
+          - type: 'null'
+          description: null until the job has finished
+      type: object
+      required:
+      - job
+      - sets
+      - created_at
+      - experiment_id
+      - plan
+      - alternatives
+      - result
+      title: EnsembleOut
+    EnsemblePlan:
+      properties:
+        sets:
+          type: integer
+          title: Sets
+          description: Parameter sets. Each runs with every model of the experiment
+        seed:
+          type: integer
+          title: Seed
+          description: The same seed and ranges give the same sets
+        ranges:
+          additionalProperties:
+            $ref: '#/components/schemas/SampledRange'
+          propertyNames:
+            enum:
+            - ki
+            - kg
+            - k_ss
+            - k_ep
+            - g0
+            - g_max
+            - t0
+            - k_snow
+            - k_rain
+            - k_run
+            - p_max
+            - gws_exp
+            - m7
+            - m8
+          type: object
+          title: Ranges
+          description: By parameter. The others keep the value of the baseline
+        warmup_days:
+          type: integer
+          title: Warmup Days
+        water_year_month:
+          type: integer
+          title: Water Year Month
+        time_label:
+          type: string
+          enum:
+          - start
+          - end
+          title: Time Label
+      type: object
+      required:
+      - sets
+      - seed
+      - ranges
+      - warmup_days
+      - water_year_month
+      - time_label
+      title: EnsemblePlan
+    EnsembleResult:
+      properties:
+        algorithm:
+          type: string
+          title: Algorithm
+        generator:
+          type: string
+          title: Generator
+        results_sha256:
+          type: string
+          title: Results Sha256
+        ran:
+          type: integer
+          title: Ran
+          description: Sets that ran with every model
+        failed:
+          type: integer
+          title: Failed
+        left_out:
+          type: integer
+          title: Left Out
+          description: Sets that ran, with a score below the one asked for
+        used:
+          type: integer
+          title: Used
+        errors:
+          items:
+            type: string
+          type: array
+          title: Errors
+          description: Why sets failed, a few of them
+        scores:
+          anyOf:
+          - $ref: '#/components/schemas/SetScores'
+          - type: 'null'
+          description: 'null: the basin has no measured flow'
+        controlled:
+          items:
+            type: boolean
+          type: array
+          title: Controlled
+          description: 'By alternative. false: another file than planned differs from the baseline'
+        correlation_limit:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Correlation Limit
+          description: A correlation closer to zero than this can well be chance
+        refused:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Refused
+          description: Why there are no effects
+        effects:
+          items:
+            $ref: '#/components/schemas/SampledEffect'
+          type: array
+          title: Effects
+        limitations:
+          items:
+            type: string
+          type: array
+          title: Limitations
+      type: object
+      required:
+      - algorithm
+      - generator
+      - results_sha256
+      - ran
+      - failed
+      - left_out
+      - used
+      - errors
+      - scores
+      - controlled
+      - correlation_limit
+      - refused
+      - effects
+      - limitations
+      title: EnsembleResult
     Evaluation:
       properties:
         start:
@@ -12502,6 +13467,13 @@ components:
           type: array
           title: Analyses
           description: The newest first
+        ensembles:
+          items:
+            $ref: '#/components/schemas/EnsembleName'
+          type: array
+          title: Ensembles
+          description: Runs with many parameter sets, the newest first
+          default: []
         created_at:
           type: string
           format: date-time
@@ -12841,7 +13813,7 @@ components:
         version:
           type: string
           title: Version
-          default: 0.8.0
+          default: 0.9.0
       type: object
       required:
       - status
@@ -12966,6 +13938,13 @@ components:
           - type: 'null'
           title: Solver
           description: 'Of a `run_model`: the id of the model'
+        parameter_sets:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Parameter Sets
+          description: 'Of a `run_model` of WetSpa that runs the models of an experiment with many parameter
+            sets: how many. Its results have another format'
         status:
           type: string
           enum:
@@ -13015,6 +13994,13 @@ components:
           title: Needs Newer Runner
           description: It waits, because no linked computer has a runner that knows this job
           default: false
+        experiment_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Experiment Id
+          description: 'With `parameter_sets`: the experiment, whose ensembles show the results'
         options:
           anyOf:
           - $ref: '#/components/schemas/CalibrationOptions-Output'
@@ -13061,6 +14047,7 @@ components:
       - config_path
       - step
       - solver
+      - parameter_sets
       - status
       - attempts
       - runner
@@ -13070,6 +14057,7 @@ components:
       - started_at
       - finished_at
       - needs_newer_runner
+      - experiment_id
       - options
       - progress
       - scores
@@ -13113,6 +14101,13 @@ components:
           - type: 'null'
           title: Solver
           description: 'Of a `run_model`: the id of the model'
+        parameter_sets:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Parameter Sets
+          description: 'Of a `run_model` of WetSpa that runs the models of an experiment with many parameter
+            sets: how many. Its results have another format'
         status:
           type: string
           enum:
@@ -13170,6 +14165,7 @@ components:
       - config_path
       - step
       - solver
+      - parameter_sets
       - status
       - attempts
       - runner
@@ -13944,6 +14940,72 @@ components:
       - unit
       title: NewDischarge
       type: object
+    NewEnsemble:
+      properties:
+        sets:
+          type: integer
+          maximum: 500.0
+          minimum: 20.0
+          title: Sets
+          default: 100
+        seed:
+          anyOf:
+          - type: integer
+            maximum: 2147483647.0
+            minimum: 0.0
+          - type: 'null'
+          title: Seed
+          description: 'Left out: the API takes one and tells it'
+        ranges:
+          additionalProperties:
+            $ref: '#/components/schemas/SampledRange'
+          propertyNames:
+            enum:
+            - ki
+            - kg
+            - k_ss
+            - k_ep
+            - g0
+            - g_max
+            - t0
+            - k_snow
+            - k_rain
+            - k_run
+            - p_max
+            - gws_exp
+            - m7
+            - m8
+          type: object
+          maxProperties: 20
+          minProperties: 1
+          title: Ranges
+          description: Values that fit the basin as well as the calibrated ones, as far as known
+        warmup_days:
+          type: integer
+          maximum: 36500.0
+          minimum: 0.0
+          title: Warmup Days
+          description: Left out at the start of every run
+          default: 365
+        water_year_month:
+          type: integer
+          maximum: 12.0
+          minimum: 1.0
+          title: Water Year Month
+          default: 10
+        time_label:
+          type: string
+          enum:
+          - start
+          - end
+          title: Time Label
+          default: start
+      additionalProperties: false
+      type: object
+      required:
+      - ranges
+      title: NewEnsemble
+      description: The sets are a Latin hypercube in the ranges.
     NewExperiment:
       properties:
         title:
@@ -14482,6 +15544,30 @@ components:
       - problem
       - evaluation
       title: ObservationResult
+    ParameterInfluence:
+      properties:
+        name:
+          type: string
+          title: Name
+        with_effect:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: With Effect
+          description: Of the parameter and the effect
+        with_baseline:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: With Baseline
+          description: Of the parameter and the flow of the baseline itself
+      type: object
+      required:
+      - name
+      - with_effect
+      - with_baseline
+      title: ParameterInfluence
+      description: 'Rank correlations of Spearman over the sets, from -1 to 1. null: nothing varies.'
     Period:
       properties:
         start:
@@ -15055,7 +16141,9 @@ components:
     ResultsFile:
       title: ResultsFile
       description: 'The API checks only these two keys. The website reads the rest: see the table of job
-        types in docs/api.md for where each format is described.'
+        types in docs/api.md for where each format is described. A job with `parameter_sets` has the format
+        rffm-ensemble. The list leaves it out, because it was promised to be complete before there were
+        such jobs.'
       type: object
       properties:
         format:
@@ -15471,6 +16559,81 @@ components:
       - projects_at
       - token
       title: RunnerWithToken
+    SampledEffect:
+      properties:
+        position:
+          type: integer
+          title: Position
+          description: Of the alternative in the experiment
+        place:
+          type: string
+          title: Place
+        measure:
+          type: string
+          enum:
+          - max_m3s
+          - annual_maximum
+          - mean_m3s
+          - q95_m3s
+          - q50_m3s
+          - q05_m3s
+          title: Measure
+        baseline:
+          $ref: '#/components/schemas/SetSpread'
+          description: The flow of the baseline in m3/s
+        difference:
+          $ref: '#/components/schemas/SetSpread'
+          description: Alternative minus baseline in m3/s
+        percent:
+          anyOf:
+          - $ref: '#/components/schemas/SetSpread'
+          - type: 'null'
+          description: 'null: the baseline is zero in a set'
+        higher:
+          type: integer
+          title: Higher
+          description: Sets in which the alternative is higher
+        lower:
+          type: integer
+          title: Lower
+        parameters:
+          items:
+            $ref: '#/components/schemas/ParameterInfluence'
+          type: array
+          title: Parameters
+      type: object
+      required:
+      - position
+      - place
+      - measure
+      - baseline
+      - difference
+      - percent
+      - higher
+      - lower
+      - parameters
+      title: SampledEffect
+      description: The effect of one alternative. Within a set, both runs have the same parameters.
+    SampledRange:
+      properties:
+        lower:
+          type: number
+          title: Lower
+        upper:
+          type: number
+          title: Upper
+        logarithmic:
+          type: boolean
+          title: Logarithmic
+          description: Equally likely on a logarithmic scale. For a range of many powers of 10
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - lower
+      - upper
+      title: SampledRange
+      description: Where the values of a parameter are drawn from. Every value is as likely.
     ScenarioChange:
       properties:
         title:
@@ -15853,6 +17016,46 @@ components:
       - at
       title: SeriesOutput
       description: A value over time at places.
+    SetScores:
+      properties:
+        nse:
+          $ref: '#/components/schemas/SetSpread'
+        kge:
+          $ref: '#/components/schemas/SetSpread'
+        highest_nse:
+          type: number
+          title: Highest Nse
+        highest_kge:
+          type: number
+          title: Highest Kge
+      type: object
+      required:
+      - nse
+      - kge
+      - highest_nse
+      - highest_kge
+      title: SetScores
+      description: Of the baseline at the outlet, over all sets that ran.
+    SetSpread:
+      properties:
+        low:
+          type: number
+          title: Low
+          description: 5 % of the sets are below it
+        median:
+          type: number
+          title: Median
+        high:
+          type: number
+          title: High
+          description: 5 % of the sets are above it
+      type: object
+      required:
+      - low
+      - median
+      - high
+      title: SetSpread
+      description: 'Over the parameter sets that count: 90 in 100 lie between `low` and `high`.'
     SettingsFile-Output:
       properties:
         path:

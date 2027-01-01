@@ -8,6 +8,7 @@ import { LandCoverChange } from '../components/study/LandCoverChange'
 import { MeasuredFlow } from '../components/study/MeasuredFlow'
 import { WeatherChange } from '../components/study/WeatherChange'
 import { Notes } from '../components/study/Notes'
+import { ParameterSets } from '../components/study/ParameterSets'
 import { api, isActive, type User } from '../data/api'
 import {
   isReady,
@@ -33,7 +34,8 @@ export function ExperimentPage() {
 }
 
 const running = ({ experiment }: { experiment: Experiment }) =>
-  experiment.members.some(({ run }) => run && isActive(run))
+  experiment.members.some(({ run }) => run && isActive(run)) ||
+  (experiment.ensembles ?? []).some(({ job }) => isActive(job))
 
 function Opened({ id, user }: { id: string; user: User }) {
   const load = useCallback(async () => {
@@ -66,6 +68,10 @@ function Opened({ id, user }: { id: string; user: User }) {
       <section aria-labelledby="compare">
         <h2 id="compare">Comparisons</h2>
         <Comparisons experiment={experiment} />
+      </section>
+      <section aria-labelledby="sets">
+        <h2 id="sets">Other parameter values</h2>
+        <ParameterSets experiment={experiment} closed={study.archived} />
       </section>
       <section aria-labelledby="plan">
         <h2 id="plan">The plan</h2>

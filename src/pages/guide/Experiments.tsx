@@ -111,6 +111,20 @@ export function Experiments() {
         validated. Nobody measured the alternatives, so they have no scores.
       </p>
 
+      <h2>Other parameter values</h2>
+      <p>
+        A calibration gives one set of values, and others often fit almost as well. On the page of
+        an experiment your computer can run all its models with 20 to 500 sets. You give the range
+        of each parameter. Every set runs with the baseline and with each alternative, so you see
+        how far an effect moves when the parameters do, and which parameter moves it.
+      </p>
+      <p>
+        When the basin has measured flow, you choose how well a set must fit to count. The ranges
+        and that choice decide the answer, so write down why you took them. The interval is not a
+        confidence interval: errors of the model, the maps and the rain are not in it. It needs
+        runner 0.7.0, and as much time as all the runs together.
+      </p>
+
       <h2>What is calculated</h2>
       <Table
         caption="Results at each place"
