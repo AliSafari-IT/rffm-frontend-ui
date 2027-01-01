@@ -13,7 +13,7 @@ info:
   contact:
     name: RFFM on GitHub
     url: https://github.com/AliSafari-IT/rffm-backend-api/issues
-  version: 0.7.0
+  version: 0.8.0
 servers:
 - url: /
   description: The address that this description comes from
@@ -34,7 +34,7 @@ paths:
                 $ref: '#/components/schemas/Health'
               example:
                 status: ok
-                version: 0.7.0
+                version: 0.8.0
         '500':
           description: '`internal_error`: A mistake in the API. Its log has the details'
           content:
@@ -7911,6 +7911,8 @@ paths:
           - period.csv
           - floods.csv
           - annual-maxima.csv
+          - statistics.csv
+          - interaction.csv
           - validation.csv
           - validation-floods.csv
           type: string
@@ -11026,12 +11028,21 @@ components:
           type: string
           title: Algorithm
         settings:
-          $ref: '#/components/schemas/NewAnalysis'
+          $ref: '#/components/schemas/AnalysisSettings'
         runs:
           items:
             $ref: '#/components/schemas/ComparedRun'
           type: array
           title: Runs
+          description: The baseline first. Every `position` in an analysis is a place in this list. Where
+            runs are missing, it is not the position in the experiment
+        missing:
+          items:
+            $ref: '#/components/schemas/MissingRun'
+          type: array
+          title: Missing
+          description: Alternatives without a finished run, with `allow_missing`
+          default: []
         controlled:
           items:
             $ref: '#/components/schemas/MemberChecks'
@@ -11064,6 +11075,22 @@ components:
           title: Validation
           description: How well the baseline follows measured flow, one entry per place. Empty for analyses
             from before API 0.7.0
+          default: []
+        statistics:
+          items:
+            $ref: '#/components/schemas/Steadiness'
+          type: array
+          title: Statistics
+          description: How steady the effect of each alternative is over the years and floods, one entry
+            per place, alternative and measure. Empty for analyses from before API 0.8.0
+          default: []
+        crossed:
+          items:
+            $ref: '#/components/schemas/Crossed'
+          type: array
+          title: Crossed
+          description: 'One entry for each alternative that changes both the land cover and the weather:
+            the effect of each alone, of both, and their interaction'
           default: []
         limitations:
           items:
@@ -11101,6 +11128,60 @@ components:
       - created_by
       title: AnalysisOut
       description: Calculated values only. What a person concludes from them is a note of the study.
+    AnalysisSettings:
+      properties:
+        warmup_days:
+          type: integer
+          maximum: 36500.0
+          minimum: 0.0
+          title: Warmup Days
+          description: Left out at the start of every run, because the first storages are a guess
+        threshold_quantile:
+          type: number
+          maximum: 0.9999
+          minimum: 0.5
+          title: Threshold Quantile
+          description: A flood is above this quantile of the flow of the baseline at the same point
+          default: 0.95
+        separation_hours:
+          type: integer
+          maximum: 8760.0
+          minimum: 0.0
+          title: Separation Hours
+          description: Floods that are closer together are one
+          default: 72
+        water_year_month:
+          type: integer
+          maximum: 12.0
+          minimum: 1.0
+          title: Water Year Month
+          description: Month in which a water year begins
+          default: 10
+        time_label:
+          type: string
+          enum:
+          - start
+          - end
+          title: Time Label
+          description: 'What a time in the input tables of the model names: the start of its step, as
+            rffm-maps writes them, or its end. The results do not tell it'
+          default: start
+        thresholds:
+          patternProperties:
+            ^[A-Za-z0-9_]{1,32}$:
+              type: number
+              minimum: 0.0
+          type: object
+          maxProperties: 51
+          title: Thresholds
+          description: In m3/s by point, instead of the quantile
+          default: {}
+      additionalProperties: false
+      type: object
+      required:
+      - warmup_days
+      title: AnalysisSettings
+      description: How to compare. The same for every run and every point.
     AnnualMaxima:
       properties:
         years:
@@ -11992,6 +12073,171 @@ components:
       required:
       - config
       title: ConfigToCheck
+    Contrast:
+      properties:
+        value:
+          type: number
+          title: Value
+          description: In the unit of the measure
+        percent:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Percent
+          description: 'Of the value of the baseline. null: that is 0'
+      type: object
+      required:
+      - value
+      - percent
+      title: Contrast
+    Crossed:
+      properties:
+        land_cover:
+          $ref: '#/components/schemas/CrossedRun'
+        weather:
+          $ref: '#/components/schemas/CrossedRun'
+        both:
+          $ref: '#/components/schemas/CrossedRun'
+        controlled:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Controlled
+          description: Whether all runs of this entry that are there are controlled comparisons. Otherwise
+            an effect cannot be ascribed to its driver
+        unavailable:
+          items:
+            type: string
+          type: array
+          title: Unavailable
+          description: What is missing, and what cannot be told for it
+        places:
+          items:
+            $ref: '#/components/schemas/CrossedPlace'
+          type: array
+          title: Places
+      type: object
+      required:
+      - land_cover
+      - weather
+      - both
+      - controlled
+      - unavailable
+      - places
+      title: Crossed
+      description: One land cover and one weather, each alone and both together.
+    CrossedMeasure:
+      properties:
+        measure:
+          type: string
+          title: Measure
+          description: One of the measures of the whole period, or annual_maximum, flood_peak and flood_volume,
+            which are means, or floods_per_year
+        unit:
+          type: string
+          title: Unit
+        baseline:
+          type: number
+          title: Baseline
+        land_cover_run:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Land Cover Run
+          description: Of the run with only the other land cover
+        weather_run:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Weather Run
+        both_run:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Both Run
+        land_cover:
+          anyOf:
+          - $ref: '#/components/schemas/Contrast'
+          - type: 'null'
+          description: Effect of the land cover, present weather
+        land_cover_in_other_weather:
+          anyOf:
+          - $ref: '#/components/schemas/Contrast'
+          - type: 'null'
+        weather:
+          anyOf:
+          - $ref: '#/components/schemas/Contrast'
+          - type: 'null'
+          description: Effect of the weather, present land cover
+        weather_with_other_land_cover:
+          anyOf:
+          - $ref: '#/components/schemas/Contrast'
+          - type: 'null'
+        combined:
+          anyOf:
+          - $ref: '#/components/schemas/Contrast'
+          - type: 'null'
+          description: Both changed, against the baseline
+        interaction:
+          anyOf:
+          - $ref: '#/components/schemas/Contrast'
+          - type: 'null'
+          description: 'The combined effect minus the two single effects. null: a run is missing'
+        interaction_pairs:
+          anyOf:
+          - $ref: '#/components/schemas/InteractionPairs'
+          - type: 'null'
+          description: Only for the means over water years or floods
+      type: object
+      required:
+      - measure
+      - unit
+      - baseline
+      - land_cover_run
+      - weather_run
+      - both_run
+      - land_cover
+      - land_cover_in_other_weather
+      - weather
+      - weather_with_other_land_cover
+      - combined
+      - interaction
+      - interaction_pairs
+      title: CrossedMeasure
+    CrossedPlace:
+      properties:
+        name:
+          type: string
+          title: Name
+        measures:
+          items:
+            $ref: '#/components/schemas/CrossedMeasure'
+          type: array
+          title: Measures
+      type: object
+      required:
+      - name
+      - measures
+      title: CrossedPlace
+    CrossedRun:
+      properties:
+        title:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Title
+          description: 'null: the experiment has no such alternative'
+        position:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Position
+          description: 'Among the runs of this analysis. null: not there'
+      type: object
+      required:
+      - title
+      - position
+      title: CrossedRun
     Domain-Input:
       properties:
         path:
@@ -12595,7 +12841,7 @@ components:
         version:
           type: string
           title: Version
-          default: 0.7.0
+          default: 0.8.0
       type: object
       required:
       - status
@@ -12649,6 +12895,41 @@ components:
       required:
       - validation_suffix
       title: InspectionOptions
+    InteractionPairs:
+      properties:
+        pairs:
+          type: integer
+          title: Pairs
+        higher:
+          type: integer
+          title: Higher
+          description: In how many the interaction is above 0
+        lower:
+          type: integer
+          title: Lower
+        interval:
+          anyOf:
+          - items:
+              type: number
+            type: array
+          - type: 'null'
+          title: Interval
+          description: 95 % confidence interval of the mean
+        refused:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Refused
+          description: Why there is no interval
+      type: object
+      required:
+      - pairs
+      - higher
+      - lower
+      - interval
+      - refused
+      title: InteractionPairs
+      description: The interaction of every water year or flood by itself.
     JobDetail:
       properties:
         id:
@@ -13463,6 +13744,20 @@ components:
       - run
       - attempts
       title: MemberOut
+    MissingRun:
+      properties:
+        title:
+          type: string
+          title: Title
+        scenario_id:
+          type: string
+          format: uuid
+          title: Scenario Id
+      type: object
+      required:
+      - title
+      - scenario_id
+      title: MissingRun
     ModelerRole:
       properties:
         modeler:
@@ -13579,12 +13874,17 @@ components:
           title: Thresholds
           description: In m3/s by point, instead of the quantile
           default: {}
+        allow_missing:
+          type: boolean
+          title: Allow Missing
+          description: Compare the alternatives that have a finished run, and name the others under `missing`.
+            The baseline always needs one
+          default: false
       additionalProperties: false
       type: object
       required:
       - warmup_days
       title: NewAnalysis
-      description: How to compare. The same for every run and every point.
     NewBoundaryFile:
       discriminator:
         mapping:
@@ -15714,6 +16014,138 @@ components:
       - highest
       title: Spread
       description: Of the change against the baseline, over the draws.
+    Steadiness:
+      properties:
+        place:
+          type: string
+          title: Place
+        position:
+          type: integer
+          title: Position
+          description: Of the alternative
+        measure:
+          type: string
+          enum:
+          - annual_maximum
+          - annual_volume
+          - flood_peak
+          - flood_volume
+          title: Measure
+        unit:
+          type: string
+          title: Unit
+        pairs:
+          type: integer
+          title: Pairs
+        higher:
+          type: integer
+          title: Higher
+        lower:
+          type: integer
+          title: Lower
+        mean:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Mean
+          description: Mean difference
+        median:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Median
+        interval:
+          anyOf:
+          - items:
+              type: number
+            type: array
+          - type: 'null'
+          title: Interval
+          description: 95 % confidence interval of the mean difference, by the distribution of Student
+        effect_size:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Effect Size
+          description: Mean difference in standard deviations of the differences (Hedges)
+        t_test_p:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: T Test P
+        t_test_p_holm:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: T Test P Holm
+          description: Corrected for all tests of the analysis
+        wilcoxon_p:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Wilcoxon P
+          description: Signed-rank test, two-sided
+        wilcoxon_p_holm:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Wilcoxon P Holm
+        normality_p:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Normality P
+          description: Of the differences, by Shapiro and Wilk
+        correlation:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Correlation
+          description: Of each difference with the one before. Above `correlation_limit` the pairs are
+            not independent
+        correlation_limit:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Correlation Limit
+        refused:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Refused
+          description: Why there is no interval and no test
+        cautions:
+          items:
+            type: string
+          type: array
+          title: Cautions
+          description: Conditions of the tests that do not hold
+      type: object
+      required:
+      - place
+      - position
+      - measure
+      - unit
+      - pairs
+      - higher
+      - lower
+      - mean
+      - median
+      - interval
+      - effect_size
+      - t_test_p
+      - t_test_p_holm
+      - wilcoxon_p
+      - wilcoxon_p_holm
+      - normality_p
+      - correlation
+      - correlation_limit
+      - refused
+      - cautions
+      title: Steadiness
+      description: |-
+        Differences from the baseline, paired by water year or flood. docs/experiments.md has the
+        formulas. A test says how steady an effect is, and not how right the model is.
     StudyChange:
       properties:
         title:
@@ -16262,6 +16694,11 @@ components:
           type: string
           format: date-time
           title: Peak Time
+        volume_m3:
+          anyOf:
+          - $ref: '#/components/schemas/Change'
+          - type: 'null'
+          description: Of the whole water year. null in analyses from before API 0.8.0
       type: object
       required:
       - peak_m3s

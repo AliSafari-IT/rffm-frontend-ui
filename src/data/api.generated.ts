@@ -941,9 +941,18 @@ export interface components {
         AnalysisOut: {
             /** Algorithm */
             algorithm: string;
-            settings: components["schemas"]["NewAnalysis"];
-            /** Runs */
+            settings: components["schemas"]["AnalysisSettings"];
+            /**
+             * Runs
+             * @description The baseline first. Every `position` in an analysis is a place in this list. Where runs are missing, it is not the position in the experiment
+             */
             runs: components["schemas"]["ComparedRun"][];
+            /**
+             * Missing
+             * @description Alternatives without a finished run, with `allow_missing`
+             * @default []
+             */
+            missing?: components["schemas"]["MissingRun"][];
             /**
              * Controlled
              * @description One entry per alternative
@@ -968,6 +977,18 @@ export interface components {
              * @default []
              */
             validation?: components["schemas"]["PlaceValidation"][];
+            /**
+             * Statistics
+             * @description How steady the effect of each alternative is over the years and floods, one entry per place, alternative and measure. Empty for analyses from before API 0.8.0
+             * @default []
+             */
+            statistics?: components["schemas"]["Steadiness"][];
+            /**
+             * Crossed
+             * @description One entry for each alternative that changes both the land cover and the weather: the effect of each alone, of both, and their interaction
+             * @default []
+             */
+            crossed?: components["schemas"]["Crossed"][];
             /** Limitations */
             limitations: string[];
             /**
@@ -990,6 +1011,50 @@ export interface components {
              * Format: uuid
              */
             created_by: string;
+        };
+        /**
+         * AnalysisSettings
+         * @description How to compare. The same for every run and every point.
+         */
+        AnalysisSettings: {
+            /**
+             * Warmup Days
+             * @description Left out at the start of every run, because the first storages are a guess
+             */
+            warmup_days: number;
+            /**
+             * Threshold Quantile
+             * @description A flood is above this quantile of the flow of the baseline at the same point
+             * @default 0.95
+             */
+            threshold_quantile?: number;
+            /**
+             * Separation Hours
+             * @description Floods that are closer together are one
+             * @default 72
+             */
+            separation_hours?: number;
+            /**
+             * Water Year Month
+             * @description Month in which a water year begins
+             * @default 10
+             */
+            water_year_month?: number;
+            /**
+             * Time Label
+             * @description What a time in the input tables of the model names: the start of its step, as rffm-maps writes them, or its end. The results do not tell it
+             * @default start
+             * @enum {string}
+             */
+            time_label?: "start" | "end";
+            /**
+             * Thresholds
+             * @description In m3/s by point, instead of the quantile
+             * @default {}
+             */
+            thresholds?: {
+                [key: string]: number;
+            };
         };
         /** AnnualMaxima */
         AnnualMaxima: {
@@ -1468,6 +1533,93 @@ export interface components {
                 [key: string]: components["schemas"]["JsonValue"];
             };
         };
+        /** Contrast */
+        Contrast: {
+            /**
+             * Value
+             * @description In the unit of the measure
+             */
+            value: number;
+            /**
+             * Percent
+             * @description Of the value of the baseline. null: that is 0
+             */
+            percent: number | null;
+        };
+        /**
+         * Crossed
+         * @description One land cover and one weather, each alone and both together.
+         */
+        Crossed: {
+            land_cover: components["schemas"]["CrossedRun"];
+            weather: components["schemas"]["CrossedRun"];
+            both: components["schemas"]["CrossedRun"];
+            /**
+             * Controlled
+             * @description Whether all runs of this entry that are there are controlled comparisons. Otherwise an effect cannot be ascribed to its driver
+             */
+            controlled: boolean | null;
+            /**
+             * Unavailable
+             * @description What is missing, and what cannot be told for it
+             */
+            unavailable: string[];
+            /** Places */
+            places: components["schemas"]["CrossedPlace"][];
+        };
+        /** CrossedMeasure */
+        CrossedMeasure: {
+            /**
+             * Measure
+             * @description One of the measures of the whole period, or annual_maximum, flood_peak and flood_volume, which are means, or floods_per_year
+             */
+            measure: string;
+            /** Unit */
+            unit: string;
+            /** Baseline */
+            baseline: number;
+            /**
+             * Land Cover Run
+             * @description Of the run with only the other land cover
+             */
+            land_cover_run: number | null;
+            /** Weather Run */
+            weather_run: number | null;
+            /** Both Run */
+            both_run: number | null;
+            /** @description Effect of the land cover, present weather */
+            land_cover: components["schemas"]["Contrast"] | null;
+            land_cover_in_other_weather: components["schemas"]["Contrast"] | null;
+            /** @description Effect of the weather, present land cover */
+            weather: components["schemas"]["Contrast"] | null;
+            weather_with_other_land_cover: components["schemas"]["Contrast"] | null;
+            /** @description Both changed, against the baseline */
+            combined: components["schemas"]["Contrast"] | null;
+            /** @description The combined effect minus the two single effects. null: a run is missing */
+            interaction: components["schemas"]["Contrast"] | null;
+            /** @description Only for the means over water years or floods */
+            interaction_pairs: components["schemas"]["InteractionPairs"] | null;
+        };
+        /** CrossedPlace */
+        CrossedPlace: {
+            /** Name */
+            name: string;
+            /** Measures */
+            measures: components["schemas"]["CrossedMeasure"][];
+        };
+        /** CrossedRun */
+        CrossedRun: {
+            /**
+             * Title
+             * @description null: the experiment has no such alternative
+             */
+            title: string | null;
+            /**
+             * Position
+             * @description Among the runs of this analysis. null: not there
+             */
+            position: number | null;
+        };
         /**
          * Domain
          * @description Where the model is: the area with its prepared maps or mesh.
@@ -1828,7 +1980,7 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 0.7.0
+             * @default 0.8.0
              */
             version: string;
         };
@@ -1859,6 +2011,31 @@ export interface components {
         "InspectionOptions-Output": {
             /** Validation Suffix */
             validation_suffix: string | null;
+        };
+        /**
+         * InteractionPairs
+         * @description The interaction of every water year or flood by itself.
+         */
+        InteractionPairs: {
+            /** Pairs */
+            pairs: number;
+            /**
+             * Higher
+             * @description In how many the interaction is above 0
+             */
+            higher: number;
+            /** Lower */
+            lower: number;
+            /**
+             * Interval
+             * @description 95 % confidence interval of the mean
+             */
+            interval: number[] | null;
+            /**
+             * Refused
+             * @description Why there is no interval
+             */
+            refused: string | null;
         };
         /** JobDetail */
         JobDetail: {
@@ -2318,6 +2495,16 @@ export interface components {
              */
             attempts: number;
         };
+        /** MissingRun */
+        MissingRun: {
+            /** Title */
+            title: string;
+            /**
+             * Scenario Id
+             * Format: uuid
+             */
+            scenario_id: string;
+        };
         /** ModelerRole */
         ModelerRole: {
             /** Modeler */
@@ -2350,10 +2537,7 @@ export interface components {
              */
             climate_job_id?: string | null;
         };
-        /**
-         * NewAnalysis
-         * @description How to compare. The same for every run and every point.
-         */
+        /** NewAnalysis */
         NewAnalysis: {
             /**
              * Warmup Days
@@ -2393,6 +2577,12 @@ export interface components {
             thresholds?: {
                 [key: string]: number;
             };
+            /**
+             * Allow Missing
+             * @description Compare the alternatives that have a finished run, and name the others under `missing`. The baseline always needs one
+             * @default false
+             */
+            allow_missing?: boolean;
         };
         NewBoundaryFile: components["schemas"]["NewDischarge"] | components["schemas"]["NewWaterLevel"] | components["schemas"]["NewInflowFile"];
         /** NewCalibration */
@@ -3703,6 +3893,86 @@ export interface components {
             /** Highest */
             highest: number;
         };
+        /**
+         * Steadiness
+         * @description Differences from the baseline, paired by water year or flood. docs/experiments.md has the
+         *     formulas. A test says how steady an effect is, and not how right the model is.
+         */
+        Steadiness: {
+            /** Place */
+            place: string;
+            /**
+             * Position
+             * @description Of the alternative
+             */
+            position: number;
+            /**
+             * Measure
+             * @enum {string}
+             */
+            measure: "annual_maximum" | "annual_volume" | "flood_peak" | "flood_volume";
+            /** Unit */
+            unit: string;
+            /** Pairs */
+            pairs: number;
+            /** Higher */
+            higher: number;
+            /** Lower */
+            lower: number;
+            /**
+             * Mean
+             * @description Mean difference
+             */
+            mean: number | null;
+            /** Median */
+            median: number | null;
+            /**
+             * Interval
+             * @description 95 % confidence interval of the mean difference, by the distribution of Student
+             */
+            interval: number[] | null;
+            /**
+             * Effect Size
+             * @description Mean difference in standard deviations of the differences (Hedges)
+             */
+            effect_size: number | null;
+            /** T Test P */
+            t_test_p: number | null;
+            /**
+             * T Test P Holm
+             * @description Corrected for all tests of the analysis
+             */
+            t_test_p_holm: number | null;
+            /**
+             * Wilcoxon P
+             * @description Signed-rank test, two-sided
+             */
+            wilcoxon_p: number | null;
+            /** Wilcoxon P Holm */
+            wilcoxon_p_holm: number | null;
+            /**
+             * Normality P
+             * @description Of the differences, by Shapiro and Wilk
+             */
+            normality_p: number | null;
+            /**
+             * Correlation
+             * @description Of each difference with the one before. Above `correlation_limit` the pairs are not independent
+             */
+            correlation: number | null;
+            /** Correlation Limit */
+            correlation_limit: number | null;
+            /**
+             * Refused
+             * @description Why there is no interval and no test
+             */
+            refused: string | null;
+            /**
+             * Cautions
+             * @description Conditions of the tests that do not hold
+             */
+            cautions: string[];
+        };
         /** StudyChange */
         StudyChange: {
             /** Title */
@@ -4068,6 +4338,8 @@ export interface components {
              * Format: date-time
              */
             peak_time: string;
+            /** @description Of the whole water year. null in analyses from before API 0.8.0 */
+            volume_m3?: components["schemas"]["Change"] | null;
         };
         /** Range */
         rffm_backend_api__calibration__Range: {
@@ -4110,7 +4382,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "status": "ok",
-                     *       "version": "0.7.0"
+                     *       "version": "0.8.0"
                      *     }
                      */
                     "application/json": components["schemas"]["Health"];
@@ -9108,7 +9380,7 @@ export interface operations {
             header?: never;
             path: {
                 analysis_id: string;
-                name: "report.md" | "manifest.json" | "period.csv" | "floods.csv" | "annual-maxima.csv" | "validation.csv" | "validation-floods.csv";
+                name: "report.md" | "manifest.json" | "period.csv" | "floods.csv" | "annual-maxima.csv" | "statistics.csv" | "interaction.csv" | "validation.csv" | "validation-floods.csv";
             };
             cookie?: never;
         };

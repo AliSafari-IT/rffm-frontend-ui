@@ -150,6 +150,11 @@ export function numberText(value: number): string {
   return String(Number(value.toPrecision(size >= 100 ? 4 : 3)))
 }
 
+export function probabilityText(p: number | null): string {
+  if (p === null) return '–'
+  return p < 0.001 ? 'below 0.001' : p.toFixed(3)
+}
+
 const signed = (value: number, text: string) => (value > 0 ? `+${text}` : text.replace('-', '−'))
 
 export const percentText = (percent: number | null) =>
@@ -168,8 +173,16 @@ export function shiftText(hours: number): string {
 export const momentText = (time: string) =>
   time.slice(0, 16).replace('T', ' ').replace(' 00:00', '')
 
-export const isReady = (experiment: Experiment) =>
-  experiment.members.every(({ run }) => run?.status === 'succeeded')
+const isFinished = ({ run }: Experiment['members'][number]) => run?.status === 'succeeded'
+
+/** The baseline and at least one alternative are finished. */
+export const isReady = ({ members }: Experiment) =>
+  members.some((member) => member.position === 0 && isFinished(member)) &&
+  members.filter(isFinished).length > 1
+
+/** The titles of what a comparison has to leave out now. */
+export const unfinished = ({ members }: Experiment): string[] =>
+  members.filter((member) => !isFinished(member)).map(({ title }) => title)
 
 export const needsRuns = (experiment: Experiment) =>
   experiment.members.some(({ run }) => !run || ['failed', 'cancelled'].includes(run.status))
