@@ -69,7 +69,8 @@ function Licence(props: {
       }}
     >
       <p>
-        WetSpa has a licence. Read it first. The commands to install the model appear after that.
+        WetSpa is the model. Its program is ready for you here, but it has a licence. Read and
+        accept that first. The commands to install the model appear after that.
       </p>
       <pre className="code" tabIndex={0} role="region" aria-label="Licence of WetSpa">
         {program.licence}

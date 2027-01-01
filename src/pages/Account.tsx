@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { AskForAccess } from '../components/AskForAccess'
 import { ConfirmButton } from '../components/ConfirmButton'
+import { FirstSteps } from '../components/FirstSteps'
 import { SignedIn } from '../components/SignedIn'
 import { AUTH_BASE_URL } from '../config'
 import { api, isAdmin, isModeler, type Computer } from '../data/api'
@@ -14,6 +15,7 @@ export function Account() {
       {(user) => (
         <>
           <p className="lead">{user.email}</p>
+          <FirstSteps />
           <h2>Access</h2>
           {isModeler(user) ? (
             <p>
@@ -55,8 +57,8 @@ function Computers() {
       <h2 id="computers">Linked computers</h2>
       <p>
         Models run on your own computer, by a small program called the runner. The setup page takes
-        you through it: install the runner, link the computer with a token, and run a model. A
-        linked computer receives only your runs.
+        you through it: link the computer with a token, get WetSpa and the runner, and run a model.
+        A linked computer receives only your runs.
       </p>
       {error && (
         <p role="alert" className="error">
@@ -71,6 +73,9 @@ function Computers() {
       </ul>
       <Link className="button primary" to="/account/computer">
         Set up a computer
+      </Link>{' '}
+      <Link className="button" to="/account/computer#wetspa">
+        Get WetSpa
       </Link>
     </section>
   )

@@ -1,5 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { ModelersOnly } from '../components/ModelersOnly'
 import { Licensed } from '../components/Licensed'
 import { api, programUrl, type Computer } from '../data/api'
@@ -39,6 +39,12 @@ function Steps() {
 
   const token = fresh?.id === id ? fresh?.token : undefined
 
+  // The page appears after the session is known, which is too late for the browser to go there.
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView?.()
+  }, [hash])
+
   const linked = (added: Computer & { token: string }) => {
     setFresh(added)
     setSearch({ computer: added.id }, { replace: true })
@@ -69,13 +75,13 @@ function Steps() {
             <LinkForm onLinked={linked} />
           )}
         </Step>
-        <Step title="Install the model and the runner" done={connected}>
-          <Install />
+        <Step id="wetspa" title="Get WetSpa and the runner" done={connected}>
+          <Install linked={computer !== undefined} />
         </Step>
         <Step title="Start the runner" done={connected}>
           <Start computer={computer} connected={connected} now={now} />
         </Step>
-        <Step title="Run a model" done={false}>
+        <Step id="first-run" title="Run a model" done={false}>
           <FirstRun computer={computer} connected={connected} />
         </Step>
       </ol>
@@ -83,9 +89,9 @@ function Steps() {
   )
 }
 
-function Step(props: { title: string; done: boolean; children: ReactNode }) {
+function Step(props: { id?: string; title: string; done: boolean; children: ReactNode }) {
   return (
-    <li className={props.done ? 'done' : undefined}>
+    <li id={props.id} className={props.done ? 'done' : undefined}>
       <h2>
         {props.title}
         {props.done && <small>Done</small>}
@@ -95,11 +101,17 @@ function Step(props: { title: string; done: boolean; children: ReactNode }) {
   )
 }
 
-function Install() {
+function Install({ linked }: { linked: boolean }) {
   return (
     <Licensed>
       {(program, windows) => (
         <>
+          {!linked && (
+            <p className="note">
+              <strong>First link this computer in step 1.</strong> The commands below need its
+              token.
+            </p>
+          )}
           <p>
             You do this once on each computer. Install these tools first. This is for Ubuntu, Debian
             and WSL:

@@ -58,7 +58,7 @@ describe('set up a computer', () => {
     const titles = screen.getAllByRole('heading', { level: 2 }).map((title) => title.textContent)
     expect(titles).toEqual([
       'Link this computer with a token',
-      'Install the model and the runner',
+      'Get WetSpa and the runner',
       'Start the runner',
       'Run a model',
     ])

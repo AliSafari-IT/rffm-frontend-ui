@@ -1,5 +1,9 @@
 import { Link } from 'react-router'
+import { FirstSteps } from '../components/FirstSteps'
 import { HeroHydrograph } from '../components/HeroHydrograph'
+import { isModeler } from '../data/api'
+import { SITE_PAGES } from '../data/pages'
+import { useSession } from '../data/session'
 
 type Status = 'ready' | 'first' | 'planned'
 
@@ -14,7 +18,7 @@ const STAGES: { n: number; title: string; text: string; status: Status }[] = [
     n: 2,
     title: 'Data preparation',
     text: 'Climate series and terrain, soil and land-use rasters, checked and turned into model inputs.',
-    status: 'planned',
+    status: 'first',
   },
   {
     n: 3,
@@ -61,6 +65,8 @@ const STATUS_LABEL: Record<Status, string> = {
 }
 
 export function Home() {
+  const { user } = useSession()
+  const access = user !== null && isModeler(user)
   return (
     <>
       <section className="hero">
@@ -85,6 +91,22 @@ export function Home() {
         </div>
         <HeroHydrograph />
       </section>
+
+      <div className="page">
+        <FirstSteps />
+        <section aria-labelledby="site-pages">
+          <h2 id="site-pages">What you find on this website</h2>
+          <ul className="site-pages">
+            {SITE_PAGES.map((page) => (
+              <li key={page.to}>
+                <Link to={page.to}>{page.label}</Link>
+                {!page.open && !access && <span className="badge">Needs access</span>}
+                <p>{page.about}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
 
       <section className="page">
         <h2>How a study moves through the platform</h2>
