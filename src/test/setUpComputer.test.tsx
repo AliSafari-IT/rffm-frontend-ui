@@ -61,6 +61,7 @@ describe('set up a computer', () => {
       'Get WetSpa and the runner',
       'Start the runner',
       'Run a model',
+      'Update later',
     ])
     expect(screen.getByRole('button', { name: 'Run the example basin' })).toBeDisabled()
 
@@ -121,6 +122,14 @@ describe('set up a computer', () => {
       'href',
       '/api/programs/windows-x86_64',
     )
+  })
+
+  it('tells how to update, and from which day the model on the website is', async () => {
+    fakeApi({ 'GET /me': [200, ada], 'GET /runners': [200, []], 'GET /programs': [200, [program]] })
+    open('/account/computer#update')
+    const part = within(await screen.findByRole('region', { name: 'Update later' }))
+    expect(await part.findByText(/is from 30 Dec 2026/)).toBeInTheDocument()
+    expect(part.getByText(/systemctl --user restart rffm-runner/)).toBeInTheDocument()
   })
 
   it('says so when the model is not on the website yet', async () => {

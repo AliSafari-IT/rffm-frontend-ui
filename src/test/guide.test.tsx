@@ -33,7 +33,7 @@ describe('guide', () => {
       const href = link.getAttribute('href')!
       if (href.endsWith('.webp')) expect(pictures).toContain(`/public${href}`)
       else if (href.startsWith('/guide/')) expect(slugs).toContain(href.slice('/guide/'.length))
-      else expect(known).toContain(href)
+      else expect(known).toContain(href.split('#')[0])
     }
   })
 

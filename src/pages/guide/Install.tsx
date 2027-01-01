@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { GITHUB, TOOLS } from '../../data/computerSetup'
+import { GITHUB, TOOLS, UPDATE } from '../../data/computerSetup'
 import { Code, Note } from './parts'
 
 export function Install() {
@@ -135,19 +135,18 @@ py -m venv $HOME\\rffm
 
       <h2>Update later</h2>
       <p>
-        Update when no run is active, because a run that is stopped begins again. Your settings and
-        your basins stay as they are. First get the runner and the map tool:
+        Nothing updates by itself. Update when no run is active, because a run that is stopped
+        begins again. The link with this website, your settings, your basins and your results stay
+        as they are. This updates the model, the runner, and the map tool if you have it:
       </p>
-      <Code>{`systemctl --user stop rffm-runner
-git -C ~/rffm-simulation-engine pull
-git -C ~/rffm-data-pipeline pull
-docker build -f ~/rffm-data-pipeline/docker/Dockerfile -t rffm-data-pipeline ~/rffm-data-pipeline`}</Code>
+      <Code>{UPDATE}</Code>
+      <p>If you make maps with Docker, also build its image again:</p>
+      <Code>{`docker build -f ~/rffm-data-pipeline/docker/Dockerfile -t rffm-data-pipeline ~/rffm-data-pipeline`}</Code>
       <p>
-        Then get the new model: paste the block “Model and runner” of{' '}
-        <Link to="/account/computer">Set up a computer</Link> again, or do steps 2 and 4 of this
-        page again without the last block. Start the runner at the end:
+        <Link to="/account/computer#update">Set up a computer</Link> tells from which day the model
+        on this website is. Did you not link this computer? Then do steps 2 and 4 of this page
+        again, without the last block.
       </p>
-      <Code>{'systemctl --user start rffm-runner'}</Code>
       <Note title="Did you build the model from its source code before?">
         Remove the line with <code>RFFM_WETSPA_BIN</code> from{' '}
         <code>~/.config/systemd/user/rffm-runner.service</code> and from <code>~/.bashrc</code>, and
@@ -155,8 +154,8 @@ docker build -f ~/rffm-data-pipeline/docker/Dockerfile -t rffm-data-pipeline ~/r
         runs.
       </Note>
       <p>
-        If you start the runner by hand, stop it with Ctrl+C instead of the first line, and start it
-        again at the end.
+        If you start the runner by hand, stop it with Ctrl+C first. Leave out the line with{' '}
+        <code>systemctl</code>, and start it again at the end.
       </p>
     </>
   )

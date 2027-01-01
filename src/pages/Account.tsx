@@ -77,6 +77,10 @@ function Computers() {
       <Link className="button" to="/account/computer#wetspa">
         Get WetSpa
       </Link>
+      <p className="muted">
+        WetSpa does not update by itself. See{' '}
+        <Link to="/account/computer#update">how to update a computer</Link>.
+      </p>
     </section>
   )
 }
