@@ -3257,6 +3257,12 @@ section + section > h3,
   border-radius: var(--radius);
 }
 
+.class-choice.months {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 10px;
+}
+
 .legend .mark {
   display: inline-block;
   width: 10px;

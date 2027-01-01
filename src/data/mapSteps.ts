@@ -2,6 +2,7 @@
 import { isDay } from './dates'
 import { damaged, isNumber, isObject, ResultsFileError, type Json } from './resultsFile'
 import { readLandCover, type LandCoverAnswer } from './studies'
+import { readWeather, type WeatherAnswer } from './weather'
 
 export type StepStatus = 'todo' | 'waiting' | 'done' | 'outdated'
 export type OptionValue = string | number | boolean | [number, number] | null
@@ -112,6 +113,8 @@ export interface MapStepResult {
   tables: StepTable[]
   /** Only from the two steps for an experiment with the land cover. */
   landcover?: LandCoverAnswer
+  /** The same for the weather. */
+  climate?: WeatherAnswer
 }
 
 const EMPTY = 65535
@@ -146,6 +149,7 @@ export function readMapStep(file: unknown): MapStepResult {
     previews: previews.map(readPreview),
     tables: readTables(tables),
     landcover: readLandCover(file.landcover),
+    climate: readWeather(file.climate),
   }
 }
 

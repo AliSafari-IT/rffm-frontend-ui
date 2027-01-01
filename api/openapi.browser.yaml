@@ -13,7 +13,7 @@ info:
   contact:
     name: RFFM on GitHub
     url: https://github.com/AliSafari-IT/rffm-backend-api/issues
-  version: 0.5.0
+  version: 0.6.0
 servers:
 - url: /
   description: The address that this description comes from
@@ -34,7 +34,7 @@ paths:
                 $ref: '#/components/schemas/Health'
               example:
                 status: ok
-                version: 0.5.0
+                version: 0.6.0
         '500':
           description: '`internal_error`: A mistake in the API. Its log has the details'
           content:
@@ -6216,7 +6216,7 @@ paths:
         Plan a baseline and its alternatives. It starts nothing.
 
         Each of them becomes a scenario of the project. What an experiment compares never changes, so
-        make another one for other land covers or points.
+        make another one for other changes or points.
       operationId: create_experiment
       security:
       - session:
@@ -6249,6 +6249,17 @@ paths:
                   - name: upper_bridge
                     subbasin: 3
                   calibration_job_id: 6f81a324-d5e7-4092-8fb1-4c5d6e7f8091
+              climate:
+                summary: Another weather, and the same with another land cover
+                value:
+                  title: Warmer and wetter
+                  config_path: mill-creek/run/calibrations/kge/calibrated.json
+                  alternatives:
+                  - title: 10 % more rain
+                    climate_job_id: c5e7f980-3b4d-45f8-a517-a2b3c4d5e6f7
+                  - title: 10 % more rain and a town
+                    climate_job_id: c5e7f980-3b4d-45f8-a517-a2b3c4d5e6f7
+                    landcover_job_id: 7092b435-e6f8-41a3-90c2-5d6e7f8091a2
       responses:
         '201':
           description: Successful Response
@@ -10994,7 +11005,7 @@ components:
         ranges:
           anyOf:
           - additionalProperties:
-              $ref: '#/components/schemas/Range'
+              $ref: '#/components/schemas/Range-Input'
             propertyNames:
               enum:
               - ki
@@ -11123,7 +11134,7 @@ components:
         ranges:
           anyOf:
           - additionalProperties:
-              $ref: '#/components/schemas/Range'
+              $ref: '#/components/schemas/rffm_backend_api__calibration__Range'
             propertyNames:
               enum:
               - ki
@@ -11327,6 +11338,129 @@ components:
       - before_km2
       - after_km2
       title: ClassArea
+    Climate:
+      properties:
+        name:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9_-]{0,39}$
+          title: Name
+        identity:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          title: Identity
+          description: Of the choices, and of the tables before and after
+        generator:
+          type: string
+          maxLength: 2000
+          title: Generator
+        kind:
+          type: string
+          enum:
+          - perturbed
+          - detrended
+          title: Kind
+          description: 'perturbed: a person gave the change. detrended: the straight line through the
+            yearly values was removed'
+        recipe:
+          additionalProperties:
+            anyOf:
+            - type: string
+            - type: integer
+            - type: number
+            - items:
+                type: number
+              type: array
+            - type: 'null'
+          type: object
+          title: Recipe
+          description: The choices. A list has one number, or one per month
+        period:
+          $ref: '#/components/schemas/WeatherPeriod'
+        pet_formula:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Pet Formula
+          description: 'By which evapotranspiration follows temperature. null: it does not'
+        pet_factors:
+          anyOf:
+          - $ref: '#/components/schemas/rffm_backend_api__experiments__Range'
+          - type: 'null'
+        rain_factors:
+          $ref: '#/components/schemas/rffm_backend_api__experiments__Range'
+        temperature_shifts:
+          $ref: '#/components/schemas/rffm_backend_api__experiments__Range'
+          description: In °C
+        change:
+          items:
+            $ref: '#/components/schemas/WeatherChange'
+          type: array
+          maxItems: 3
+          title: Change
+        months:
+          items:
+            $ref: '#/components/schemas/WeatherMonth'
+          type: array
+          maxItems: 12
+          title: Months
+        years:
+          items:
+            $ref: '#/components/schemas/WeatherYear'
+          type: array
+          maxItems: 1000
+          title: Years
+        trends:
+          additionalProperties:
+            $ref: '#/components/schemas/Trend'
+          propertyNames:
+            enum:
+            - precipitation
+            - temperature
+          type: object
+          title: Trends
+          description: Only those that were removed
+        tables:
+          items:
+            $ref: '#/components/schemas/WeatherTable'
+          type: array
+          maxItems: 3
+          minItems: 1
+          title: Tables
+        notes:
+          items:
+            type: string
+            maxLength: 2000
+          type: array
+          maxItems: 100
+          title: Notes
+        limitations:
+          items:
+            type: string
+            maxLength: 2000
+          type: array
+          maxItems: 100
+          title: Limitations
+      type: object
+      required:
+      - name
+      - identity
+      - generator
+      - kind
+      - recipe
+      - period
+      - pet_formula
+      - rain_factors
+      - temperature_shifts
+      - change
+      - months
+      - years
+      - trends
+      - tables
+      - notes
+      - limitations
+      title: Climate
+      description: A change of the weather, as rffm-maps made it. It is no projection of a climate model.
     CloneRequest:
       properties:
         title:
@@ -11964,7 +12098,7 @@ components:
         version:
           type: string
           title: Version
-          default: 0.5.0
+          default: 0.6.0
       type: object
       required:
       - status
@@ -12593,14 +12727,21 @@ components:
           - type: boolean
           - type: 'null'
           title: Controlled
-          description: 'true: nothing but the planned land cover differs from the baseline. false: something
-            else differs too, so the differences cannot be ascribed to the land cover. null: it cannot
+          description: 'true: nothing but the planned land cover or weather differs from the baseline.
+            false: something else differs too, so the differences cannot be ascribed to it. null: it cannot
             be told'
         checks:
           items:
             $ref: '#/components/schemas/Check'
           type: array
           title: Checks
+        weather_checks:
+          items:
+            $ref: '#/components/schemas/WeatherCheck'
+          type: array
+          title: Weather Checks
+          description: Only when the weather was meant to change
+          default: []
       type: object
       required:
       - position
@@ -12633,7 +12774,12 @@ components:
           anyOf:
           - $ref: '#/components/schemas/LandCover'
           - type: 'null'
-          description: What changes. null for the baseline
+          description: 'What changes in the land cover. null: nothing, as in the baseline'
+        climate:
+          anyOf:
+          - $ref: '#/components/schemas/Climate'
+          - type: 'null'
+          description: 'What changes in the weather. null: nothing'
         run:
           anyOf:
           - $ref: '#/components/schemas/JobSummary'
@@ -12703,15 +12849,24 @@ components:
           minLength: 1
           title: Title
         landcover_job_id:
-          type: string
-          format: uuid
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
           title: Landcover Job Id
           description: A finished job of the type `map_step` with the step `landcover`
+        climate_job_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Climate Job Id
+          description: The same with the step `climate`. An alternative needs one of the two. With both,
+            its land cover and its weather differ from the baseline
       additionalProperties: false
       type: object
       required:
       - title
-      - landcover_job_id
       title: NewAlternative
     NewAnalysis:
       properties:
@@ -13707,7 +13862,7 @@ components:
       - items
       - next
       title: ProjectPage
-    Range:
+    Range-Input:
       properties:
         lower:
           type: number
@@ -14861,6 +15016,70 @@ components:
       - cells
       - area_km2
       title: Transition
+    Trend:
+      properties:
+        years:
+          type: integer
+          title: Years
+        first_year:
+          type: integer
+          title: First Year
+        last_year:
+          type: integer
+          title: Last Year
+        mean:
+          type: number
+          title: Mean
+        slope:
+          type: number
+          title: Slope
+          description: Least squares
+        slope_low:
+          type: number
+          title: Slope Low
+          description: Lower end of its 95 % confidence interval
+        slope_high:
+          type: number
+          title: Slope High
+        sen_slope:
+          type: number
+          title: Sen Slope
+          description: Of Theil and Sen
+        sen_low:
+          type: number
+          title: Sen Low
+        sen_high:
+          type: number
+          title: Sen High
+        mann_kendall_p:
+          type: number
+          title: Mann Kendall P
+          description: Of the two-sided test of Mann and Kendall
+        residual_correlation:
+          type: number
+          title: Residual Correlation
+          description: Of a year with the year before
+        level_at_reference:
+          type: number
+          title: Level At Reference
+          description: Of the line in the year of reference
+      type: object
+      required:
+      - years
+      - first_year
+      - last_year
+      - mean
+      - slope
+      - slope_low
+      - slope_high
+      - sen_slope
+      - sen_low
+      - sen_high
+      - mann_kendall_p
+      - residual_correlation
+      - level_at_reference
+      title: Trend
+      description: The straight line that was removed, per year, and what two other methods say of it.
     UserOut:
       properties:
         id:
@@ -14918,6 +15137,220 @@ components:
       - problems
       - not_checked
       title: Validation
+    WeatherChange:
+      properties:
+        variable:
+          type: string
+          enum:
+          - precipitation
+          - pet
+          - temperature
+          title: Variable
+        unit:
+          type: string
+          maxLength: 2000
+          title: Unit
+        before:
+          type: number
+          title: Before
+        after:
+          type: number
+          title: After
+        difference:
+          type: number
+          title: Difference
+        percent:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Percent
+      type: object
+      required:
+      - variable
+      - unit
+      - before
+      - after
+      - difference
+      - percent
+      title: WeatherChange
+      description: Over the whole record, as mean of the basin.
+    WeatherCheck:
+      properties:
+        name:
+          type: string
+          title: Name
+          description: 'Known: only_planned_inputs_differ, which takes the place of only_land_cover_differs
+            when the weather changes, and weather_as_planned'
+        passed:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Passed
+          description: 'null: it cannot be told'
+        detail:
+          type: string
+          title: Detail
+      type: object
+      required:
+      - name
+      - passed
+      - detail
+      title: WeatherCheck
+    WeatherMonth:
+      properties:
+        precipitation_before:
+          type: number
+          title: Precipitation Before
+          description: Rainfall in mm, mean of the basin
+        precipitation_after:
+          type: number
+          title: Precipitation After
+        pet_before:
+          type: number
+          title: Pet Before
+          description: Potential evapotranspiration in mm
+        pet_after:
+          type: number
+          title: Pet After
+        temperature_before:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Temperature Before
+          description: 'In °C. null: not known'
+        temperature_after:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Temperature After
+        month:
+          type: integer
+          maximum: 12.0
+          minimum: 1.0
+          title: Month
+      type: object
+      required:
+      - precipitation_before
+      - precipitation_after
+      - pet_before
+      - pet_after
+      - temperature_before
+      - temperature_after
+      - month
+      title: WeatherMonth
+    WeatherPeriod:
+      properties:
+        first_step:
+          type: string
+          format: date-time
+          title: First Step
+        last_step:
+          type: string
+          format: date-time
+          title: Last Step
+        dt_hours:
+          type: number
+          title: Dt Hours
+        steps:
+          type: integer
+          title: Steps
+      type: object
+      required:
+      - first_step
+      - last_step
+      - dt_hours
+      - steps
+      title: WeatherPeriod
+    WeatherTable:
+      properties:
+        input:
+          type: string
+          enum:
+          - precip_file
+          - pet_file
+          - temp_file
+          title: Input
+        variable:
+          type: string
+          enum:
+          - precipitation
+          - pet
+          - temperature
+          title: Variable
+        file:
+          type: string
+          title: File
+          description: From the folder of the map project
+        changed:
+          type: integer
+          title: Changed
+          description: Values that changed
+        values:
+          type: integer
+          title: Values
+        sha256_before:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          title: Sha256 Before
+        sha256_after:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+          title: Sha256 After
+      type: object
+      required:
+      - input
+      - variable
+      - file
+      - changed
+      - values
+      - sha256_before
+      - sha256_after
+      title: WeatherTable
+    WeatherYear:
+      properties:
+        precipitation_before:
+          type: number
+          title: Precipitation Before
+          description: Rainfall in mm, mean of the basin
+        precipitation_after:
+          type: number
+          title: Precipitation After
+        pet_before:
+          type: number
+          title: Pet Before
+          description: Potential evapotranspiration in mm
+        pet_after:
+          type: number
+          title: Pet After
+        temperature_before:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Temperature Before
+          description: 'In °C. null: not known'
+        temperature_after:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Temperature After
+        year:
+          type: integer
+          title: Year
+        whole:
+          type: boolean
+          title: Whole
+          description: Whether the record has every step of this calendar year
+      type: object
+      required:
+      - precipitation_before
+      - precipitation_after
+      - pet_before
+      - pet_after
+      - temperature_before
+      - temperature_after
+      - year
+      - whole
+      title: WeatherYear
     Year:
       properties:
         year:
@@ -14971,6 +15404,33 @@ components:
       - peak_m3s
       - peak_time
       title: YearlyMaximum
+    rffm_backend_api__calibration__Range:
+      properties:
+        lower:
+          type: number
+          title: Lower
+        upper:
+          type: number
+          title: Upper
+      additionalProperties: false
+      type: object
+      required:
+      - lower
+      - upper
+      title: Range
+    rffm_backend_api__experiments__Range:
+      properties:
+        lowest:
+          type: number
+          title: Lowest
+        highest:
+          type: number
+          title: Highest
+      type: object
+      required:
+      - lowest
+      - highest
+      title: Range
   securitySchemes:
     session:
       type: apiKey

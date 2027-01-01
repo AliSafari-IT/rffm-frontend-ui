@@ -16,6 +16,7 @@ import {
   type LandCover,
   type PointComparison,
 } from '../data/studies'
+import { givenText, readWeather, type Climate } from '../data/weather'
 import { fakeApi, open, type Answer } from './fakeApi'
 
 const WHEN = '2026-12-31T10:00:00Z'
@@ -255,6 +256,160 @@ function start(path: string, answers: Parameters<typeof fakeApi>[0] = {}) {
 
 afterEach(() => vi.unstubAllGlobals())
 
+/** As the map tool made it for an invented basin. */
+const CLIMATE = {
+  name: 'warm',
+  generator: 'rffm-data-pipeline 0.1.0',
+  identity: 'bcc9688757f600dbba006cbd7346b74c02f065ac982c437d3d3811e7cf20ddcd',
+  kind: 'perturbed',
+  recipe: {
+    name: 'warm',
+    method: 'change',
+    precipitation: [10.0],
+    temperature: [2.0],
+    pet: 'ratio',
+  },
+  period: {
+    first_step: '2001-01-01T00:00',
+    last_step: '2007-12-31T21:00',
+    dt_hours: 3,
+    steps: 20448,
+  },
+  pet_formula: 'oudin',
+  pet_factors: { lowest: 1.083177, highest: 1.202218 },
+  rain_factors: { lowest: 1.1, highest: 1.1 },
+  temperature_shifts: { lowest: 2.0, highest: 2.0 },
+  change: [
+    {
+      variable: 'precipitation',
+      unit: 'mm/year',
+      before: 957.6896,
+      after: 1053.459,
+      difference: 95.76896,
+      percent: 10.0,
+    },
+    {
+      variable: 'pet',
+      unit: 'mm/year',
+      before: 694.555,
+      after: 767.2954,
+      difference: 72.74035,
+      percent: 10.47294,
+    },
+    {
+      variable: 'temperature',
+      unit: '°C',
+      before: 11.99439,
+      after: 13.99439,
+      difference: 2.0,
+      percent: null,
+    },
+  ],
+  months: [
+    {
+      month: 1,
+      precipitation_before: 78.45277,
+      pet_before: 7.821115,
+      temperature_before: 5.154839,
+      precipitation_after: 86.29805,
+      pet_after: 9.398013,
+      temperature_after: 7.154839,
+    },
+    {
+      month: 2,
+      precipitation_before: 93.23832,
+      pet_before: 11.15461,
+      temperature_before: 5.810914,
+      precipitation_after: 102.5622,
+      pet_after: 13.20636,
+      temperature_after: 7.810914,
+    },
+  ],
+  years: [
+    {
+      year: 2001,
+      whole: true,
+      precipitation_before: 886.4814,
+      pet_before: 693.5614,
+      temperature_before: 12.02247,
+      precipitation_after: 975.1295,
+      pet_after: 766.0715,
+      temperature_after: 14.02247,
+    },
+    {
+      year: 2002,
+      whole: true,
+      precipitation_before: 1048.54,
+      pet_before: 693.0967,
+      temperature_before: 11.97534,
+      precipitation_after: 1153.394,
+      pet_after: 765.7205,
+      temperature_after: 13.97534,
+    },
+  ],
+  trends: {},
+  tables: [
+    {
+      input: 'precip_file',
+      variable: 'precipitation',
+      file: 'climate-alternatives/warm/tables/P.txt',
+      values: 61344,
+      changed: 8418,
+      sha256_before: 'd87e35b04485472c5b98d765a263631ce08fefcda807b1a26cab936295bb91f5',
+      sha256_after: 'bad57b98dfb2381aa1e385f2851cbc8ba72472189a9aea74c9aecd8988c0cf78',
+    },
+    {
+      input: 'pet_file',
+      variable: 'pet',
+      file: 'climate-alternatives/warm/tables/PET.txt',
+      values: 40896,
+      changed: 40896,
+      sha256_before: '7748cfb71c59c74ae5a6435c74abdc65d81fdf2a7a8ee5b31c8d9ece3d1721a0',
+      sha256_after: '819334e89648d0ec52bdebe17ab8a680e65c1ec9d43f8977a978a257fcc17dda',
+    },
+  ],
+  notes: [
+    'This model has no snow in its settings, so temperature only works through evapotranspiration',
+  ],
+  limitations: [
+    'No probability belongs to this weather. It is not a projection of a climate model.',
+  ],
+} satisfies Climate
+const TREND = {
+  years: 12,
+  first_year: 2001,
+  last_year: 2012,
+  mean: 900,
+  middle: 2006.5,
+  slope: -10,
+  slope_low: -25,
+  slope_high: 5,
+  sen_slope: -9,
+  mann_kendall_p: 0.2,
+  residual_correlation: 0.1,
+  correlation_limit: 0.57,
+}
+const SERIES = {
+  kind: 'series',
+  pet: { computed: null, choices: ['ratio', 'percent', 'unchanged'] },
+  temperature: 'table',
+  snow: false,
+  years: Array.from({ length: 12 }, (_, i) => ({
+    year: 2001 + i,
+    whole: true,
+    precipitation: 950 - 10 * i,
+    pet: 600,
+    temperature: 11,
+  })),
+  months: [{ month: 1, precipitation: 80, pet: 10, temperature: 3 }],
+  trends: { precipitation: TREND, temperature: null },
+  min_years: 10,
+  normal_years: 30,
+  max_percent: 200,
+  max_degrees: 10,
+  limitations: [],
+}
+
 describe('texts and numbers of a study', () => {
   it('reads lists of subbasins', () => {
     expect(subbasinsOf('1-3, 7,')).toEqual([1, 2, 3, 7])
@@ -290,6 +445,22 @@ describe('texts and numbers of a study', () => {
     expect(readLandCover(undefined)).toBeUndefined()
     expect(() => readLandCover({ kind: 'places', config: 'x' })).toThrow(/not complete/)
     expect(() => readLandCover({ kind: 'alternative', manifest: {} })).toThrow(/not complete/)
+  })
+})
+
+describe('another weather', () => {
+  it('writes what was given', () => {
+    expect(givenText([10], '%')).toBe('+10 % in every month')
+    expect(givenText([0], '°C')).toBe('no change')
+    expect(givenText([1.5, 0, ...Array<number>(10).fill(-1)], '°C')).toMatch(
+      /^Jan \+1.5 °C, Feb no change, Mar −1 °C/,
+    )
+  })
+
+  it('refuses what is not complete', () => {
+    expect(readWeather(undefined)).toBeUndefined()
+    expect(() => readWeather({ kind: 'series' })).toThrow(/not complete/)
+    expect(() => readWeather({ kind: 'alternative', manifest: {} })).toThrow(/not complete/)
   })
 })
 
@@ -400,6 +571,12 @@ const PLACES = mapResult('landcover_places', {
 })
 const mapJob = (id: string, step: string, more = {}) =>
   job(id, { type: 'map_step', step, solver: null, config_path: PATH, ...more })
+
+const WEATHER_NOW = { landcover: undefined, climate: SERIES }
+const otherWeather = {
+  landcover: undefined,
+  climate: { kind: 'alternative', manifest: CLIMATE },
+}
 
 describe('the design of an experiment', () => {
   const PAGE = '/studies/s1/new-experiment'
@@ -546,13 +723,111 @@ describe('the design of an experiment', () => {
       title: 'Upper town',
       config_path: 'creek/run/calibrations/a/calibrated.json',
       model: 'distributed',
-      baseline_title: 'Present land cover',
+      baseline_title: 'Present',
       alternatives: [{ title: 'upper town', landcover_job_id: 'm2' }],
       points: [
         { name: 'bridge', subbasin: 3 },
         { name: 'subbasin_2', subbasin: 2 },
       ],
       calibration_job_id: 'c1',
+    })
+  })
+
+  const weatherJobs = {
+    [JOBS]: [200, [mapJob('w1', 'climate_series'), mapJob('m1', 'landcover_places')]],
+    'GET /jobs/m1/results': [200, PLACES],
+    'GET /jobs/w1/results': [200, { ...mapResult('climate_series', {}), ...WEATHER_NOW }],
+    [CALIBRATIONS]: [200, []],
+  } satisfies Parameters<typeof fakeApi>[0]
+
+  it('asks for another weather, and makes the person choose what evaporation does', async () => {
+    const asked = vi.fn<(body: unknown) => Answer>(() => [201, mapJob('w2', 'climate')])
+    start(PAGE, { ...weatherJobs, 'POST /jobs': asked })
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText(/Name of the other weather/), 'Warm summer')
+    const make = screen.getByRole('button', { name: 'Make this weather' })
+    expect(screen.getByText('Give a change that is not zero.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Temperature, °C'), '2,5')
+    expect(screen.getByText(/Give the temperature as numbers/)).toBeInTheDocument()
+    await user.click(screen.getByLabelText('Another value for each month'))
+    await user.clear(screen.getAllByLabelText('Jan')[1]!)
+    await user.type(screen.getAllByLabelText('Jul')[1]!, '2.5')
+    await user.type(screen.getAllByLabelText('Aug')[0]!, '-10')
+    expect(screen.getByText('Choose what evapotranspiration does.')).toBeInTheDocument()
+    expect(make).toBeDisabled()
+    await user.click(screen.getByLabelText(/Let the measured series follow/))
+    await user.click(make)
+    await waitFor(() => expect(asked).toHaveBeenCalled())
+    expect(asked.mock.calls[0]![0]).toMatchObject({
+      options: {
+        step: 'climate',
+        set: {
+          'climate.name': 'warm_summer',
+          'climate.method': 'change',
+          'climate.precipitation': '0,0,0,0,0,0,0,-10,0,0,0,0',
+          'climate.temperature': '0,0,0,0,0,0,2.5,0,0,0,0,0',
+          'climate.pet': 'ratio',
+        },
+      },
+    })
+  })
+
+  it('shows a trend with its uncertainty before it is removed', async () => {
+    const asked = vi.fn<(body: unknown) => Answer>(() => [201, mapJob('w2', 'climate')])
+    start(PAGE, { ...weatherJobs, 'POST /jobs': asked })
+    const user = userEvent.setup()
+    const trends = await screen.findByRole('region', { name: 'Trends' })
+    expect(within(trends).getByRole('row', { name: /^Rainfall/ })).toHaveTextContent(
+      '2001 to 2012−10−25 to +5−90.2',
+    )
+    expect(screen.getByText(/can be chance. 12 years are too few/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText(/Name of the other weather/), 'No trend')
+    await user.click(screen.getByLabelText(/The record without its trend/))
+    // Only the trend that is known can go.
+    expect(within(screen.getByLabelText('Trend to remove')).getAllByRole('option')).toHaveLength(1)
+    await user.selectOptions(screen.getByLabelText(/Year of reference/), '2005')
+    await user.click(screen.getByRole('button', { name: 'Make this weather' }))
+    await waitFor(() => expect(asked).toHaveBeenCalled())
+    expect(asked.mock.calls[0]![0]).toMatchObject({
+      options: {
+        set: {
+          'climate.method': 'detrend',
+          'climate.remove': 'precipitation',
+          'climate.reference': 2005,
+          'climate.pet': 'unchanged',
+        },
+      },
+    })
+  })
+
+  it('crosses a land cover with a weather', async () => {
+    const made = vi.fn<(body: unknown) => Answer>(() => [201, experiment([null, null])])
+    start(PAGE, {
+      ...weatherJobs,
+      [JOBS]: [
+        200,
+        [mapJob('w2', 'climate'), mapJob('m2', 'landcover'), mapJob('m1', 'landcover_places')],
+      ],
+      'GET /jobs/m2/results': [
+        200,
+        mapResult('landcover', { kind: 'alternative', manifest: COVER }),
+      ],
+      'GET /jobs/w2/results': [200, { ...mapResult('climate', {}), ...otherWeather }],
+      'POST /studies/s1/experiments': made,
+    })
+    const user = userEvent.setup()
+    expect(await screen.findByText(/Rainfall: \+10 % in every month/)).toBeInTheDocument()
+    expect(screen.getAllByText(/not a projection of a climate model/).length).toBeGreaterThan(0)
+    await user.click(await screen.findByLabelText(/Also run each land cover together/))
+    await user.type(screen.getByLabelText('Name of the experiment'), 'Both')
+    await user.click(screen.getByRole('button', { name: 'Save the experiment' }))
+    await waitFor(() => expect(made).toHaveBeenCalled())
+    expect(made.mock.calls[0]![0]).toMatchObject({
+      alternatives: [
+        { title: 'upper town', landcover_job_id: 'm2' },
+        { title: 'warm', climate_job_id: 'w2' },
+        { title: 'upper town + warm', landcover_job_id: 'm2', climate_job_id: 'w2' },
+      ],
     })
   })
 
@@ -680,6 +955,20 @@ describe('the page of a comparison', () => {
     expect(within(mine).getByText('Peaks grow.')).toBeInTheDocument()
     expect(within(mine).queryByRole('textbox')).not.toBeInTheDocument()
     expect(screen.getByLabelText(/New interpretation/)).toBeInTheDocument()
+  })
+
+  it('names the weather when that is what was planned', async () => {
+    const weather_checks = [{ name: 'weather_as_planned', passed: true, detail: 'As made.' }]
+    const told = analysis()
+    told.controlled = told.controlled.map((each) => ({ ...each, weather_checks }))
+    const planned = experiment([null, null])
+    planned.members[1] = { ...planned.members[1]!, land_cover: null, climate: CLIMATE }
+    start('/analyses/x1', {
+      'GET /analyses/x1': [200, told],
+      'GET /experiments/e1': [200, planned],
+    })
+    expect(await screen.findByText(/nothing but the planned weather differs/)).toBeInTheDocument()
+    expect(screen.getByText(/The tables of the weather are the planned ones/)).toBeInTheDocument()
   })
 
   it('warns when something else differs too', async () => {

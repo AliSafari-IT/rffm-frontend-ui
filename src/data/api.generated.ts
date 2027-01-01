@@ -480,7 +480,7 @@ export interface paths {
          * @description Plan a baseline and its alternatives. It starts nothing.
          *
          *     Each of them becomes a scenario of the project. What an experiment compares never changes, so
-         *     make another one for other land covers or points.
+         *     make another one for other changes or points.
          */
         post: operations["create_experiment"];
         delete?: never;
@@ -1126,7 +1126,7 @@ export interface components {
             params?: ("ki" | "kg" | "k_ss" | "k_ep" | "g0" | "g_max" | "t0" | "k_snow" | "k_rain" | "k_run" | "p_max" | "gws_exp" | "m7" | "m8")[] | null;
             /** Ranges */
             ranges?: {
-                [key: string]: components["schemas"]["Range"];
+                [key: string]: components["schemas"]["Range-Input"];
             } | null;
             /** Seed */
             seed?: number | null;
@@ -1182,7 +1182,7 @@ export interface components {
             params: ("ki" | "kg" | "k_ss" | "k_ep" | "g0" | "g_max" | "t0" | "k_snow" | "k_rain" | "k_run" | "p_max" | "gws_exp" | "m7" | "m8")[] | null;
             /** Ranges */
             ranges: {
-                [key: string]: components["schemas"]["Range"];
+                [key: string]: components["schemas"]["rffm_backend_api__calibration__Range"];
             } | null;
             /** Seed */
             seed: number | null;
@@ -1272,6 +1272,63 @@ export interface components {
             before_km2: number;
             /** After Km2 */
             after_km2: number;
+        };
+        /**
+         * Climate
+         * @description A change of the weather, as rffm-maps made it. It is no projection of a climate model.
+         */
+        Climate: {
+            /** Name */
+            name: string;
+            /**
+             * Identity
+             * @description Of the choices, and of the tables before and after
+             */
+            identity: string;
+            /** Generator */
+            generator: string;
+            /**
+             * Kind
+             * @description perturbed: a person gave the change. detrended: the straight line through the yearly values was removed
+             * @enum {string}
+             */
+            kind: "perturbed" | "detrended";
+            /**
+             * Recipe
+             * @description The choices. A list has one number, or one per month
+             */
+            recipe: {
+                [key: string]: string | number | number[] | null;
+            };
+            period: components["schemas"]["WeatherPeriod"];
+            /**
+             * Pet Formula
+             * @description By which evapotranspiration follows temperature. null: it does not
+             */
+            pet_formula: string | null;
+            pet_factors?: components["schemas"]["rffm_backend_api__experiments__Range"] | null;
+            rain_factors: components["schemas"]["rffm_backend_api__experiments__Range"];
+            /** @description In °C */
+            temperature_shifts: components["schemas"]["rffm_backend_api__experiments__Range"];
+            /** Change */
+            change: components["schemas"]["WeatherChange"][];
+            /** Months */
+            months: components["schemas"]["WeatherMonth"][];
+            /** Years */
+            years: components["schemas"]["WeatherYear"][];
+            /**
+             * Trends
+             * @description Only those that were removed
+             */
+            trends: {
+                [key: string]: components["schemas"]["Trend"];
+            };
+            /** Tables */
+            tables: components["schemas"]["WeatherTable"][];
+            /** Notes */
+            notes: string[];
+            /** Limitations */
+            limitations: string[];
         };
         /** CloneRequest */
         CloneRequest: {
@@ -1665,7 +1722,7 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 0.5.0
+             * @default 0.6.0
              */
             version: string;
         };
@@ -2004,11 +2061,17 @@ export interface components {
             position: number;
             /**
              * Controlled
-             * @description true: nothing but the planned land cover differs from the baseline. false: something else differs too, so the differences cannot be ascribed to the land cover. null: it cannot be told
+             * @description true: nothing but the planned land cover or weather differs from the baseline. false: something else differs too, so the differences cannot be ascribed to it. null: it cannot be told
              */
             controlled: boolean | null;
             /** Checks */
             checks: components["schemas"]["Check"][];
+            /**
+             * Weather Checks
+             * @description Only when the weather was meant to change
+             * @default []
+             */
+            weather_checks?: components["schemas"]["WeatherCheck"][];
         };
         /** MemberOut */
         MemberOut: {
@@ -2031,8 +2094,10 @@ export interface components {
             scenario_id: string;
             /** Revision */
             revision: number;
-            /** @description What changes. null for the baseline */
+            /** @description What changes in the land cover. null: nothing, as in the baseline */
             land_cover: components["schemas"]["LandCover"] | null;
+            /** @description What changes in the weather. null: nothing */
+            climate?: components["schemas"]["Climate"] | null;
             /** @description The last run that you can see. null: none yet */
             run: components["schemas"]["JobSummary"] | null;
             /**
@@ -2064,10 +2129,14 @@ export interface components {
             title: string;
             /**
              * Landcover Job Id
-             * Format: uuid
              * @description A finished job of the type `map_step` with the step `landcover`
              */
-            landcover_job_id: string;
+            landcover_job_id?: string | null;
+            /**
+             * Climate Job Id
+             * @description The same with the step `climate`. An alternative needs one of the two. With both, its land cover and its weather differ from the baseline
+             */
+            climate_job_id?: string | null;
         };
         /**
          * NewAnalysis
@@ -2651,7 +2720,7 @@ export interface components {
             next: string | null;
         };
         /** Range */
-        Range: {
+        "Range-Input": {
             /** Lower */
             lower: number;
             /** Upper */
@@ -3396,6 +3465,56 @@ export interface components {
             /** Area Km2 */
             area_km2: number;
         };
+        /**
+         * Trend
+         * @description The straight line that was removed, per year, and what two other methods say of it.
+         */
+        Trend: {
+            /** Years */
+            years: number;
+            /** First Year */
+            first_year: number;
+            /** Last Year */
+            last_year: number;
+            /** Mean */
+            mean: number;
+            /**
+             * Slope
+             * @description Least squares
+             */
+            slope: number;
+            /**
+             * Slope Low
+             * @description Lower end of its 95 % confidence interval
+             */
+            slope_low: number;
+            /** Slope High */
+            slope_high: number;
+            /**
+             * Sen Slope
+             * @description Of Theil and Sen
+             */
+            sen_slope: number;
+            /** Sen Low */
+            sen_low: number;
+            /** Sen High */
+            sen_high: number;
+            /**
+             * Mann Kendall P
+             * @description Of the two-sided test of Mann and Kendall
+             */
+            mann_kendall_p: number;
+            /**
+             * Residual Correlation
+             * @description Of a year with the year before
+             */
+            residual_correlation: number;
+            /**
+             * Level At Reference
+             * @description Of the line in the year of reference
+             */
+            level_at_reference: number;
+        };
         /** UserOut */
         UserOut: {
             /**
@@ -3425,6 +3544,145 @@ export interface components {
              * @description What only the computer can find out
              */
             not_checked: ("files" | "model_support")[];
+        };
+        /**
+         * WeatherChange
+         * @description Over the whole record, as mean of the basin.
+         */
+        WeatherChange: {
+            /**
+             * Variable
+             * @enum {string}
+             */
+            variable: "precipitation" | "pet" | "temperature";
+            /** Unit */
+            unit: string;
+            /** Before */
+            before: number;
+            /** After */
+            after: number;
+            /** Difference */
+            difference: number;
+            /** Percent */
+            percent: number | null;
+        };
+        /** WeatherCheck */
+        WeatherCheck: {
+            /**
+             * Name
+             * @description Known: only_planned_inputs_differ, which takes the place of only_land_cover_differs when the weather changes, and weather_as_planned
+             */
+            name: string;
+            /**
+             * Passed
+             * @description null: it cannot be told
+             */
+            passed: boolean | null;
+            /** Detail */
+            detail: string;
+        };
+        /** WeatherMonth */
+        WeatherMonth: {
+            /**
+             * Precipitation Before
+             * @description Rainfall in mm, mean of the basin
+             */
+            precipitation_before: number;
+            /** Precipitation After */
+            precipitation_after: number;
+            /**
+             * Pet Before
+             * @description Potential evapotranspiration in mm
+             */
+            pet_before: number;
+            /** Pet After */
+            pet_after: number;
+            /**
+             * Temperature Before
+             * @description In °C. null: not known
+             */
+            temperature_before: number | null;
+            /** Temperature After */
+            temperature_after: number | null;
+            /** Month */
+            month: number;
+        };
+        /** WeatherPeriod */
+        WeatherPeriod: {
+            /**
+             * First Step
+             * Format: date-time
+             */
+            first_step: string;
+            /**
+             * Last Step
+             * Format: date-time
+             */
+            last_step: string;
+            /** Dt Hours */
+            dt_hours: number;
+            /** Steps */
+            steps: number;
+        };
+        /** WeatherTable */
+        WeatherTable: {
+            /**
+             * Input
+             * @enum {string}
+             */
+            input: "precip_file" | "pet_file" | "temp_file";
+            /**
+             * Variable
+             * @enum {string}
+             */
+            variable: "precipitation" | "pet" | "temperature";
+            /**
+             * File
+             * @description From the folder of the map project
+             */
+            file: string;
+            /**
+             * Changed
+             * @description Values that changed
+             */
+            changed: number;
+            /** Values */
+            values: number;
+            /** Sha256 Before */
+            sha256_before: string;
+            /** Sha256 After */
+            sha256_after: string;
+        };
+        /** WeatherYear */
+        WeatherYear: {
+            /**
+             * Precipitation Before
+             * @description Rainfall in mm, mean of the basin
+             */
+            precipitation_before: number;
+            /** Precipitation After */
+            precipitation_after: number;
+            /**
+             * Pet Before
+             * @description Potential evapotranspiration in mm
+             */
+            pet_before: number;
+            /** Pet After */
+            pet_after: number;
+            /**
+             * Temperature Before
+             * @description In °C. null: not known
+             */
+            temperature_before: number | null;
+            /** Temperature After */
+            temperature_after: number | null;
+            /** Year */
+            year: number;
+            /**
+             * Whole
+             * @description Whether the record has every step of this calendar year
+             */
+            whole: boolean;
         };
         /** Year */
         Year: {
@@ -3457,6 +3715,20 @@ export interface components {
              */
             peak_time: string;
         };
+        /** Range */
+        rffm_backend_api__calibration__Range: {
+            /** Lower */
+            lower: number;
+            /** Upper */
+            upper: number;
+        };
+        /** Range */
+        rffm_backend_api__experiments__Range: {
+            /** Lowest */
+            lowest: number;
+            /** Highest */
+            highest: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -3484,7 +3756,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "status": "ok",
-                     *       "version": "0.5.0"
+                     *       "version": "0.6.0"
                      *     }
                      */
                     "application/json": components["schemas"]["Health"];

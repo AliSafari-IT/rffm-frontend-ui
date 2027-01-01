@@ -151,6 +151,8 @@ const OTHER_STEPS: Record<string, string> = {
   look: 'Reading the project',
   landcover_places: 'Reading the land cover',
   landcover: 'Making another land cover',
+  climate_series: 'Reading the weather',
+  climate: 'Making another weather',
 }
 
 const nameOfStep = (job: ModelRun, project: Project['project']) =>

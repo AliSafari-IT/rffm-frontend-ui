@@ -70,8 +70,8 @@ export const GUIDE_PAGES: GuidePage[] = [
   },
   {
     slug: 'experiments',
-    title: 'Study a land-use change',
-    about: 'Compare the floods of one model under the present and another land cover.',
+    title: 'Study a change of land or climate',
+    about: 'Compare the floods of one model with another land cover or another weather.',
     part: 'User guide',
   },
   {
