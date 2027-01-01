@@ -108,6 +108,7 @@ function start(path: string, answers: Parameters<typeof fakeApi>[0] = {}) {
     'GET /projects?limit=100&archived=false&mine=true': list(PROJECT),
     'GET /projects/p1': [200, PROJECT],
     'GET /projects/p1/scenarios?limit=100&archived=false': list(SCENARIO),
+    'GET /projects/p1/studies?limit=100&archived=false': list(),
     'GET /projects/p1/boundary-files?limit=100': list(FILE),
     'POST /scenarios/validate': [200, { valid: true, problems: [], not_checked: ['files'] }],
     'GET /scenarios/s1': [200, { ...SCENARIO, latest: revision(1) }],

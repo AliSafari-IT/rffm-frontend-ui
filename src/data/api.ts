@@ -2,6 +2,17 @@ import createClient from 'openapi-fetch'
 import { API_BASE_URL } from '../config'
 import type { components, paths } from './api.generated'
 import type { Choices } from './mapSteps'
+import type {
+  Analysis,
+  Experiment,
+  NewAnalysis,
+  NewExperiment,
+  NewNote,
+  Note,
+  Study,
+  StudyChange,
+  StudyDetail,
+} from './studies'
 
 /** Of the access to model runs. An admin approves it. */
 export type AccessStatus = 'none' | 'pending' | 'approved' | 'rejected' | 'suspended' | 'revoked'
@@ -369,6 +380,8 @@ const CHECKS_PAGE = 100
 
 const byProject = (id: string) => ({ path: { project_id: id } })
 const byScenario = (id: string) => ({ path: { scenario_id: id } })
+const byStudy = (id: string) => ({ path: { study_id: id } })
+const byExperiment = (id: string) => ({ path: { experiment_id: id } })
 const byFile = (id: string) => ({ path: { file_id: id } })
 
 /** Every page of a list. */
@@ -592,6 +605,65 @@ export const api = {
     ),
   deleteBoundaryFile: (id: string) =>
     answer(client.DELETE('/boundary-files/{file_id}', { params: byFile(id) })),
+  studies: (projectId: string, archived: boolean): Promise<Study[]> =>
+    everything((page) =>
+      answer(
+        client.GET('/projects/{project_id}/studies', {
+          params: { ...byProject(projectId), query: { ...page, archived } },
+        }),
+      ),
+    ),
+  createStudy: (projectId: string, title: string, question: string): Promise<Study> =>
+    answer(
+      client.POST('/projects/{project_id}/studies', {
+        params: byProject(projectId),
+        body: { title, question },
+      }),
+    ),
+  study: (id: string): Promise<StudyDetail> =>
+    answer(client.GET('/studies/{study_id}', { params: byStudy(id) })),
+  changeStudy: (id: string, body: StudyChange): Promise<Study> =>
+    answer(
+      client.PATCH('/studies/{study_id}', {
+        params: byStudy(id),
+        body,
+        headers: { 'Content-Type': 'application/merge-patch+json' },
+      }),
+    ),
+  deleteStudy: (id: string) =>
+    answer(client.DELETE('/studies/{study_id}', { params: byStudy(id) })),
+  addNote: (studyId: string, body: NewNote): Promise<Note> =>
+    answer(client.POST('/studies/{study_id}/notes', { params: byStudy(studyId), body })),
+  withdrawNote: (studyId: string, noteId: string): Promise<Note> =>
+    answer(
+      client.POST('/studies/{study_id}/notes/{note_id}/withdraw', {
+        params: { path: { study_id: studyId, note_id: noteId } },
+      }),
+    ),
+  createExperiment: (studyId: string, body: NewExperiment): Promise<Experiment> =>
+    answer(client.POST('/studies/{study_id}/experiments', { params: byStudy(studyId), body })),
+  experiment: (id: string): Promise<Experiment> =>
+    answer(client.GET('/experiments/{experiment_id}', { params: byExperiment(id) })),
+  /** Starts what has no finished or running run yet, so asking twice does no harm. */
+  runExperiment: (id: string): Promise<Experiment> =>
+    answer(client.POST('/experiments/{experiment_id}/runs', { params: byExperiment(id) })),
+  analyse: (id: string, body: NewAnalysis): Promise<Analysis> =>
+    answer(
+      client.POST('/experiments/{experiment_id}/analyses', { params: byExperiment(id), body }),
+    ),
+  analysis: (id: string): Promise<Analysis> =>
+    answer(client.GET('/analyses/{analysis_id}', { params: { path: { analysis_id: id } } })),
+  /** The finished calibrations of one basin, the newest first. */
+  calibrationsOf: async (configPath: string): Promise<ModelRun[]> =>
+    (
+      await answer(
+        client.GET('/jobs', {
+          params: {
+            query: { type: 'calibrate_basin', mine: true, limit: 100, config_path: configPath },
+          },
+        }),
+      )
+    ).filter((run) => run.status === 'succeeded'),
   stopSearch: (id: string) => runAnswer(client.POST('/jobs/{job_id}/stop', job(id))),
   cancelRun: (id: string) => runAnswer(client.POST('/jobs/{job_id}/cancel', job(id))),
   /** The page that opens the file checks what is in it. */
@@ -605,6 +677,9 @@ export const isAdmin = (user: User) => user.roles.includes('admin')
 export const isModeler = (user: User) => user.roles.includes('modeler')
 
 export const resultsUrl = (id: string) => `${API_BASE_URL}/jobs/${encodeURIComponent(id)}/results`
+
+export const analysisFileUrl = (id: string, name: string) =>
+  `${API_BASE_URL}/analyses/${encodeURIComponent(id)}/files/${name}`
 
 export const boundaryFileUrl = (id: string) =>
   `${API_BASE_URL}/boundary-files/${encodeURIComponent(id)}/content`

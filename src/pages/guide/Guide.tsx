@@ -21,6 +21,7 @@ import { Privacy } from './Privacy'
 import { Problems } from './Problems'
 import { Results } from './Results'
 import { Scenarios } from './Scenarios'
+import { Experiments } from './Experiments'
 import { Scores } from './Scores'
 import { YourData } from './YourData'
 
@@ -35,6 +36,7 @@ const TEXTS: Record<string, ComponentType> = {
   results: Results,
   'flood-map': FloodMap,
   scenarios: Scenarios,
+  experiments: Experiments,
   problems: Problems,
   model: Model,
   parameters: Parameters,

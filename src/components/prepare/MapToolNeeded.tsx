@@ -32,6 +32,17 @@ export function MapToolNeeded({ computers }: { computers: Computer[] }) {
   )
 }
 
+/** The map tool does not know the steps of an experiment yet. */
+export const MapToolForExperiments = () => (
+  <div className="note">
+    <p>
+      <strong>Your map tool is too old for this.</strong> Update it and the runner with these lines,
+      and try again.
+    </p>
+    <pre className="code">{INSTALL}</pre>
+  </div>
+)
+
 /** The project was last read by a map tool from before the days of the series. */
 export const MapToolOld = () => (
   <details className="note">

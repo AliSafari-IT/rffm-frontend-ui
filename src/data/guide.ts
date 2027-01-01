@@ -69,6 +69,12 @@ export const GUIDE_PAGES: GuidePage[] = [
     part: 'User guide',
   },
   {
+    slug: 'experiments',
+    title: 'Study a land-use change',
+    about: 'Compare the floods of one model under the present and another land cover.',
+    part: 'User guide',
+  },
+  {
     slug: 'problems',
     title: 'When something goes wrong',
     about: 'Messages you can meet, what they mean and what to do.',

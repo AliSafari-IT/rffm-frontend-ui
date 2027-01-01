@@ -174,7 +174,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Project
-         * @description Delete an empty project: one without scenarios and uploaded files.
+         * @description Delete an empty project: one without scenarios, studies and uploaded files.
          *
          *     Archive any other, so that the origin of its results stays known. The files on the computer
          *     stay.
@@ -366,6 +366,230 @@ export interface paths {
          *     Sending the same `Idempotency-Key` again within a day returns the first job and starts nothing.
          */
         post: operations["run_scenario"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/studies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Studies
+         * @description List the studies of a project, the last changed first and then by id.
+         */
+        get: operations["list_studies"];
+        put?: never;
+        /**
+         * Create Study
+         * @description Create a study in a project.
+         */
+        post: operations["create_study"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studies/{study_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View Study
+         * @description Show a study with its notes and the names of its experiments.
+         */
+        get: operations["view_study"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Study
+         * @description Delete a study without experiments, with its notes. Archive any other.
+         */
+        delete: operations["delete_study"];
+        options?: never;
+        head?: never;
+        /**
+         * Change Study
+         * @description Change the title or the question, or archive it, with a JSON merge patch (RFC 7396).
+         */
+        patch: operations["change_study"];
+        trace?: never;
+    };
+    "/api/studies/{study_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Note
+         * @description Write down a hypothesis, an assumption, an interpretation or a limitation.
+         *
+         *     The text can never be changed. Withdraw it, and write another one.
+         */
+        post: operations["add_note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studies/{study_id}/notes/{note_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Note
+         * @description Mark a note as no longer valid. It stays in the study and in its reports.
+         */
+        post: operations["withdraw_note"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studies/{study_id}/experiments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Experiment
+         * @description Plan a baseline and its alternatives. It starts nothing.
+         *
+         *     Each of them becomes a scenario of the project. What an experiment compares never changes, so
+         *     make another one for other land covers or points.
+         */
+        post: operations["create_experiment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/{experiment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View Experiment
+         * @description Show an experiment, and how far its runs are.
+         */
+        get: operations["view_experiment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/{experiment_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run Experiment
+         * @description Run every model that has no finished, running or waiting run yet.
+         *
+         *     Asking again is safe: it only starts what is missing, and what failed or was cancelled. When a
+         *     limit is reached halfway, the runs that were queued stay, and the next request goes on.
+         */
+        post: operations["run_experiment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/experiments/{experiment_id}/analyses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analyse Experiment
+         * @description Compare the last finished run of each alternative with that of the baseline.
+         *
+         *     The answer is stored and never changes. docs/experiments.md defines every number.
+         */
+        post: operations["analyse_experiment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analyses/{analysis_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * View Analysis
+         * @description Show a comparison. It never changes.
+         */
+        get: operations["view_analysis"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analyses/{analysis_id}/files/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Analysis File
+         * @description Download a comparison: a report, everything about the experiment, or a table.
+         *
+         *     The report keeps apart what was calculated, and what the person expected or concluded.
+         */
+        get: operations["download_analysis_file"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -655,6 +879,78 @@ export interface components {
              */
             sha256: string;
         };
+        /** AnalysisName */
+        AnalysisName: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * AnalysisOut
+         * @description Calculated values only. What a person concludes from them is a note of the study.
+         */
+        AnalysisOut: {
+            /** Algorithm */
+            algorithm: string;
+            settings: components["schemas"]["NewAnalysis"];
+            /** Runs */
+            runs: components["schemas"]["ComparedRun"][];
+            /**
+             * Controlled
+             * @description One entry per alternative
+             */
+            controlled: components["schemas"]["MemberChecks"][];
+            /**
+             * Evidence Fits
+             * @description Whether the baseline that ran has the parameters that were calibrated. null: there is no calibration to compare with
+             */
+            evidence_fits: boolean | null;
+            /** Points */
+            points: components["schemas"]["PointComparison"][];
+            /** Limitations */
+            limitations: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Experiment Id
+             * Format: uuid
+             */
+            experiment_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+        };
+        /** AnnualMaxima */
+        AnnualMaxima: {
+            /** Years */
+            years: components["schemas"]["Year"][];
+            /**
+             * Left Out
+             * @description Water years that the period does not cover whole
+             */
+            left_out: number[];
+            /** Average */
+            average: (components["schemas"]["YearlyAverage"] | null)[];
+            /** Ranked */
+            ranked: components["schemas"]["RankedMaximum"][][];
+        };
         /**
          * Area
          * @description Where the project is. The maps themselves stay on the computer.
@@ -890,6 +1186,87 @@ export interface components {
              */
             fingerprint: string | null;
         };
+        /** Change */
+        Change: {
+            /** Value */
+            value: number;
+            /**
+             * Difference
+             * @description From the baseline
+             */
+            difference: number;
+            /**
+             * Percent
+             * @description Of the baseline. null when that is zero
+             */
+            percent: number | null;
+        };
+        /** Changed */
+        Changed: {
+            /** Cells */
+            cells: number;
+            /** Area Km2 */
+            area_km2: number;
+            /** Percent Of Selection */
+            percent_of_selection: number;
+            /** Percent Of Catchment */
+            percent_of_catchment: number;
+            /** Subbasins */
+            subbasins: number[];
+        };
+        /** ChangedMap */
+        ChangedMap: {
+            /** Name */
+            name: string;
+            /** Title */
+            title: string;
+            /** Unit */
+            unit: string;
+            /** Cells */
+            cells: number;
+            /**
+             * Outside
+             * @description Cells outside the chosen subbasins that change as well
+             */
+            outside: number;
+            /**
+             * Mean Before
+             * @description Over the chosen subbasins
+             */
+            mean_before: number | null;
+            /** Mean After */
+            mean_after: number | null;
+            /** Sha256 Before */
+            sha256_before: string;
+            /** Sha256 After */
+            sha256_after: string;
+        };
+        /** Check */
+        Check: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "inputs_known" | "only_land_cover_differs" | "land_cover_as_planned" | "same_settings" | "same_time";
+            /**
+             * Passed
+             * @description null: it cannot be told
+             */
+            passed: boolean | null;
+            /** Detail */
+            detail: string;
+        };
+        /** ClassArea */
+        ClassArea: {
+            /** Number */
+            number: number;
+            /** Name */
+            name: string | null;
+            /** Before Km2 */
+            before_km2: number;
+            /** After Km2 */
+            after_km2: number;
+        };
         /** CloneRequest */
         CloneRequest: {
             /** Title */
@@ -904,6 +1281,71 @@ export interface components {
              * @description Left out: the same project
              */
             project_id?: string | null;
+        };
+        /** ComparedPeriod */
+        ComparedPeriod: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Steps */
+            steps: number;
+            measures: components["schemas"]["PeriodMeasures"];
+        };
+        /** ComparedRun */
+        ComparedRun: {
+            /** Position */
+            position: number;
+            /** Title */
+            title: string;
+            /**
+             * Scenario Id
+             * Format: uuid
+             */
+            scenario_id: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Results Sha256 */
+            results_sha256: string;
+            /**
+             * Model
+             * @description Name, version and kind of the model
+             */
+            model: string;
+            /** Generator */
+            generator: string | null;
+            /**
+             * Runner
+             * @description Version of the runner
+             */
+            runner: string | null;
+            /**
+             * Inputs
+             * @description SHA-256 of every file that the model read
+             */
+            inputs: {
+                [key: string]: string;
+            };
+            /**
+             * Balance Mm
+             * @description Water balance of the whole run, with its warm-up
+             */
+            balance_mm: {
+                [key: string]: number | null;
+            };
         };
         /** ConfigToCheck */
         ConfigToCheck: {
@@ -948,6 +1390,102 @@ export interface components {
             crs: string | null;
         };
         /**
+         * Evidence
+         * @description How well the baseline follows measured flow, from the calibration that made it.
+         */
+        Evidence: {
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Objective */
+            objective: string | null;
+            /**
+             * Model
+             * @description distributed or semi
+             */
+            model: string | null;
+            /** Calibration Period */
+            calibration_period: string[] | null;
+            /** Calibration */
+            calibration: {
+                [key: string]: number | null;
+            } | null;
+            /** Validation Period */
+            validation_period: string[] | null;
+            /**
+             * Validation
+             * @description null: the model was never compared with flow that it was not fitted to
+             */
+            validation: {
+                [key: string]: number | null;
+            } | null;
+            /**
+             * Parameters
+             * @description Of the calibrated model
+             */
+            parameters: {
+                [key: string]: number;
+            };
+        };
+        /** ExperimentName */
+        ExperimentName: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** ExperimentOut */
+        ExperimentOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Study Id
+             * Format: uuid
+             */
+            study_id: string;
+            /** Title */
+            title: string;
+            /** Config Path */
+            config_path: string;
+            /** Points */
+            points: components["schemas"]["Point"][];
+            /** @description null: the baseline was not evaluated */
+            evidence: components["schemas"]["Evidence"] | null;
+            /**
+             * Members
+             * @description The baseline first
+             */
+            members: components["schemas"]["MemberOut"][];
+            /**
+             * Analyses
+             * @description The newest first
+             */
+            analyses: components["schemas"]["AnalysisName"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+        };
+        /**
          * FieldError
          * @description One thing that is wrong in a request.
          */
@@ -964,6 +1502,59 @@ export interface components {
             loc: (string | number)[];
             /** Msg */
             msg: string;
+        };
+        /** Flood */
+        Flood: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Runs */
+            runs: components["schemas"]["FloodInRun"][];
+        };
+        /** FloodAverage */
+        FloodAverage: {
+            /** Events */
+            events: number;
+            /** Peak Difference M3S */
+            peak_difference_m3s: number;
+            /** Peak Percent Median */
+            peak_percent_median: number | null;
+            /** Peak Higher */
+            peak_higher: number;
+            /** Peak Lower */
+            peak_lower: number;
+            /** Shift Hours Median */
+            shift_hours_median: number | null;
+            /** Volume Difference M3 */
+            volume_difference_m3: number;
+            /** Volume Percent Median */
+            volume_percent_median: number | null;
+        };
+        /** FloodInRun */
+        FloodInRun: {
+            peak_m3s: components["schemas"]["Change"];
+            /**
+             * Peak Time
+             * Format: date-time
+             * @description The step with the highest flow, as the results name it
+             */
+            peak_time: string;
+            /**
+             * Peak Shift Hours
+             * @description Later than in the baseline. Below zero: earlier
+             */
+            peak_shift_hours: number;
+            /** @description All flow in the window, also the baseflow */
+            volume_m3: components["schemas"]["Change"];
+            /** Above Threshold */
+            above_threshold: boolean;
         };
         /**
          * FloodModel
@@ -992,6 +1583,18 @@ export interface components {
             /** Problem */
             problem: string | null;
         };
+        /** Floods */
+        Floods: {
+            /** Windows */
+            windows: components["schemas"]["Flood"][];
+            /**
+             * Cut Off
+             * @description Left out, because the period starts or ends during them
+             */
+            cut_off: number;
+            /** Average */
+            average: (components["schemas"]["FloodAverage"] | null)[];
+        };
         /**
          * FoundInflow
          * @description River flow that a run of WetSpa made for a flood model. The flow itself is not sent.
@@ -1016,6 +1619,15 @@ export interface components {
             /** Gauges */
             gauges: string[];
         };
+        /** Frequency */
+        Frequency: {
+            /** Events */
+            events: number;
+            /** Per Year */
+            per_year: number;
+            /** Difference */
+            difference: number;
+        };
         /** Health */
         Health: {
             /**
@@ -1026,7 +1638,7 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 0.3.0
+             * @default 0.4.0
              */
             version: string;
         };
@@ -1198,6 +1810,37 @@ export interface components {
             needs_newer_runner: boolean;
         };
         JsonValue: unknown;
+        /**
+         * LandCover
+         * @description A change of the land cover, as rffm-maps made it.
+         */
+        LandCover: {
+            /** Name */
+            name: string;
+            /**
+             * Identity
+             * @description Of the choices, the maps and the model it came from
+             */
+            identity: string;
+            /** Generator */
+            generator: string;
+            /** Recipe */
+            recipe: {
+                [key: string]: string | number | boolean | number[] | null;
+            };
+            selection: components["schemas"]["Selection"];
+            change: components["schemas"]["Changed"];
+            /** Transitions */
+            transitions: components["schemas"]["Transition"][];
+            /** Classes */
+            classes: components["schemas"]["ClassArea"][];
+            /** Maps */
+            maps: components["schemas"]["ChangedMap"][];
+            /** Notes */
+            notes: string[];
+            /** Limitations */
+            limitations: string[];
+        };
         /** MapFolder */
         "MapFolder-Output": {
             /** Path */
@@ -1323,6 +1966,49 @@ export interface components {
              */
             maps: string[];
         };
+        /** MemberChecks */
+        MemberChecks: {
+            /** Position */
+            position: number;
+            /**
+             * Controlled
+             * @description true: nothing but the planned land cover differs from the baseline. false: something else differs too, so the differences cannot be ascribed to the land cover. null: it cannot be told
+             */
+            controlled: boolean | null;
+            /** Checks */
+            checks: components["schemas"]["Check"][];
+        };
+        /** MemberOut */
+        MemberOut: {
+            /**
+             * Position
+             * @description 0 is the baseline
+             */
+            position: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "baseline" | "alternative";
+            /** Title */
+            title: string;
+            /**
+             * Scenario Id
+             * Format: uuid
+             */
+            scenario_id: string;
+            /** Revision */
+            revision: number;
+            /** @description What changes. null for the baseline */
+            land_cover: components["schemas"]["LandCover"] | null;
+            /** @description The last run that you can see. null: none yet */
+            run: components["schemas"]["JobSummary"] | null;
+            /**
+             * Attempts
+             * @description How many runs there were
+             */
+            attempts: number;
+        };
         /** ModelerRole */
         ModelerRole: {
             /** Modeler */
@@ -1339,6 +2025,61 @@ export interface components {
             observed_m3s: (number | null)[];
             /** Simulated M3S */
             simulated_m3s: (number | null)[];
+        };
+        /** NewAlternative */
+        NewAlternative: {
+            /** Title */
+            title: string;
+            /**
+             * Landcover Job Id
+             * Format: uuid
+             * @description A finished job of the type `map_step` with the step `landcover`
+             */
+            landcover_job_id: string;
+        };
+        /**
+         * NewAnalysis
+         * @description How to compare. The same for every run and every point.
+         */
+        NewAnalysis: {
+            /**
+             * Warmup Days
+             * @description Left out at the start of every run, because the first storages are a guess
+             */
+            warmup_days: number;
+            /**
+             * Threshold Quantile
+             * @description A flood is above this quantile of the flow of the baseline at the same point
+             * @default 0.95
+             */
+            threshold_quantile?: number;
+            /**
+             * Separation Hours
+             * @description Floods that are closer together are one
+             * @default 72
+             */
+            separation_hours?: number;
+            /**
+             * Water Year Month
+             * @description Month in which a water year begins
+             * @default 10
+             */
+            water_year_month?: number;
+            /**
+             * Time Label
+             * @description What a time in the input tables of the model names: the start of its step, as rffm-maps writes them, or its end. The results do not tell it
+             * @default start
+             * @enum {string}
+             */
+            time_label?: "start" | "end";
+            /**
+             * Thresholds
+             * @description In m3/s by point, instead of the quantile
+             * @default {}
+             */
+            thresholds?: {
+                [key: string]: number;
+            };
         };
         NewBoundaryFile: components["schemas"]["NewDischarge"] | components["schemas"]["NewWaterLevel"] | components["schemas"]["NewInflowFile"];
         /** NewCalibration */
@@ -1379,6 +2120,40 @@ export interface components {
              * @constant
              */
             unit: "m3/s";
+        };
+        /** NewExperiment */
+        NewExperiment: {
+            /** Title */
+            title: string;
+            /**
+             * Config Path
+             * @description The settings file of the baseline, such as the `calibrated.json` of a calibration. Every model of the experiment starts from it
+             */
+            config_path: string;
+            /**
+             * Model
+             * @default distributed
+             * @enum {string}
+             */
+            model?: "distributed" | "semi";
+            /**
+             * Baseline Title
+             * @default Baseline
+             */
+            baseline_title?: string;
+            /** Alternatives */
+            alternatives: components["schemas"]["NewAlternative"][];
+            /**
+             * Points
+             * @description Outlets of subbasins to compare, besides the outlet of the basin
+             * @default []
+             */
+            points?: components["schemas"]["Point"][];
+            /**
+             * Calibration Job Id
+             * @description A finished job of the type `calibrate_basin` that made the settings file. Left out: the baseline counts as not evaluated
+             */
+            calibration_job_id?: string | null;
         };
         /**
          * NewInflowFile
@@ -1427,6 +2202,22 @@ export interface components {
              */
             type: "run_model";
             config: components["schemas"]["RunConfig-Input"];
+        };
+        /** NewNote */
+        NewNote: {
+            /**
+             * Kind
+             * @description hypothesis: what the person expects. assumption: what is taken for granted. interpretation: what the person concludes. limitation: what the study cannot tell
+             * @enum {string}
+             */
+            kind: "hypothesis" | "assumption" | "interpretation" | "limitation";
+            /** Text */
+            text: string;
+            /**
+             * Experiment Id
+             * @description Left out: about the whole study
+             */
+            experiment_id?: string | null;
         };
         /** NewProject */
         NewProject: {
@@ -1487,6 +2278,16 @@ export interface components {
              */
             revision: number;
         };
+        /** NewStudy */
+        NewStudy: {
+            /** Title */
+            title: string;
+            /**
+             * Question
+             * @description What the study wants to find out
+             */
+            question: string;
+        };
         /**
          * NewWaterLevel
          * @description The water level at one place, from a CSV file with the columns time and value.
@@ -1510,6 +2311,38 @@ export interface components {
              */
             vertical_datum: string;
         };
+        /** NoteOut */
+        NoteOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "hypothesis" | "assumption" | "interpretation" | "limitation";
+            /** Text */
+            text: string;
+            /** Experiment Id */
+            experiment_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            /**
+             * Withdrawn At
+             * @description The person no longer stands by it
+             */
+            withdrawn_at: string | null;
+        };
         /** Period */
         Period: {
             /** Start */
@@ -1519,6 +2352,29 @@ export interface components {
              * @description This day is included
              */
             end: string;
+        };
+        /**
+         * PeriodMeasures
+         * @description A list has one entry per run, the baseline first.
+         */
+        PeriodMeasures: {
+            /** Mean M3S */
+            mean_m3s: components["schemas"]["Change"][];
+            /** Max M3S */
+            max_m3s: components["schemas"]["Change"][];
+            /** Volume M3 */
+            volume_m3: components["schemas"]["Change"][];
+            /** Q05 M3S */
+            q05_m3s: components["schemas"]["Change"][];
+            /** Q50 M3S */
+            q50_m3s: components["schemas"]["Change"][];
+            /** Q95 M3S */
+            q95_m3s: components["schemas"]["Change"][];
+            /**
+             * Hours Above
+             * @description Hours above the threshold
+             */
+            hours_above: components["schemas"]["Change"][];
         };
         /** PersonOut */
         PersonOut: {
@@ -1542,6 +2398,35 @@ export interface components {
              * @description What the person wrote with the request for access
              */
             message: string | null;
+        };
+        /** Point */
+        Point: {
+            /** Name */
+            name: string;
+            /** Subbasin */
+            subbasin: number;
+        };
+        /** PointComparison */
+        PointComparison: {
+            /** Name */
+            name: string;
+            /**
+             * Subbasin
+             * @description null: the outlet of the basin
+             */
+            subbasin: number | null;
+            /** Threshold M3S */
+            threshold_m3s: number;
+            /**
+             * Threshold From
+             * @enum {string}
+             */
+            threshold_from: "quantile" | "given";
+            period: components["schemas"]["ComparedPeriod"];
+            events: components["schemas"]["Floods"];
+            /** Frequency */
+            frequency: components["schemas"]["Frequency"][];
+            annual_maxima: components["schemas"]["AnnualMaxima"];
         };
         /**
          * Problem
@@ -1739,6 +2624,13 @@ export interface components {
             lower: number;
             /** Upper */
             upper: number;
+        };
+        /** RankedMaximum */
+        RankedMaximum: {
+            /** Return Period Years */
+            return_period_years: number;
+            /** Peak M3S */
+            peak_m3s: number;
         };
         /**
          * ResultsFile
@@ -2112,6 +3004,15 @@ export interface components {
             updated_at: string;
             latest: components["schemas"]["RevisionOut"];
         };
+        /** Selection */
+        Selection: {
+            /** Subbasins */
+            subbasins: number[];
+            /** Cells */
+            cells: number;
+            /** Area Km2 */
+            area_km2: number;
+        };
         /** Sensitivity */
         "Sensitivity-Output": {
             /**
@@ -2297,6 +3198,93 @@ export interface components {
              */
             experimental: string[];
         };
+        /** StudyChange */
+        StudyChange: {
+            /** Title */
+            title?: string;
+            /** Question */
+            question?: string;
+            /** Archived */
+            archived?: boolean;
+        };
+        /** StudyDetail */
+        StudyDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Title */
+            title: string;
+            /** Question */
+            question: string;
+            /** Archived */
+            archived: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Notes
+             * @description The oldest first
+             */
+            notes: components["schemas"]["NoteOut"][];
+            /**
+             * Experiments
+             * @description The newest first
+             */
+            experiments: components["schemas"]["ExperimentName"][];
+        };
+        /** StudyOut */
+        StudyOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Title */
+            title: string;
+            /** Question */
+            question: string;
+            /** Archived */
+            archived: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** StudyPage */
+        StudyPage: {
+            /** Items */
+            items: components["schemas"]["StudyOut"][];
+            /**
+             * Next
+             * @description For `after`. null: this was the last page
+             */
+            next: string | null;
+        };
         /**
          * TimeWindow
          * @description The simulated period, on the clock of the input data.
@@ -2314,6 +3302,17 @@ export interface components {
              * @description End of the last time step
              */
             end: string;
+        };
+        /** Transition */
+        Transition: {
+            /** From */
+            from: number;
+            /** To */
+            to: number;
+            /** Cells */
+            cells: number;
+            /** Area Km2 */
+            area_km2: number;
         };
         /** UserOut */
         UserOut: {
@@ -2345,6 +3344,37 @@ export interface components {
              */
             not_checked: ("files" | "model_support")[];
         };
+        /** Year */
+        Year: {
+            /**
+             * Year
+             * @description The calendar year in which the water year ends
+             */
+            year: number;
+            /** Runs */
+            runs: components["schemas"]["YearlyMaximum"][];
+        };
+        /** YearlyAverage */
+        YearlyAverage: {
+            /** Years */
+            years: number;
+            mean_m3s: components["schemas"]["Change"];
+            /** Difference Median M3S */
+            difference_median_m3s: number;
+            /** Higher */
+            higher: number;
+            /** Lower */
+            lower: number;
+        };
+        /** YearlyMaximum */
+        YearlyMaximum: {
+            peak_m3s: components["schemas"]["Change"];
+            /**
+             * Peak Time
+             * Format: date-time
+             */
+            peak_time: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -2372,7 +3402,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "status": "ok",
-                     *       "version": "0.3.0"
+                     *       "version": "0.4.0"
                      *     }
                      */
                     "application/json": components["schemas"]["Health"];
@@ -3509,7 +4539,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description `not_empty`: The project still has scenarios or uploaded files */
+            /** @description `not_empty`: The project still has scenarios, studies or uploaded files */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4176,7 +5206,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description `has_runs`: The scenario has runs, whose origin must stay known */
+            /** @description `has_runs`: The scenario has runs, whose origin must stay known. `in_experiment`: An experiment names the scenario, so it must stay */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5097,6 +6127,2303 @@ export interface operations {
             };
             /** @description `daily_limit_reached`: The person started the most jobs that a day allows. `storage_limit_reached`: The person has no space left for results and uploaded files */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_studies: {
+        parameters: {
+            query?: {
+                /** @description The `next` of the page before. Left out: the first page. A text that the API did not make gives 422 */
+                after?: string | null;
+                limit?: number;
+                /** @description true shows only what is archived */
+                archived?: boolean;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "id": "2b4d6f80-91a3-4c5e-8b7d-0e1f2a3b4c5d",
+                     *           "project_id": "9a1d3c5e-7b2f-4c6a-8e0d-1f3b5d7a9c20",
+                     *           "title": "Towns and floods at Mill Creek",
+                     *           "question": "How much higher do floods become when the upper valley is built up?",
+                     *           "archived": false,
+                     *           "created_at": "2026-03-02T09:15:00Z",
+                     *           "updated_at": "2026-03-02T09:15:00Z"
+                     *         }
+                     *       ],
+                     *       "next": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StudyPage"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `project_not_found`: There is no project with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_study: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewStudy"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    /** @description Names this state, for If-Match */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "2b4d6f80-91a3-4c5e-8b7d-0e1f2a3b4c5d",
+                     *       "project_id": "9a1d3c5e-7b2f-4c6a-8e0d-1f3b5d7a9c20",
+                     *       "title": "Towns and floods at Mill Creek",
+                     *       "question": "How much higher do floods become when the upper valley is built up?",
+                     *       "archived": false,
+                     *       "created_at": "2026-03-02T09:15:00Z",
+                     *       "updated_at": "2026-03-02T09:15:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StudyOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `project_not_found`: There is no project with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `archived`: The project or the scenario is archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    view_study: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Names this state, for If-Match */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "2b4d6f80-91a3-4c5e-8b7d-0e1f2a3b4c5d",
+                     *       "project_id": "9a1d3c5e-7b2f-4c6a-8e0d-1f3b5d7a9c20",
+                     *       "title": "Towns and floods at Mill Creek",
+                     *       "question": "How much higher do floods become when the upper valley is built up?",
+                     *       "archived": false,
+                     *       "created_at": "2026-03-02T09:15:00Z",
+                     *       "updated_at": "2026-03-02T09:15:00Z",
+                     *       "notes": [
+                     *         {
+                     *           "kind": "hypothesis",
+                     *           "text": "Small floods grow more than large ones.",
+                     *           "id": "5e709213-c4d6-4f81-9ea0-3b4c5d6e7f80",
+                     *           "experiment_id": null,
+                     *           "created_at": "2026-03-02T09:15:00Z",
+                     *           "created_by": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *           "withdrawn_at": null
+                     *         }
+                     *       ],
+                     *       "experiments": [
+                     *         {
+                     *           "id": "3c5e7091-a2b4-4d6f-9c8e-1f2a3b4c5d6e",
+                     *           "title": "Upper valley built up",
+                     *           "created_at": "2026-03-02T09:15:00Z"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StudyDetail"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `study_not_found`: There is no study with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_study: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `study_not_found`: There is no study with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `not_empty`: The project still has scenarios, studies or uploaded files */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    change_study: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The ETag that the person saw. With it, a change by someone else in between gives 412 and is not overwritten */
+                "If-Match"?: string | null;
+            };
+            path: {
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": components["schemas"]["StudyChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Names this state, for If-Match */
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "2b4d6f80-91a3-4c5e-8b7d-0e1f2a3b4c5d",
+                     *       "project_id": "9a1d3c5e-7b2f-4c6a-8e0d-1f3b5d7a9c20",
+                     *       "title": "Towns and floods at Mill Creek",
+                     *       "question": "How much higher do floods become when the upper valley is built up?",
+                     *       "archived": true,
+                     *       "created_at": "2026-03-02T09:15:00Z",
+                     *       "updated_at": "2026-03-02T09:15:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StudyOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `study_not_found`: There is no study with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `changed_meanwhile`: It was changed after the state that `If-Match` names */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    add_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewNote"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "hypothesis",
+                     *       "text": "Small floods grow more than large ones.",
+                     *       "id": "5e709213-c4d6-4f81-9ea0-3b4c5d6e7f80",
+                     *       "experiment_id": null,
+                     *       "created_at": "2026-03-02T09:15:00Z",
+                     *       "created_by": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *       "withdrawn_at": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `study_not_found`: There is no study with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `archived`: The project or the scenario is archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    withdraw_note: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "kind": "hypothesis",
+                     *       "text": "Small floods grow more than large ones.",
+                     *       "id": "5e709213-c4d6-4f81-9ea0-3b4c5d6e7f80",
+                     *       "experiment_id": null,
+                     *       "created_at": "2026-03-02T09:15:00Z",
+                     *       "created_by": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *       "withdrawn_at": "2026-03-02T09:25:00Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["NoteOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `study_not_found`: There is no study with this id, or it is of someone else. `note_not_found`: The study has no note with this id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_experiment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewExperiment"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "3c5e7091-a2b4-4d6f-9c8e-1f2a3b4c5d6e",
+                     *       "study_id": "2b4d6f80-91a3-4c5e-8b7d-0e1f2a3b4c5d",
+                     *       "title": "Upper valley built up",
+                     *       "config_path": "mill-creek/run/calibrations/kge/calibrated.json",
+                     *       "points": [
+                     *         {
+                     *           "name": "upper_bridge",
+                     *           "subbasin": 3
+                     *         }
+                     *       ],
+                     *       "evidence": {
+                     *         "job_id": "6f81a324-d5e7-4092-8fb1-4c5d6e7f8091",
+                     *         "objective": "kge",
+                     *         "model": "distributed",
+                     *         "calibration_period": [
+                     *           "2015-01-01",
+                     *           "2018-12-31"
+                     *         ],
+                     *         "calibration": {
+                     *           "nse": 0.71,
+                     *           "kge": 0.78
+                     *         },
+                     *         "validation_period": [
+                     *           "2019-01-01",
+                     *           "2021-12-31"
+                     *         ],
+                     *         "validation": {
+                     *           "nse": 0.64,
+                     *           "kge": 0.7
+                     *         },
+                     *         "parameters": {
+                     *           "ki": 2.5,
+                     *           "kg": 0.005
+                     *         }
+                     *       },
+                     *       "members": [
+                     *         {
+                     *           "position": 0,
+                     *           "role": "baseline",
+                     *           "title": "Present land cover",
+                     *           "scenario_id": "81a3c546-f709-42b4-a1d3-6e7f8091a2b3",
+                     *           "revision": 1,
+                     *           "land_cover": null,
+                     *           "run": null,
+                     *           "attempts": 0
+                     *         },
+                     *         {
+                     *           "position": 1,
+                     *           "role": "alternative",
+                     *           "title": "Town in the upper valley",
+                     *           "scenario_id": "92b4d657-081a-43c5-b2e4-7f8091a2b3c4",
+                     *           "revision": 1,
+                     *           "land_cover": {
+                     *             "name": "upper_town",
+                     *             "identity": "3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a",
+                     *             "generator": "rffm-data-pipeline 0.1.0",
+                     *             "recipe": {
+                     *               "method": "convert",
+                     *               "subbasins": [
+                     *                 3
+                     *               ],
+                     *               "from": [
+                     *                 10
+                     *               ],
+                     *               "to": 13
+                     *             },
+                     *             "selection": {
+                     *               "subbasins": [
+                     *                 3
+                     *               ],
+                     *               "cells": 1200,
+                     *               "area_km2": 12
+                     *             },
+                     *             "change": {
+                     *               "cells": 400,
+                     *               "area_km2": 4,
+                     *               "percent_of_selection": 33.3,
+                     *               "percent_of_catchment": 8,
+                     *               "subbasins": [
+                     *                 3
+                     *               ]
+                     *             },
+                     *             "transitions": [
+                     *               {
+                     *                 "from": 10,
+                     *                 "to": 13,
+                     *                 "cells": 400,
+                     *                 "area_km2": 4
+                     *               }
+                     *             ],
+                     *             "classes": [
+                     *               {
+                     *                 "number": 10,
+                     *                 "name": "Grasslands",
+                     *                 "before_km2": 9,
+                     *                 "after_km2": 5
+                     *               },
+                     *               {
+                     *                 "number": 13,
+                     *                 "name": "Urban",
+                     *                 "before_km2": 1,
+                     *                 "after_km2": 5
+                     *               }
+                     *             ],
+                     *             "maps": [
+                     *               {
+                     *                 "name": "runoff_co",
+                     *                 "title": "Runoff coefficient",
+                     *                 "unit": "",
+                     *                 "cells": 400,
+                     *                 "outside": 0,
+                     *                 "mean_before": 0.31,
+                     *                 "mean_after": 0.52,
+                     *                 "sha256_before": "b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1",
+                     *                 "sha256_after": "d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3"
+                     *               }
+                     *             ],
+                     *             "notes": [],
+                     *             "limitations": [
+                     *               "Potential evapotranspiration does not follow the land cover."
+                     *             ]
+                     *           },
+                     *           "run": null,
+                     *           "attempts": 0
+                     *         }
+                     *       ],
+                     *       "analyses": [],
+                     *       "created_at": "2026-03-02T09:15:00Z",
+                     *       "created_by": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ExperimentOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `study_not_found`: There is no study with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `archived`: The project or the scenario is archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    view_experiment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "3c5e7091-a2b4-4d6f-9c8e-1f2a3b4c5d6e",
+                     *       "study_id": "2b4d6f80-91a3-4c5e-8b7d-0e1f2a3b4c5d",
+                     *       "title": "Upper valley built up",
+                     *       "config_path": "mill-creek/run/calibrations/kge/calibrated.json",
+                     *       "points": [
+                     *         {
+                     *           "name": "upper_bridge",
+                     *           "subbasin": 3
+                     *         }
+                     *       ],
+                     *       "evidence": {
+                     *         "job_id": "6f81a324-d5e7-4092-8fb1-4c5d6e7f8091",
+                     *         "objective": "kge",
+                     *         "model": "distributed",
+                     *         "calibration_period": [
+                     *           "2015-01-01",
+                     *           "2018-12-31"
+                     *         ],
+                     *         "calibration": {
+                     *           "nse": 0.71,
+                     *           "kge": 0.78
+                     *         },
+                     *         "validation_period": [
+                     *           "2019-01-01",
+                     *           "2021-12-31"
+                     *         ],
+                     *         "validation": {
+                     *           "nse": 0.64,
+                     *           "kge": 0.7
+                     *         },
+                     *         "parameters": {
+                     *           "ki": 2.5,
+                     *           "kg": 0.005
+                     *         }
+                     *       },
+                     *       "members": [
+                     *         {
+                     *           "position": 0,
+                     *           "role": "baseline",
+                     *           "title": "Present land cover",
+                     *           "scenario_id": "81a3c546-f709-42b4-a1d3-6e7f8091a2b3",
+                     *           "revision": 1,
+                     *           "land_cover": null,
+                     *           "run": {
+                     *             "id": "a3c5e768-192b-44d6-83f5-8091a2b3c4d5",
+                     *             "owner_id": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *             "type": "run_model",
+                     *             "config_path": "mill-creek/run/calibrations/kge/calibrated.json",
+                     *             "step": null,
+                     *             "solver": "wetspa",
+                     *             "status": "succeeded",
+                     *             "attempts": 1,
+                     *             "runner": "laptop",
+                     *             "error": null,
+                     *             "error_code": null,
+                     *             "created_at": "2026-03-02T09:15:00Z",
+                     *             "started_at": "2026-03-02T09:15:00Z",
+                     *             "finished_at": "2026-03-02T09:25:00Z",
+                     *             "needs_newer_runner": false
+                     *           },
+                     *           "attempts": 1
+                     *         },
+                     *         {
+                     *           "position": 1,
+                     *           "role": "alternative",
+                     *           "title": "Town in the upper valley",
+                     *           "scenario_id": "92b4d657-081a-43c5-b2e4-7f8091a2b3c4",
+                     *           "revision": 1,
+                     *           "land_cover": {
+                     *             "name": "upper_town",
+                     *             "identity": "3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a",
+                     *             "generator": "rffm-data-pipeline 0.1.0",
+                     *             "recipe": {
+                     *               "method": "convert",
+                     *               "subbasins": [
+                     *                 3
+                     *               ],
+                     *               "from": [
+                     *                 10
+                     *               ],
+                     *               "to": 13
+                     *             },
+                     *             "selection": {
+                     *               "subbasins": [
+                     *                 3
+                     *               ],
+                     *               "cells": 1200,
+                     *               "area_km2": 12
+                     *             },
+                     *             "change": {
+                     *               "cells": 400,
+                     *               "area_km2": 4,
+                     *               "percent_of_selection": 33.3,
+                     *               "percent_of_catchment": 8,
+                     *               "subbasins": [
+                     *                 3
+                     *               ]
+                     *             },
+                     *             "transitions": [
+                     *               {
+                     *                 "from": 10,
+                     *                 "to": 13,
+                     *                 "cells": 400,
+                     *                 "area_km2": 4
+                     *               }
+                     *             ],
+                     *             "classes": [
+                     *               {
+                     *                 "number": 10,
+                     *                 "name": "Grasslands",
+                     *                 "before_km2": 9,
+                     *                 "after_km2": 5
+                     *               },
+                     *               {
+                     *                 "number": 13,
+                     *                 "name": "Urban",
+                     *                 "before_km2": 1,
+                     *                 "after_km2": 5
+                     *               }
+                     *             ],
+                     *             "maps": [
+                     *               {
+                     *                 "name": "runoff_co",
+                     *                 "title": "Runoff coefficient",
+                     *                 "unit": "",
+                     *                 "cells": 400,
+                     *                 "outside": 0,
+                     *                 "mean_before": 0.31,
+                     *                 "mean_after": 0.52,
+                     *                 "sha256_before": "b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1",
+                     *                 "sha256_after": "d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3"
+                     *               }
+                     *             ],
+                     *             "notes": [],
+                     *             "limitations": [
+                     *               "Potential evapotranspiration does not follow the land cover."
+                     *             ]
+                     *           },
+                     *           "run": {
+                     *             "id": "b4d6f879-2a3c-45e7-9406-91a2b3c4d5e6",
+                     *             "owner_id": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *             "type": "run_model",
+                     *             "config_path": "mill-creek/run/calibrations/kge/calibrated.json",
+                     *             "step": null,
+                     *             "solver": "wetspa",
+                     *             "status": "succeeded",
+                     *             "attempts": 1,
+                     *             "runner": "laptop",
+                     *             "error": null,
+                     *             "error_code": null,
+                     *             "created_at": "2026-03-02T09:15:00Z",
+                     *             "started_at": "2026-03-02T09:15:00Z",
+                     *             "finished_at": "2026-03-02T09:25:00Z",
+                     *             "needs_newer_runner": false
+                     *           },
+                     *           "attempts": 1
+                     *         }
+                     *       ],
+                     *       "analyses": [
+                     *         {
+                     *           "id": "4d6f8102-b3c5-4e70-8d9f-2a3b4c5d6e7f",
+                     *           "created_at": "2026-03-02T09:30:00Z",
+                     *           "settings": {
+                     *             "warmup_days": 365,
+                     *             "threshold_quantile": 0.95,
+                     *             "separation_hours": 72,
+                     *             "water_year_month": 10,
+                     *             "time_label": "start",
+                     *             "thresholds": {}
+                     *           },
+                     *           "algorithm": "rffm-flood-comparison 1"
+                     *         }
+                     *       ],
+                     *       "created_at": "2026-03-02T09:15:00Z",
+                     *       "created_by": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ExperimentOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `experiment_not_found`: There is no experiment with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    run_experiment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "3c5e7091-a2b4-4d6f-9c8e-1f2a3b4c5d6e",
+                     *       "study_id": "2b4d6f80-91a3-4c5e-8b7d-0e1f2a3b4c5d",
+                     *       "title": "Upper valley built up",
+                     *       "config_path": "mill-creek/run/calibrations/kge/calibrated.json",
+                     *       "points": [
+                     *         {
+                     *           "name": "upper_bridge",
+                     *           "subbasin": 3
+                     *         }
+                     *       ],
+                     *       "evidence": {
+                     *         "job_id": "6f81a324-d5e7-4092-8fb1-4c5d6e7f8091",
+                     *         "objective": "kge",
+                     *         "model": "distributed",
+                     *         "calibration_period": [
+                     *           "2015-01-01",
+                     *           "2018-12-31"
+                     *         ],
+                     *         "calibration": {
+                     *           "nse": 0.71,
+                     *           "kge": 0.78
+                     *         },
+                     *         "validation_period": [
+                     *           "2019-01-01",
+                     *           "2021-12-31"
+                     *         ],
+                     *         "validation": {
+                     *           "nse": 0.64,
+                     *           "kge": 0.7
+                     *         },
+                     *         "parameters": {
+                     *           "ki": 2.5,
+                     *           "kg": 0.005
+                     *         }
+                     *       },
+                     *       "members": [
+                     *         {
+                     *           "position": 0,
+                     *           "role": "baseline",
+                     *           "title": "Present land cover",
+                     *           "scenario_id": "81a3c546-f709-42b4-a1d3-6e7f8091a2b3",
+                     *           "revision": 1,
+                     *           "land_cover": null,
+                     *           "run": {
+                     *             "id": "a3c5e768-192b-44d6-83f5-8091a2b3c4d5",
+                     *             "owner_id": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *             "type": "run_model",
+                     *             "config_path": "mill-creek/run/calibrations/kge/calibrated.json",
+                     *             "step": null,
+                     *             "solver": "wetspa",
+                     *             "status": "queued",
+                     *             "attempts": 0,
+                     *             "runner": null,
+                     *             "error": null,
+                     *             "error_code": null,
+                     *             "created_at": "2026-03-02T09:15:00Z",
+                     *             "started_at": null,
+                     *             "finished_at": null,
+                     *             "needs_newer_runner": false
+                     *           },
+                     *           "attempts": 1
+                     *         },
+                     *         {
+                     *           "position": 1,
+                     *           "role": "alternative",
+                     *           "title": "Town in the upper valley",
+                     *           "scenario_id": "92b4d657-081a-43c5-b2e4-7f8091a2b3c4",
+                     *           "revision": 1,
+                     *           "land_cover": {
+                     *             "name": "upper_town",
+                     *             "identity": "3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a3f8a",
+                     *             "generator": "rffm-data-pipeline 0.1.0",
+                     *             "recipe": {
+                     *               "method": "convert",
+                     *               "subbasins": [
+                     *                 3
+                     *               ],
+                     *               "from": [
+                     *                 10
+                     *               ],
+                     *               "to": 13
+                     *             },
+                     *             "selection": {
+                     *               "subbasins": [
+                     *                 3
+                     *               ],
+                     *               "cells": 1200,
+                     *               "area_km2": 12
+                     *             },
+                     *             "change": {
+                     *               "cells": 400,
+                     *               "area_km2": 4,
+                     *               "percent_of_selection": 33.3,
+                     *               "percent_of_catchment": 8,
+                     *               "subbasins": [
+                     *                 3
+                     *               ]
+                     *             },
+                     *             "transitions": [
+                     *               {
+                     *                 "from": 10,
+                     *                 "to": 13,
+                     *                 "cells": 400,
+                     *                 "area_km2": 4
+                     *               }
+                     *             ],
+                     *             "classes": [
+                     *               {
+                     *                 "number": 10,
+                     *                 "name": "Grasslands",
+                     *                 "before_km2": 9,
+                     *                 "after_km2": 5
+                     *               },
+                     *               {
+                     *                 "number": 13,
+                     *                 "name": "Urban",
+                     *                 "before_km2": 1,
+                     *                 "after_km2": 5
+                     *               }
+                     *             ],
+                     *             "maps": [
+                     *               {
+                     *                 "name": "runoff_co",
+                     *                 "title": "Runoff coefficient",
+                     *                 "unit": "",
+                     *                 "cells": 400,
+                     *                 "outside": 0,
+                     *                 "mean_before": 0.31,
+                     *                 "mean_after": 0.52,
+                     *                 "sha256_before": "b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1",
+                     *                 "sha256_after": "d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3"
+                     *               }
+                     *             ],
+                     *             "notes": [],
+                     *             "limitations": [
+                     *               "Potential evapotranspiration does not follow the land cover."
+                     *             ]
+                     *           },
+                     *           "run": {
+                     *             "id": "b4d6f879-2a3c-45e7-9406-91a2b3c4d5e6",
+                     *             "owner_id": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *             "type": "run_model",
+                     *             "config_path": "mill-creek/run/calibrations/kge/calibrated.json",
+                     *             "step": null,
+                     *             "solver": "wetspa",
+                     *             "status": "queued",
+                     *             "attempts": 0,
+                     *             "runner": null,
+                     *             "error": null,
+                     *             "error_code": null,
+                     *             "created_at": "2026-03-02T09:15:00Z",
+                     *             "started_at": null,
+                     *             "finished_at": null,
+                     *             "needs_newer_runner": false
+                     *           },
+                     *           "attempts": 1
+                     *         }
+                     *       ],
+                     *       "analyses": [],
+                     *       "created_at": "2026-03-02T09:15:00Z",
+                     *       "created_by": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ExperimentOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `experiment_not_found`: There is no experiment with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `archived`: The project or the scenario is archived */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `daily_limit_reached`: The person started the most jobs that a day allows. `storage_limit_reached`: The person has no space left for results and uploaded files */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    analyse_experiment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                experiment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAnalysis"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "4d6f8102-b3c5-4e70-8d9f-2a3b4c5d6e7f",
+                     *       "experiment_id": "3c5e7091-a2b4-4d6f-9c8e-1f2a3b4c5d6e",
+                     *       "created_at": "2026-03-02T09:30:00Z",
+                     *       "created_by": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *       "algorithm": "rffm-flood-comparison 1",
+                     *       "settings": {
+                     *         "warmup_days": 365,
+                     *         "threshold_quantile": 0.95,
+                     *         "separation_hours": 72,
+                     *         "water_year_month": 10,
+                     *         "time_label": "start",
+                     *         "thresholds": {}
+                     *       },
+                     *       "runs": [
+                     *         {
+                     *           "position": 0,
+                     *           "title": "Present land cover",
+                     *           "scenario_id": "81a3c546-f709-42b4-a1d3-6e7f8091a2b3",
+                     *           "revision": 1,
+                     *           "job_id": "a3c5e768-192b-44d6-83f5-8091a2b3c4d5",
+                     *           "finished_at": "2026-03-02T09:25:00Z",
+                     *           "results_sha256": "1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+                     *           "model": "wetspa 2.0.0 distributed",
+                     *           "generator": "rffm-wetspa 2.0.0",
+                     *           "runner": "0.6.0",
+                     *           "inputs": {
+                     *             "precip_file": "5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d",
+                     *             "grid_dir/slope.asc": "7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f",
+                     *             "grid_dir/runoff_co.asc": "b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1"
+                     *           },
+                     *           "balance_mm": {
+                     *             "rain_mm": 912.4
+                     *           }
+                     *         },
+                     *         {
+                     *           "position": 1,
+                     *           "title": "Town in the upper valley",
+                     *           "scenario_id": "92b4d657-081a-43c5-b2e4-7f8091a2b3c4",
+                     *           "revision": 1,
+                     *           "job_id": "b4d6f879-2a3c-45e7-9406-91a2b3c4d5e6",
+                     *           "finished_at": "2026-03-02T09:25:00Z",
+                     *           "results_sha256": "3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+                     *           "model": "wetspa 2.0.0 distributed",
+                     *           "generator": "rffm-wetspa 2.0.0",
+                     *           "runner": "0.6.0",
+                     *           "inputs": {
+                     *             "precip_file": "5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d",
+                     *             "grid_dir/slope.asc": "7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f",
+                     *             "grid_dir/runoff_co.asc": "d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3"
+                     *           },
+                     *           "balance_mm": {
+                     *             "rain_mm": 912.4
+                     *           }
+                     *         }
+                     *       ],
+                     *       "controlled": [
+                     *         {
+                     *           "position": 1,
+                     *           "controlled": true,
+                     *           "checks": [
+                     *             {
+                     *               "name": "inputs_known",
+                     *               "passed": true,
+                     *               "detail": "The runs name their 3 input files."
+                     *             }
+                     *           ]
+                     *         }
+                     *       ],
+                     *       "evidence_fits": true,
+                     *       "points": [
+                     *         {
+                     *           "name": "basin_outlet",
+                     *           "subbasin": null,
+                     *           "threshold_m3s": 8,
+                     *           "threshold_from": "quantile",
+                     *           "period": {
+                     *             "start": "2019-10-01T00:00:00",
+                     *             "end": "2020-10-01T00:00:00",
+                     *             "steps": 8784,
+                     *             "measures": {
+                     *               "mean_m3s": [
+                     *                 {
+                     *                   "value": 2,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 },
+                     *                 {
+                     *                   "value": 2.1,
+                     *                   "difference": 0.10000000000000009,
+                     *                   "percent": 5.000000000000004
+                     *                 }
+                     *               ],
+                     *               "max_m3s": [
+                     *                 {
+                     *                   "value": 20,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 },
+                     *                 {
+                     *                   "value": 25,
+                     *                   "difference": 5,
+                     *                   "percent": 25
+                     *                 }
+                     *               ],
+                     *               "volume_m3": [
+                     *                 {
+                     *                   "value": 63244800,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 },
+                     *                 {
+                     *                   "value": 66407040,
+                     *                   "difference": 3162240,
+                     *                   "percent": 5
+                     *                 }
+                     *               ],
+                     *               "q05_m3s": [
+                     *                 {
+                     *                   "value": 0.5,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 },
+                     *                 {
+                     *                   "value": 0.45,
+                     *                   "difference": -0.04999999999999999,
+                     *                   "percent": -9.999999999999998
+                     *                 }
+                     *               ],
+                     *               "q50_m3s": [
+                     *                 {
+                     *                   "value": 1.6,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 },
+                     *                 {
+                     *                   "value": 1.6,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 }
+                     *               ],
+                     *               "q95_m3s": [
+                     *                 {
+                     *                   "value": 8,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 },
+                     *                 {
+                     *                   "value": 9,
+                     *                   "difference": 1,
+                     *                   "percent": 12.5
+                     *                 }
+                     *               ],
+                     *               "hours_above": [
+                     *                 {
+                     *                   "value": 440,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 },
+                     *                 {
+                     *                   "value": 484,
+                     *                   "difference": 44,
+                     *                   "percent": 10
+                     *                 }
+                     *               ]
+                     *             }
+                     *           },
+                     *           "events": {
+                     *             "windows": [
+                     *               {
+                     *                 "start": "2020-02-09T12:00:00",
+                     *                 "end": "2020-02-12T18:00:00",
+                     *                 "runs": [
+                     *                   {
+                     *                     "peak_m3s": {
+                     *                       "value": 20,
+                     *                       "difference": 0,
+                     *                       "percent": 0
+                     *                     },
+                     *                     "peak_time": "2020-02-10T06:00:00",
+                     *                     "peak_shift_hours": 0,
+                     *                     "volume_m3": {
+                     *                       "value": 4000000,
+                     *                       "difference": 0,
+                     *                       "percent": 0
+                     *                     },
+                     *                     "above_threshold": true
+                     *                   },
+                     *                   {
+                     *                     "peak_m3s": {
+                     *                       "value": 25,
+                     *                       "difference": 5,
+                     *                       "percent": 25
+                     *                     },
+                     *                     "peak_time": "2020-02-10T04:00:00",
+                     *                     "peak_shift_hours": -2,
+                     *                     "volume_m3": {
+                     *                       "value": 4500000,
+                     *                       "difference": 500000,
+                     *                       "percent": 12.5
+                     *                     },
+                     *                     "above_threshold": true
+                     *                   }
+                     *                 ]
+                     *               }
+                     *             ],
+                     *             "cut_off": 0,
+                     *             "average": [
+                     *               {
+                     *                 "events": 1,
+                     *                 "peak_difference_m3s": 0,
+                     *                 "peak_percent_median": 0,
+                     *                 "peak_higher": 0,
+                     *                 "peak_lower": 0,
+                     *                 "shift_hours_median": 0,
+                     *                 "volume_difference_m3": 0,
+                     *                 "volume_percent_median": 0
+                     *               },
+                     *               {
+                     *                 "events": 1,
+                     *                 "peak_difference_m3s": 5,
+                     *                 "peak_percent_median": 25,
+                     *                 "peak_higher": 1,
+                     *                 "peak_lower": 0,
+                     *                 "shift_hours_median": -2,
+                     *                 "volume_difference_m3": 500000,
+                     *                 "volume_percent_median": 12.5
+                     *               }
+                     *             ]
+                     *           },
+                     *           "frequency": [
+                     *             {
+                     *               "events": 1,
+                     *               "per_year": 0.998,
+                     *               "difference": 0
+                     *             },
+                     *             {
+                     *               "events": 1,
+                     *               "per_year": 0.998,
+                     *               "difference": 0
+                     *             }
+                     *           ],
+                     *           "annual_maxima": {
+                     *             "years": [
+                     *               {
+                     *                 "year": 2020,
+                     *                 "runs": [
+                     *                   {
+                     *                     "peak_m3s": {
+                     *                       "value": 20,
+                     *                       "difference": 0,
+                     *                       "percent": 0
+                     *                     },
+                     *                     "peak_time": "2020-02-10T06:00:00"
+                     *                   },
+                     *                   {
+                     *                     "peak_m3s": {
+                     *                       "value": 25,
+                     *                       "difference": 5,
+                     *                       "percent": 25
+                     *                     },
+                     *                     "peak_time": "2020-02-10T04:00:00"
+                     *                   }
+                     *                 ]
+                     *               }
+                     *             ],
+                     *             "left_out": [],
+                     *             "average": [
+                     *               {
+                     *                 "years": 1,
+                     *                 "mean_m3s": {
+                     *                   "value": 20,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 },
+                     *                 "difference_median_m3s": 0,
+                     *                 "higher": 0,
+                     *                 "lower": 0
+                     *               },
+                     *               {
+                     *                 "years": 1,
+                     *                 "mean_m3s": {
+                     *                   "value": 25,
+                     *                   "difference": 5,
+                     *                   "percent": 25
+                     *                 },
+                     *                 "difference_median_m3s": 5,
+                     *                 "higher": 1,
+                     *                 "lower": 0
+                     *               }
+                     *             ],
+                     *             "ranked": [
+                     *               [
+                     *                 {
+                     *                   "return_period_years": 2,
+                     *                   "peak_m3s": 20
+                     *                 }
+                     *               ],
+                     *               [
+                     *                 {
+                     *                   "return_period_years": 2,
+                     *                   "peak_m3s": 25
+                     *                 }
+                     *               ]
+                     *             ]
+                     *           }
+                     *         }
+                     *       ],
+                     *       "limitations": [
+                     *         "All differences are between runs of one model."
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AnalysisOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended. `wrong_origin`: The request did not come from the website */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `experiment_not_found`: There is no experiment with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `runs_not_finished`: Not every model of the experiment has a finished run. `not_comparable`: The results of the runs cannot be compared */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    view_analysis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "4d6f8102-b3c5-4e70-8d9f-2a3b4c5d6e7f",
+                     *       "experiment_id": "3c5e7091-a2b4-4d6f-9c8e-1f2a3b4c5d6e",
+                     *       "created_at": "2026-03-02T09:30:00Z",
+                     *       "created_by": "5f0c7f0e-3c1b-4a52-9f0d-2d8a5f1c7b11",
+                     *       "algorithm": "rffm-flood-comparison 1",
+                     *       "settings": {
+                     *         "warmup_days": 365,
+                     *         "threshold_quantile": 0.95,
+                     *         "separation_hours": 72,
+                     *         "water_year_month": 10,
+                     *         "time_label": "start",
+                     *         "thresholds": {}
+                     *       },
+                     *       "runs": [
+                     *         {
+                     *           "position": 0,
+                     *           "title": "Present land cover",
+                     *           "scenario_id": "81a3c546-f709-42b4-a1d3-6e7f8091a2b3",
+                     *           "revision": 1,
+                     *           "job_id": "a3c5e768-192b-44d6-83f5-8091a2b3c4d5",
+                     *           "finished_at": "2026-03-02T09:25:00Z",
+                     *           "results_sha256": "1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+                     *           "model": "wetspa 2.0.0 distributed",
+                     *           "generator": "rffm-wetspa 2.0.0",
+                     *           "runner": "0.6.0",
+                     *           "inputs": {
+                     *             "precip_file": "5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d",
+                     *             "grid_dir/slope.asc": "7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f",
+                     *             "grid_dir/runoff_co.asc": "b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1b2a1"
+                     *           },
+                     *           "balance_mm": {
+                     *             "rain_mm": 912.4
+                     *           }
+                     *         },
+                     *         {
+                     *           "position": 1,
+                     *           "title": "Town in the upper valley",
+                     *           "scenario_id": "92b4d657-081a-43c5-b2e4-7f8091a2b3c4",
+                     *           "revision": 1,
+                     *           "job_id": "b4d6f879-2a3c-45e7-9406-91a2b3c4d5e6",
+                     *           "finished_at": "2026-03-02T09:25:00Z",
+                     *           "results_sha256": "3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+                     *           "model": "wetspa 2.0.0 distributed",
+                     *           "generator": "rffm-wetspa 2.0.0",
+                     *           "runner": "0.6.0",
+                     *           "inputs": {
+                     *             "precip_file": "5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d5c1d",
+                     *             "grid_dir/slope.asc": "7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f7e2f",
+                     *             "grid_dir/runoff_co.asc": "d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3d4c3"
+                     *           },
+                     *           "balance_mm": {
+                     *             "rain_mm": 912.4
+                     *           }
+                     *         }
+                     *       ],
+                     *       "controlled": [
+                     *         {
+                     *           "position": 1,
+                     *           "controlled": true,
+                     *           "checks": [
+                     *             {
+                     *               "name": "inputs_known",
+                     *               "passed": true,
+                     *               "detail": "The runs name their 3 input files."
+                     *             }
+                     *           ]
+                     *         }
+                     *       ],
+                     *       "evidence_fits": true,
+                     *       "points": [
+                     *         {
+                     *           "name": "basin_outlet",
+                     *           "subbasin": null,
+                     *           "threshold_m3s": 8,
+                     *           "threshold_from": "quantile",
+                     *           "period": {
+                     *             "start": "2019-10-01T00:00:00",
+                     *             "end": "2020-10-01T00:00:00",
+                     *             "steps": 8784,
+                     *             "measures": {
+                     *               "mean_m3s": [
+                     *                 {
+                     *                   "value": 2,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 },
+                     *                 {
+                     *                   "value": 2.1,
+                     *                   "difference": 0.10000000000000009,
+                     *                   "percent": 5.000000000000004
+                     *                 }
+                     *               ],
+                     *               "max_m3s": [
+                     *                 {
+                     *                   "value": 20,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 },
+                     *                 {
+                     *                   "value": 25,
+                     *                   "difference": 5,
+                     *                   "percent": 25
+                     *                 }
+                     *               ],
+                     *               "volume_m3": [
+                     *                 {
+                     *                   "value": 63244800,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 },
+                     *                 {
+                     *                   "value": 66407040,
+                     *                   "difference": 3162240,
+                     *                   "percent": 5
+                     *                 }
+                     *               ],
+                     *               "q05_m3s": [
+                     *                 {
+                     *                   "value": 0.5,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 },
+                     *                 {
+                     *                   "value": 0.45,
+                     *                   "difference": -0.04999999999999999,
+                     *                   "percent": -9.999999999999998
+                     *                 }
+                     *               ],
+                     *               "q50_m3s": [
+                     *                 {
+                     *                   "value": 1.6,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 },
+                     *                 {
+                     *                   "value": 1.6,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 }
+                     *               ],
+                     *               "q95_m3s": [
+                     *                 {
+                     *                   "value": 8,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 },
+                     *                 {
+                     *                   "value": 9,
+                     *                   "difference": 1,
+                     *                   "percent": 12.5
+                     *                 }
+                     *               ],
+                     *               "hours_above": [
+                     *                 {
+                     *                   "value": 440,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 },
+                     *                 {
+                     *                   "value": 484,
+                     *                   "difference": 44,
+                     *                   "percent": 10
+                     *                 }
+                     *               ]
+                     *             }
+                     *           },
+                     *           "events": {
+                     *             "windows": [
+                     *               {
+                     *                 "start": "2020-02-09T12:00:00",
+                     *                 "end": "2020-02-12T18:00:00",
+                     *                 "runs": [
+                     *                   {
+                     *                     "peak_m3s": {
+                     *                       "value": 20,
+                     *                       "difference": 0,
+                     *                       "percent": 0
+                     *                     },
+                     *                     "peak_time": "2020-02-10T06:00:00",
+                     *                     "peak_shift_hours": 0,
+                     *                     "volume_m3": {
+                     *                       "value": 4000000,
+                     *                       "difference": 0,
+                     *                       "percent": 0
+                     *                     },
+                     *                     "above_threshold": true
+                     *                   },
+                     *                   {
+                     *                     "peak_m3s": {
+                     *                       "value": 25,
+                     *                       "difference": 5,
+                     *                       "percent": 25
+                     *                     },
+                     *                     "peak_time": "2020-02-10T04:00:00",
+                     *                     "peak_shift_hours": -2,
+                     *                     "volume_m3": {
+                     *                       "value": 4500000,
+                     *                       "difference": 500000,
+                     *                       "percent": 12.5
+                     *                     },
+                     *                     "above_threshold": true
+                     *                   }
+                     *                 ]
+                     *               }
+                     *             ],
+                     *             "cut_off": 0,
+                     *             "average": [
+                     *               {
+                     *                 "events": 1,
+                     *                 "peak_difference_m3s": 0,
+                     *                 "peak_percent_median": 0,
+                     *                 "peak_higher": 0,
+                     *                 "peak_lower": 0,
+                     *                 "shift_hours_median": 0,
+                     *                 "volume_difference_m3": 0,
+                     *                 "volume_percent_median": 0
+                     *               },
+                     *               {
+                     *                 "events": 1,
+                     *                 "peak_difference_m3s": 5,
+                     *                 "peak_percent_median": 25,
+                     *                 "peak_higher": 1,
+                     *                 "peak_lower": 0,
+                     *                 "shift_hours_median": -2,
+                     *                 "volume_difference_m3": 500000,
+                     *                 "volume_percent_median": 12.5
+                     *               }
+                     *             ]
+                     *           },
+                     *           "frequency": [
+                     *             {
+                     *               "events": 1,
+                     *               "per_year": 0.998,
+                     *               "difference": 0
+                     *             },
+                     *             {
+                     *               "events": 1,
+                     *               "per_year": 0.998,
+                     *               "difference": 0
+                     *             }
+                     *           ],
+                     *           "annual_maxima": {
+                     *             "years": [
+                     *               {
+                     *                 "year": 2020,
+                     *                 "runs": [
+                     *                   {
+                     *                     "peak_m3s": {
+                     *                       "value": 20,
+                     *                       "difference": 0,
+                     *                       "percent": 0
+                     *                     },
+                     *                     "peak_time": "2020-02-10T06:00:00"
+                     *                   },
+                     *                   {
+                     *                     "peak_m3s": {
+                     *                       "value": 25,
+                     *                       "difference": 5,
+                     *                       "percent": 25
+                     *                     },
+                     *                     "peak_time": "2020-02-10T04:00:00"
+                     *                   }
+                     *                 ]
+                     *               }
+                     *             ],
+                     *             "left_out": [],
+                     *             "average": [
+                     *               {
+                     *                 "years": 1,
+                     *                 "mean_m3s": {
+                     *                   "value": 20,
+                     *                   "difference": 0,
+                     *                   "percent": 0
+                     *                 },
+                     *                 "difference_median_m3s": 0,
+                     *                 "higher": 0,
+                     *                 "lower": 0
+                     *               },
+                     *               {
+                     *                 "years": 1,
+                     *                 "mean_m3s": {
+                     *                   "value": 25,
+                     *                   "difference": 5,
+                     *                   "percent": 25
+                     *                 },
+                     *                 "difference_median_m3s": 5,
+                     *                 "higher": 1,
+                     *                 "lower": 0
+                     *               }
+                     *             ],
+                     *             "ranked": [
+                     *               [
+                     *                 {
+                     *                   "return_period_years": 2,
+                     *                   "peak_m3s": 20
+                     *                 }
+                     *               ],
+                     *               [
+                     *                 {
+                     *                   "return_period_years": 2,
+                     *                   "peak_m3s": 25
+                     *                 }
+                     *               ]
+                     *             ]
+                     *           }
+                     *         }
+                     *       ],
+                     *       "limitations": [
+                     *         "All differences are between runs of one model."
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AnalysisOut"];
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `analysis_not_found`: There is no analysis with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `internal_error`: A mistake in the API. Its log has the details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `sign_in_unavailable`: The sign-in service gave no clear answer, so nobody is let in */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    download_analysis_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysis_id: string;
+                name: "report.md" | "manifest.json" | "period.csv" | "floods.csv" | "annual-maxima.csv";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file, as an attachment */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": string;
+                    "text/csv": string;
+                    /**
+                     * @example {
+                     *       "format": "rffm-experiment",
+                     *       "schema": 1
+                     *     }
+                     */
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description `not_signed_in`: There is no valid session cookie */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `activation_required`: An admin must first approve the account. `activation_pending`: The request for access waits for an admin. `activation_rejected`: The request for access was not approved. `activation_revoked`: The access was taken away. `account_suspended`: The account is suspended */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `analysis_not_found`: There is no analysis with this id, or it is of someone else */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description `validation_failed`: The request does not fit its schema; `errors` tells where */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
