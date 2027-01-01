@@ -6,6 +6,7 @@ import { ModelersOnly } from '../components/ModelersOnly'
 import { RunStatusBadge } from '../components/RunStatusBadge'
 import { LandCoverChange } from '../components/study/LandCoverChange'
 import { MeasuredFlow } from '../components/study/MeasuredFlow'
+import { RunProgress } from '../components/study/RunProgress'
 import { WeatherChange } from '../components/study/WeatherChange'
 import { Notes } from '../components/study/Notes'
 import { ParameterSets } from '../components/study/ParameterSets'
@@ -53,28 +54,45 @@ function Opened({ id, user }: { id: string; user: User }) {
       <h2>{experiment.title}</h2>
       <p className="lines">{study.question}</p>
       <ActionError error={error} />
+      <NextSteps {...{ experiment, reload }} />
       <section aria-labelledby="runs">
         <h2 id="runs">Runs</h2>
-        <Runs {...{ experiment, user, reload }} />
-      </section>
-      <section aria-labelledby="measured">
-        <h2 id="measured">Measured flow</h2>
-        <MeasuredFlow
-          {...{ experiment, reload }}
-          projectId={study.project_id}
-          closed={study.archived}
-        />
+        <Runs {...{ experiment, user }} />
       </section>
       <section aria-labelledby="compare">
         <h2 id="compare">Comparisons</h2>
         <Comparisons experiment={experiment} />
       </section>
-      <section aria-labelledby="sets">
-        <h2 id="sets">Other parameter values</h2>
-        <ParameterSets experiment={experiment} closed={study.archived} />
+      <section aria-labelledby="more">
+        <h2 id="more">Test it further</h2>
+        <p className="muted">You do not need these two for a result.</p>
+        <details open={(experiment.observations ?? []).length > 0}>
+          <summary>Measured flow: how well does the model follow it?</summary>
+          <section aria-label="Measured flow">
+            <MeasuredFlow
+              {...{ experiment, reload }}
+              projectId={study.project_id}
+              closed={study.archived}
+            />
+          </section>
+        </details>
+        <details open={(experiment.ensembles ?? []).length > 0}>
+          <summary>Other parameter values: does the effect depend on the calibration?</summary>
+          <section aria-label="Other parameter values">
+            <ParameterSets experiment={experiment} closed={study.archived} />
+          </section>
+        </details>
       </section>
       <section aria-labelledby="plan">
         <h2 id="plan">The plan</h2>
+        <p>
+          It stays as it is, so the results always belong to it.{' '}
+          {!study.archived && (
+            <Link to={`/studies/${study.id}/new-experiment?copy=${experiment.id}`}>
+              Make a changed copy
+            </Link>
+          )}
+        </p>
         <Plan experiment={experiment} />
       </section>
       <Statements {...{ study, experiment, reload }} />
@@ -82,16 +100,104 @@ function Opened({ id, user }: { id: string; user: User }) {
   )
 }
 
-function Runs(props: { experiment: Experiment; user: User; reload: () => void }) {
-  const { experiment, user, reload } = props
-  const { busy, error, run } = useAction()
+/** The settings of a comparison that fit most basins. */
+const USUAL = {
+  warmup_days: 365,
+  threshold_quantile: 0.95,
+  separation_hours: 72,
+  water_year_month: 10,
+  time_label: 'start',
+} as const
+
+/** The way from the saved plan to a result, with the one thing to do now. */
+function NextSteps({ experiment, reload }: { experiment: Experiment; reload: () => void }) {
+  const navigate = useNavigate()
+  const { busy, error, problems, run } = useAction()
+  const { members, analyses } = experiment
+  const finished = members.filter((member) => member.run?.status === 'succeeded').length
+  const going = members.some((member) => member.run && isActive(member.run))
+  const failed = members.filter((member) => member.run?.status === 'failed').length
+  const again = members.some((member) => member.run)
+  const missing = unfinished(experiment)
+  const ready = isReady(experiment)
+  const newest = analyses[0]
   const start = () =>
     void run(async () => {
       await api.runExperiment(experiment.id)
       reload()
     })
+  const compare = () =>
+    void run(async () => {
+      const analysis = await api.analyse(experiment.id, {
+        ...USUAL,
+        ...(missing.length > 0 && { allow_missing: true }),
+      })
+      await navigate(`/analyses/${analysis.id}`)
+    })
+  const now = newest ? 2 : ready && !going ? 1 : 0
+  const startButton = needsRuns(experiment) && (
+    <button
+      type="button"
+      className={now === 0 ? 'button primary' : 'button small'}
+      disabled={busy}
+      onClick={start}
+    >
+      {again ? 'Start the missing runs' : `Start all ${members.length} runs`}
+    </button>
+  )
+  const step = (at: number) => ({
+    className: at < now ? 'done' : undefined,
+    'aria-current': at === now ? ('step' as const) : undefined,
+  })
+  return (
+    <section className="first-steps" aria-labelledby="next">
+      <h2 id="next">{newest ? 'Your result is ready' : 'What to do now'}</h2>
+      <ol>
+        <li {...step(0)}>
+          <h3>Run the models</h3>
+          <p>
+            {!again
+              ? 'The plan is saved. Your computer now has to run it.'
+              : `${finished} of ${members.length} runs are finished${failed ? `, ${failed} failed` : ''}.`}
+            {going && ' You can close this page: your computer goes on.'}
+            {failed > 0 && !going && ' The list below says why.'}
+          </p>
+          {startButton}
+        </li>
+        <li {...step(1)}>
+          <h3>Compare them</h3>
+          <p>
+            {now === 0 ? 'When the runs are finished.' : 'The floods of every run, side by side.'}
+          </p>
+          {now === 1 && missing.length > 0 && (
+            <p>
+              <strong>Not finished: {missing.join(', ')}.</strong> A comparison now leaves{' '}
+              {missing.length === 1 ? 'it' : 'them'} out.
+            </p>
+          )}
+          {now === 1 && (
+            <button type="button" className="button primary" disabled={busy} onClick={compare}>
+              Compare the runs
+            </button>
+          )}
+        </li>
+        <li {...step(2)}>
+          <h3>See what changes</h3>
+          <p>Tables and charts for every place, and a report to download.</p>
+          {newest && (
+            <Link className="button primary" to={`/analyses/${newest.id}`}>
+              See the result
+            </Link>
+          )}
+        </li>
+      </ol>
+      <ActionError error={error} problems={problems} />
+    </section>
+  )
+}
+
+function Runs({ experiment, user }: { experiment: Experiment; user: User }) {
   const waiting = experiment.members.find(({ run }) => run && isActive(run))?.run
-  const again = experiment.members.some((member) => member.run)
   return (
     <>
       <ul className="rows">
@@ -112,6 +218,9 @@ function Runs(props: { experiment: Experiment; user: User; reload: () => void })
                 )}
               </small>
               {member.run?.error && <small className="error">{member.run.error}</small>}
+              {member.run?.status === 'running' && (
+                <RunProgress key={member.run.id} id={member.run.id} experiment={experiment} />
+              )}
             </span>
             {member.run ? (
               <RunStatusBadge status={member.run.status} />
@@ -127,12 +236,6 @@ function Runs(props: { experiment: Experiment; user: User; reload: () => void })
           mine={waiting.owner_id === user.id}
         />
       )}
-      {needsRuns(experiment) && (
-        <button type="button" className="button primary" disabled={busy} onClick={start}>
-          {again ? 'Start the missing runs' : `Start all ${experiment.members.length} runs`}
-        </button>
-      )}
-      <ActionError error={error} />
     </>
   )
 }
@@ -144,11 +247,11 @@ const MONTHS = Array.from({ length: 12 }, (_, i) =>
 function Comparisons({ experiment }: { experiment: Experiment }) {
   const navigate = useNavigate()
   const { busy, error, problems, run } = useAction()
-  const [warmup, setWarmup] = useState('365')
-  const [quantile, setQuantile] = useState('95')
-  const [separation, setSeparation] = useState('72')
-  const [month, setMonth] = useState('10')
-  const [label, setLabel] = useState<'start' | 'end'>('start')
+  const [warmup, setWarmup] = useState(String(USUAL.warmup_days))
+  const [quantile, setQuantile] = useState(String(USUAL.threshold_quantile * 100))
+  const [separation, setSeparation] = useState(String(USUAL.separation_hours))
+  const [month, setMonth] = useState(String(USUAL.water_year_month))
+  const [label, setLabel] = useState<'start' | 'end'>(USUAL.time_label)
   const missing = unfinished(experiment)
   const compare = (event: FormEvent) => {
     event.preventDefault()
@@ -180,88 +283,91 @@ function Comparisons({ experiment }: { experiment: Experiment }) {
           You can compare the runs when the baseline and another run are finished.
         </p>
       ) : (
-        <form className="start-form" onSubmit={compare}>
-          {missing.length > 0 && (
-            <p className="note">
-              <strong>Not finished: {missing.join(', ')}.</strong> A comparison now leaves{' '}
-              {missing.length === 1 ? 'it' : 'them'} out, and everything that needs{' '}
-              {missing.length === 1 ? 'it' : 'them'} stays unknown.
+        <details>
+          <summary>Compare with other settings</summary>
+          <form className="start-form" onSubmit={compare}>
+            {missing.length > 0 && (
+              <p className="note">
+                <strong>Not finished: {missing.join(', ')}.</strong> A comparison now leaves{' '}
+                {missing.length === 1 ? 'it' : 'them'} out, and everything that needs{' '}
+                {missing.length === 1 ? 'it' : 'them'} stays unknown.
+              </p>
+            )}
+            <div className="fields">
+              <label>
+                Days to leave out at the start
+                <input
+                  className="app-auth-input"
+                  type="number"
+                  min={0}
+                  max={36500}
+                  value={warmup}
+                  onChange={({ target }) => setWarmup(target.value)}
+                  required
+                />
+                <small className="muted">The first soil moisture is a guess.</small>
+              </label>
+              <label>
+                A flood is above this % of the flow
+                <input
+                  className="app-auth-input"
+                  type="number"
+                  min={50}
+                  max={99.99}
+                  step={0.01}
+                  value={quantile}
+                  onChange={({ target }) => setQuantile(target.value)}
+                  required
+                />
+                <small className="muted">Of the baseline, at each place.</small>
+              </label>
+              <label>
+                Floods closer than this are one (hours)
+                <input
+                  className="app-auth-input"
+                  type="number"
+                  min={0}
+                  max={8760}
+                  value={separation}
+                  onChange={({ target }) => setSeparation(target.value)}
+                  required
+                />
+              </label>
+              <label>
+                A water year begins in
+                <select value={month} onChange={({ target }) => setMonth(target.value)}>
+                  {MONTHS.map((name, i) => (
+                    <option key={name} value={i + 1}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                A time in the weather tables is
+                <select
+                  value={label}
+                  onChange={({ target }) => setLabel(target.value as typeof label)}
+                >
+                  <option value="start">the start of its step</option>
+                  <option value="end">the end of its step</option>
+                </select>
+                <small className="muted">
+                  Tables of Prepare data have the start, unless you chose otherwise.
+                </small>
+              </label>
+            </div>
+            <div>
+              <button className="button" disabled={busy}>
+                Compare with these settings
+              </button>
+            </div>
+            <p className="muted">
+              Each comparison is kept with its settings. Make another one to see how much they
+              matter.
             </p>
-          )}
-          <div className="fields">
-            <label>
-              Days to leave out at the start
-              <input
-                className="app-auth-input"
-                type="number"
-                min={0}
-                max={36500}
-                value={warmup}
-                onChange={({ target }) => setWarmup(target.value)}
-                required
-              />
-              <small className="muted">The first soil moisture is a guess.</small>
-            </label>
-            <label>
-              A flood is above this % of the flow
-              <input
-                className="app-auth-input"
-                type="number"
-                min={50}
-                max={99.99}
-                step={0.01}
-                value={quantile}
-                onChange={({ target }) => setQuantile(target.value)}
-                required
-              />
-              <small className="muted">Of the baseline, at each place.</small>
-            </label>
-            <label>
-              Floods closer than this are one (hours)
-              <input
-                className="app-auth-input"
-                type="number"
-                min={0}
-                max={8760}
-                value={separation}
-                onChange={({ target }) => setSeparation(target.value)}
-                required
-              />
-            </label>
-            <label>
-              A water year begins in
-              <select value={month} onChange={({ target }) => setMonth(target.value)}>
-                {MONTHS.map((name, i) => (
-                  <option key={name} value={i + 1}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              A time in the weather tables is
-              <select
-                value={label}
-                onChange={({ target }) => setLabel(target.value as typeof label)}
-              >
-                <option value="start">the start of its step</option>
-                <option value="end">the end of its step</option>
-              </select>
-              <small className="muted">
-                Tables of Prepare data have the start, unless you chose otherwise.
-              </small>
-            </label>
-          </div>
-          <div>
-            <button className="button primary" disabled={busy}>
-              Compare the runs
-            </button>
-          </div>
-          <p className="muted">
-            Each comparison is kept with these choices. Make another one to see how much they
-            matter.
-          </p>
-        </form>
+          </form>
+        </details>
       )}
       <ActionError error={error} problems={problems} />
     </>

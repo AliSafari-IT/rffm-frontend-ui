@@ -37,6 +37,27 @@ function Opened({ id }: { id: string }) {
           be added until you take it back.
         </p>
       )}
+      {!closed && study.experiments.length === 0 && (
+        <section className="first-steps" aria-labelledby="next">
+          <h2 id="next">What to do now</h2>
+          <ol>
+            <li aria-current="step">
+              <h3>Design an experiment</h3>
+              <p>Four short steps: the basin, what changes, where to compare, and start.</p>
+              <Link className="button primary" to={`/studies/${id}/new-experiment`}>
+                Begin
+              </Link>
+            </li>
+            <li>
+              <h3>Write what you expect</h3>
+              <p>
+                You can skip this. Written before the results, it counts as a hypothesis. The place
+                for it is below.
+              </p>
+            </li>
+          </ol>
+        </section>
+      )}
       <section aria-labelledby="before">
         <h2 id="before">Hypotheses and assumptions</h2>
         <p className="muted">
@@ -69,7 +90,7 @@ function Opened({ id }: { id: string }) {
             </li>
           ))}
         </ul>
-        {!closed && (
+        {!closed && study.experiments.length > 0 && (
           <Link className="button primary" to={`/studies/${id}/new-experiment`}>
             New experiment
           </Link>

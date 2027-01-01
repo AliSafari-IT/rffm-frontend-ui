@@ -590,9 +590,26 @@ const otherWeather = {
 }
 
 describe('the design of an experiment', () => {
-  const PAGE = '/studies/s1/new-experiment'
+  const PAGE = '/studies/s1/new-experiment?step=change'
+  const landCover = () => screen.findByRole('button', { name: /^The land cover/ })
+  const weather = () => screen.findByRole('button', { name: /^The weather/ })
+  const sets = (asked: { mock: { calls: unknown[][] } }) =>
+    asked.mock.calls.map(
+      ([body]) => (body as { options: { set: Record<string, unknown> } }).options.set,
+    )
+  afterEach(() => sessionStorage.clear())
 
-  it('asks the computer for another land cover', async () => {
+  it('begins with one thing to do, and opens the other steps when the model is read', async () => {
+    const asked = vi.fn<(body: unknown) => Answer>(() => [201, mapJob('m1', 'landcover_places')])
+    start('/studies/s1/new-experiment', { [JOBS]: [200, []], 'POST /jobs': asked })
+    const user = userEvent.setup()
+    const read = await screen.findByRole('button', { name: 'Read the model from my computer' })
+    expect(screen.getByRole('button', { name: /What changes/ })).toBeDisabled()
+    await user.click(read)
+    expect(asked.mock.calls[0]![0]).toMatchObject({ options: { step: 'landcover_places' } })
+  })
+
+  it('leads to what is missing, and then asks the computer for another land cover', async () => {
     const asked = vi.fn<(body: unknown) => Answer>(() => [201, mapJob('m2', 'landcover')])
     start(PAGE, {
       [JOBS]: [200, [mapJob('m1', 'landcover_places')]],
@@ -601,12 +618,22 @@ describe('the design of an experiment', () => {
       'POST /jobs': asked,
     })
     const user = userEvent.setup()
-    await user.type(await screen.findByLabelText(/Name of the alternative/), 'Upper town')
+    await user.click(await landCover())
     const make = screen.getByRole('button', { name: 'Make this land cover' })
-    expect(make).toBeDisabled()
+    await user.click(make)
+    expect(screen.getByRole('alert')).toHaveTextContent('Tick at least one land cover.')
+    expect(screen.getByLabelText(/Grasslands/)).toHaveFocus()
     await user.click(screen.getByLabelText(/Grasslands/))
-    await user.selectOptions(screen.getByLabelText('What it becomes'), 'Urban')
+    await user.click(make)
+    expect(screen.getByLabelText(/…becomes/)).toHaveFocus()
+    await user.selectOptions(screen.getByLabelText(/…becomes/), 'Urban')
+    await user.click(screen.getByLabelText(/In some subbasins/))
+    await user.click(make)
+    expect(screen.getByLabelText(/^Subbasins/)).toHaveFocus()
     await user.type(screen.getByLabelText(/^Subbasins/), '2-3')
+    expect(asked).not.toHaveBeenCalled()
+    // The name comes by itself.
+    expect(screen.getByLabelText('Its name')).toHaveValue('Grasslands to Urban in subbasins 2-3')
     await user.click(make)
     await waitFor(() =>
       expect(asked).toHaveBeenCalledWith({
@@ -616,7 +643,7 @@ describe('the design of an experiment', () => {
           step: 'landcover',
           maps: [],
           set: {
-            'landcover.name': 'upper_town',
+            'landcover.name': 'grasslands_to_urban_in_subbasins_2_3',
             'landcover.method': 'convert',
             'landcover.from': '10',
             'landcover.to': 13,
@@ -626,6 +653,49 @@ describe('the design of an experiment', () => {
         },
       }),
     )
+  })
+
+  it('offers only the land cover that is in the chosen subbasins', async () => {
+    const column = (key: string) => ({ key, label: key, unit: '' })
+    const two = {
+      ...PLACES,
+      tables: [
+        {
+          ...PLACES.tables[0]!,
+          columns: ['subbasin', 'flows_to', 'area_km2', 'class_10', 'class_17'].map(column),
+          rows: [
+            [1, null, 2, 50, 50],
+            [2, 1, 2, 100, 0],
+            [3, 2, 1, 100, 0],
+          ],
+        },
+      ],
+      landcover: {
+        ...PLACES.landcover,
+        classes: [
+          { number: 10, name: 'Grasslands', area_km2: 4 },
+          { number: 17, name: 'Water Bodies', area_km2: 1 },
+        ],
+      },
+    }
+    start(PAGE, {
+      [JOBS]: [200, [mapJob('m1', 'landcover_places')]],
+      'GET /jobs/m1/results': [200, two],
+      [CALIBRATIONS]: [200, []],
+    })
+    const user = userEvent.setup()
+    await user.click(await landCover())
+    await user.click(screen.getByLabelText(/Water Bodies/))
+    await user.click(screen.getByLabelText(/Grasslands/))
+    await user.selectOptions(screen.getByLabelText(/…becomes/), 'Urban')
+    expect(screen.getByText('Water Bodies becomes Urban too.')).toBeInTheDocument()
+    await user.click(screen.getByLabelText(/In some subbasins/))
+    await user.type(screen.getByLabelText(/^Subbasins/), '2')
+    await user.click(screen.getByLabelText(/everything upstream/))
+    expect(screen.getByText(/Chosen: 2 of 3/)).toBeInTheDocument()
+    expect(screen.getByText('Not in these subbasins: Water Bodies.')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Grasslands/).closest('label')).toHaveTextContent('3 km²')
+    expect(screen.queryByText(/becomes Urban too/)).not.toBeInTheDocument()
   })
 
   it('asks for random draws of a percentage, only from a map tool that knows them', async () => {
@@ -640,35 +710,37 @@ describe('the design of an experiment', () => {
       'POST /jobs': asked,
     })
     const user = userEvent.setup()
-    await user.type(await screen.findByLabelText(/Name of the alternative/), 'Town')
+    await user.click(await landCover())
     await user.click(screen.getByLabelText(/A part of it becomes another/))
     await user.click(screen.getByLabelText(/Grasslands/))
-    await user.selectOptions(screen.getByLabelText('What it becomes'), 'Urban')
-    await user.click(screen.getByLabelText('In the whole basin'))
-    await user.type(screen.getByLabelText('Percentage that changes'), '120')
-    expect(screen.getByText('Give a percentage above 0 and up to 100.')).toBeInTheDocument()
-    await user.clear(screen.getByLabelText('Percentage that changes'))
-    await user.type(screen.getByLabelText('Percentage that changes'), '12.5')
+    await user.selectOptions(screen.getByLabelText(/…becomes/), 'Urban')
+    const percent = screen.getByLabelText(/^Percentage that changes/)
+    await user.type(percent, '120')
     await user.selectOptions(screen.getByLabelText(/^Which cells/), 'Random cells')
     await user.clear(screen.getByLabelText(/^Draws/))
     await user.type(screen.getByLabelText(/^Draws/), '3')
+    const make = screen.getByRole('button', { name: 'Make these 3 land covers' })
+    await user.click(make)
+    expect(screen.getByText('Give a percentage above 0 and up to 100.')).toBeInTheDocument()
+    await user.clear(percent)
+    await user.type(percent, '12.5')
     const seed = screen.getByLabelText(/^Seed/)
     await user.clear(seed)
     await user.type(seed, '2147483646')
     expect(screen.getByText(/at most/)).toBeInTheDocument()
     await user.clear(seed)
     await user.type(seed, '1')
-    await user.click(screen.getByRole('button', { name: 'Make these 3 land covers' }))
+    const name = screen.getByLabelText('Its name')
+    await user.clear(name)
+    await user.type(name, 'Town')
+    await user.click(make)
     await waitFor(() => expect(asked).toHaveBeenCalledTimes(3))
-    const sets = asked.mock.calls.map(
-      ([body]) => (body as { options: { set: Record<string, unknown> } }).options.set,
-    )
-    expect(sets.map((set) => [set['landcover.name'], set['landcover.seed']])).toEqual([
+    expect(sets(asked).map((set) => [set['landcover.name'], set['landcover.seed']])).toEqual([
       ['town_1', 1],
       ['town_2', 2],
       ['town_3', 3],
     ])
-    expect(sets[0]).toMatchObject({
+    expect(sets(asked)[0]).toMatchObject({
       'landcover.method': 'share',
       'landcover.percent': 12.5,
       'landcover.percent_of': 'class',
@@ -696,51 +768,130 @@ describe('the design of an experiment', () => {
       ],
       [CALIBRATIONS]: [200, []],
     })
-    expect(await screen.findByText(/Asked for 25.5 % of the cells/)).toHaveTextContent(
+    const user = userEvent.setup()
+    // What was made before is not in a new experiment by itself.
+    await user.click(await screen.findByRole('button', { name: 'Use upper town' }))
+    expect(screen.getByText(/Asked for 25.5 % of the cells/)).toHaveTextContent(
       'reached 25 % with 5 whole cells. The flattest cells changed first. 4 cells were equal for the last 2 places',
     )
+    await user.click(screen.getByRole('button', { name: /^Add another land cover/ }))
     // This map tool does not know percentages.
     expect(screen.queryByLabelText(/A part of it/)).not.toBeInTheDocument()
   })
 
-  it('saves the plan with its places and the calibration as evidence', async () => {
-    const made = vi.fn<(body: unknown) => Answer>(() => [201, experiment([null, null])])
-    const { router } = start(PAGE, {
-      [JOBS]: [200, [mapJob('m2', 'landcover'), mapJob('m1', 'landcover_places')]],
+  it('tells what the computer does, and for how long', async () => {
+    const running = mapJob('m2', 'landcover', { status: 'running', finished_at: null })
+    const before = mapJob('m0', 'landcover', { finished_at: '2026-12-31T10:02:41Z' })
+    start(PAGE, {
+      [JOBS]: [200, [running, before, mapJob('m1', 'landcover_places')]],
       'GET /jobs/m1/results': [200, PLACES],
-      'GET /jobs/m2/results': [
+      'GET /jobs/m0/results': [
         200,
         mapResult('landcover', { kind: 'alternative', manifest: COVER }),
       ],
-      [CALIBRATIONS]: [
-        200,
-        [job('c1', { type: 'calibrate_basin' }), job('c0', { status: 'failed' })],
-      ],
-      'GET /jobs/c1/results': [200, CALIBRATION],
+      [CALIBRATIONS]: [200, []],
+    })
+    // The page is drawn anew when the model is loaded.
+    await screen.findByRole('heading', { name: 'Your experiment' })
+    const work = await screen.findByRole('region', { name: 'Making the other land cover' })
+    expect(within(work).getByText(/Busy for/)).toHaveTextContent('The last time took 2 min 41 s.')
+    expect(within(work).getByText(/you go on with “Next”/)).toBeInTheDocument()
+    expect(within(work).getByRole('button', { name: 'Cancel' })).toBeEnabled()
+  })
+
+  const withCover = {
+    [JOBS]: [200, [mapJob('m2', 'landcover'), mapJob('m1', 'landcover_places')]],
+    'GET /jobs/m1/results': [200, PLACES],
+    'GET /jobs/m2/results': [200, mapResult('landcover', { kind: 'alternative', manifest: COVER })],
+    [CALIBRATIONS]: [
+      200,
+      [job('c1', { type: 'calibrate_basin' }), job('c0', { status: 'failed' })],
+    ],
+    'GET /jobs/c1/results': () => [200, CALIBRATION] as Answer,
+  } satisfies Parameters<typeof fakeApi>[0]
+
+  it('saves the plan with its places and the calibration, and starts the runs', async () => {
+    const made = vi.fn<(body: unknown) => Answer>(() => [201, experiment([null, null])])
+    const started = vi
+      .fn<() => Answer>()
+      .mockReturnValueOnce([409, { code: 'conflict', title: 'No', detail: 'Too many runs today.' }])
+      .mockReturnValue([200, experiment([job('r0'), job('r1')])])
+    const { router } = start('/studies/s1/new-experiment', {
+      ...withCover,
       'POST /studies/s1/experiments': made,
+      'POST /experiments/e1/runs': started,
     })
     const user = userEvent.setup()
-    expect(await screen.findByText(/0.5 km²/, { selector: 'strong' })).toBeInTheDocument()
+    await user.click(await screen.findByLabelText(/Calibration of/))
+    expect(await screen.findByText(/NSE 0.8 and KGE 0.7/)).toHaveTextContent('no validation')
+    await user.click(screen.getByRole('button', { name: /Check and start/ }))
+    // The last step leads back to what is missing.
+    await user.click(screen.getByRole('button', { name: 'Choose what changes' }))
+    await user.click(screen.getByRole('button', { name: 'Use upper town' }))
+    await user.click(screen.getByRole('button', { name: 'Next: Where to compare' }))
     // The mouth is the outlet of the basin, which is compared anyway.
     expect(screen.queryByText('mouth')).not.toBeInTheDocument()
     await user.selectOptions(screen.getByLabelText('Outlet of subbasin'), '2')
     await user.click(screen.getByRole('button', { name: 'Add this place' }))
-    await user.click(await screen.findByLabelText(/Calibration of/))
-    expect(await screen.findByText(/NSE 0.8 and KGE 0.7/)).toHaveTextContent('no validation')
+    await user.click(screen.getByRole('button', { name: 'Next: Check and start' }))
+    expect(screen.getByLabelText('Name of the experiment')).toHaveValue('upper town')
+    await user.clear(screen.getByLabelText('Name of the experiment'))
     await user.type(screen.getByLabelText('Name of the experiment'), 'Upper town')
-    await user.click(screen.getByRole('button', { name: 'Save the experiment' }))
+    await user.click(screen.getByRole('button', { name: 'Save and start the 2 runs' }))
+    expect(await screen.findByText(/is saved, but its runs did not start/)).toBeInTheDocument()
+    expect(screen.getByText(/Too many runs today/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Start the 2 runs' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/experiments/e1'))
-    expect(made).toHaveBeenCalledWith({
-      title: 'Upper town',
-      config_path: 'creek/run/calibrations/a/calibrated.json',
-      model: 'distributed',
-      baseline_title: 'Present',
-      alternatives: [{ title: 'upper town', landcover_job_id: 'm2' }],
-      points: [
-        { name: 'bridge', subbasin: 3 },
-        { name: 'subbasin_2', subbasin: 2 },
+    // It is saved only once.
+    expect(made.mock.calls).toEqual([
+      [
+        {
+          title: 'Upper town',
+          config_path: 'creek/run/calibrations/a/calibrated.json',
+          model: 'distributed',
+          baseline_title: 'Present',
+          alternatives: [{ title: 'upper town', landcover_job_id: 'm2' }],
+          points: [
+            { name: 'bridge', subbasin: 3 },
+            { name: 'subbasin_2', subbasin: 2 },
+          ],
+          calibration_job_id: 'c1',
+        },
       ],
-      calibration_job_id: 'c1',
+    ])
+    expect(started).toHaveBeenCalledTimes(2)
+  })
+
+  it('begins a changed copy with the choices of the first', async () => {
+    const recipe = {
+      method: 'convert',
+      from: [10],
+      to: 13,
+      subbasins: [1, 2, 3],
+      upstream: true,
+    }
+    const asked = vi.fn<(body: unknown) => Answer>(() => [201, mapJob('m3', 'landcover')])
+    start('/studies/s1/new-experiment?copy=e1&step=change', {
+      ...withCover,
+      'GET /jobs/m2/results': [
+        200,
+        mapResult('landcover', { kind: 'alternative', manifest: { ...COVER, recipe } }),
+      ],
+      'POST /jobs': asked,
+    })
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Make a changed copy' }))
+    expect(screen.getByLabelText(/^Subbasins/)).toHaveValue('1-3')
+    expect(screen.getByLabelText(/Grasslands/)).toBeChecked()
+    await user.clear(screen.getByLabelText(/^Subbasins/))
+    await user.type(screen.getByLabelText(/^Subbasins/), '2')
+    await user.click(screen.getByRole('button', { name: 'Make this land cover' }))
+    await waitFor(() => expect(asked).toHaveBeenCalled())
+    expect(sets(asked)[0]).toMatchObject({
+      'landcover.from': '10',
+      'landcover.to': 13,
+      'landcover.subbasins': '2',
+      'landcover.upstream': true,
     })
   })
 
@@ -755,17 +906,20 @@ describe('the design of an experiment', () => {
     const asked = vi.fn<(body: unknown) => Answer>(() => [201, mapJob('w2', 'climate')])
     start(PAGE, { ...weatherJobs, 'POST /jobs': asked })
     const user = userEvent.setup()
-    await user.type(await screen.findByLabelText(/Name of the other weather/), 'Warm summer')
+    await user.click(await weather())
     const make = screen.getByRole('button', { name: 'Make this weather' })
-    expect(screen.getByText('Give a change that is not zero.')).toBeInTheDocument()
-    await user.type(screen.getByLabelText('Temperature, °C'), '2,5')
-    expect(screen.getByText(/Give the temperature as numbers/)).toBeInTheDocument()
+    await user.click(make)
+    expect(screen.getByLabelText(/^Rainfall, %/)).toHaveFocus()
+    expect(screen.getByRole('alert')).toHaveTextContent('Give more or less rain')
+    await user.type(screen.getByLabelText(/^Temperature, °C/), '2,5')
+    expect(screen.getByRole('alert')).toHaveTextContent('with a point and not a comma')
     await user.click(screen.getByLabelText('Another value for each month'))
     await user.clear(screen.getAllByLabelText('Jan')[1]!)
     await user.type(screen.getAllByLabelText('Jul')[1]!, '2.5')
     await user.type(screen.getAllByLabelText('Aug')[0]!, '-10')
-    expect(screen.getByText('Choose what evapotranspiration does.')).toBeInTheDocument()
-    expect(make).toBeDisabled()
+    await user.click(make)
+    expect(screen.getByRole('alert')).toHaveTextContent('Choose one of these.')
+    expect(asked).not.toHaveBeenCalled()
     await user.click(screen.getByLabelText(/Let the measured series follow/))
     await user.click(make)
     await waitFor(() => expect(asked).toHaveBeenCalled())
@@ -773,7 +927,7 @@ describe('the design of an experiment', () => {
       options: {
         step: 'climate',
         set: {
-          'climate.name': 'warm_summer',
+          'climate.name': 'change_per_month',
           'climate.method': 'change',
           'climate.precipitation': '0,0,0,0,0,0,0,-10,0,0,0,0',
           'climate.temperature': '0,0,0,0,0,0,2.5,0,0,0,0,0',
@@ -783,31 +937,44 @@ describe('the design of an experiment', () => {
     })
   })
 
+  it('names more and less rain differently', async () => {
+    const asked = vi.fn<(body: unknown) => Answer>(() => [201, mapJob('w2', 'climate')])
+    start(PAGE, { ...weatherJobs, 'POST /jobs': asked })
+    const user = userEvent.setup()
+    await user.click(await weather())
+    await user.type(screen.getByLabelText(/^Rainfall, %/), '-10')
+    expect(screen.getByLabelText('Its name')).toHaveValue('Rain -10 %')
+    await user.click(screen.getByRole('button', { name: 'Make this weather' }))
+    await waitFor(() => expect(asked).toHaveBeenCalled())
+    expect(sets(asked)[0]).toMatchObject({
+      'climate.name': 'rain_minus_10',
+      'climate.precipitation': '-10',
+      'climate.pet': 'unchanged',
+    })
+  })
+
   it('shows a trend with its uncertainty before it is removed', async () => {
     const asked = vi.fn<(body: unknown) => Answer>(() => [201, mapJob('w2', 'climate')])
     start(PAGE, { ...weatherJobs, 'POST /jobs': asked })
     const user = userEvent.setup()
+    await user.click(await weather())
     const trends = await screen.findByRole('region', { name: 'Trends' })
     expect(within(trends).getByRole('row', { name: /^Rainfall/ })).toHaveTextContent(
       '2001 to 2012−10−25 to +5−90.2',
     )
     expect(screen.getByText(/can be chance. 12 years are too few/)).toBeInTheDocument()
-    await user.type(screen.getByLabelText(/Name of the other weather/), 'No trend')
     await user.click(screen.getByLabelText(/The record without its trend/))
     // Only the trend that is known can go.
     expect(within(screen.getByLabelText('Trend to remove')).getAllByRole('option')).toHaveLength(1)
     await user.selectOptions(screen.getByLabelText(/Year of reference/), '2005')
     await user.click(screen.getByRole('button', { name: 'Make this weather' }))
     await waitFor(() => expect(asked).toHaveBeenCalled())
-    expect(asked.mock.calls[0]![0]).toMatchObject({
-      options: {
-        set: {
-          'climate.method': 'detrend',
-          'climate.remove': 'precipitation',
-          'climate.reference': 2005,
-          'climate.pet': 'unchanged',
-        },
-      },
+    expect(sets(asked)[0]).toMatchObject({
+      'climate.name': 'no_trend_as_2005',
+      'climate.method': 'detrend',
+      'climate.remove': 'precipitation',
+      'climate.reference': 2005,
+      'climate.pet': 'unchanged',
     })
   })
 
@@ -827,11 +994,14 @@ describe('the design of an experiment', () => {
       'POST /studies/s1/experiments': made,
     })
     const user = userEvent.setup()
-    expect(await screen.findByText(/Rainfall: \+10 % in every month/)).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Use upper town' }))
+    await user.click(await screen.findByRole('button', { name: 'Use warm' }))
+    expect(screen.getByText(/Rainfall: \+10 % in every month/)).toBeInTheDocument()
     expect(screen.getAllByText(/not a projection of a climate model/).length).toBeGreaterThan(0)
-    await user.click(await screen.findByLabelText(/Also run each land cover together/))
-    await user.type(screen.getByLabelText('Name of the experiment'), 'Both')
-    await user.click(screen.getByRole('button', { name: 'Save the experiment' }))
+    await user.click(screen.getByLabelText(/Also run each land cover together/))
+    await user.click(screen.getByRole('button', { name: /Check and start/ }))
+    expect(screen.getByLabelText('Name of the experiment')).toHaveValue('upper town and warm')
+    await user.click(screen.getByRole('button', { name: 'Only save it' }))
     await waitFor(() => expect(made).toHaveBeenCalled())
     expect(made.mock.calls[0]![0]).toMatchObject({
       alternatives: [
@@ -840,6 +1010,17 @@ describe('the design of an experiment', () => {
         { title: 'upper town + warm', landcover_job_id: 'm2', climate_job_id: 'w2' },
       ],
     })
+  })
+
+  it('leads to the maps when they are not finished', async () => {
+    const failed = mapJob('m1', 'landcover_places', {
+      status: 'failed',
+      error: 'first finish the model of the present land cover',
+    })
+    start(PAGE, { [JOBS]: [200, [failed]] })
+    expect(
+      await screen.findByRole('link', { name: 'Finish the maps of this basin' }),
+    ).toHaveAttribute('href', `/prepare?project=${encodeURIComponent(PATH)}`)
   })
 
   it('says what to do when the map tool is too old', async () => {
@@ -901,15 +1082,47 @@ describe('the page of an experiment', () => {
       },
     })
     const user = userEvent.setup()
-    expect(await screen.findByText(/no calibration with this experiment/)).toBeInTheDocument()
+    const now = await screen.findByRole('region', { name: 'What to do now' })
+    expect(within(now).getByText(/The plan is saved/)).toBeInTheDocument()
+    expect(screen.getByText(/no calibration with this experiment/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Compare the runs' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Start all 2 runs' }))
     const warmup = await screen.findByLabelText(/Days to leave out/)
     expect(screen.queryByRole('button', { name: /Start/ })).not.toBeInTheDocument()
     await user.clear(warmup)
     await user.type(warmup, '200')
-    await user.click(screen.getByRole('button', { name: 'Compare the runs' }))
+    expect(screen.getByRole('button', { name: 'Compare the runs' })).toBeEnabled()
+    await user.click(screen.getByRole('button', { name: 'Compare with these settings' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/analyses/x1'))
+  })
+})
+
+describe('runs that go on', () => {
+  it('tell how far they are, and when all of them are ready', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-31T10:01:00Z') })
+    const going = job('r0', { status: 'running', finished_at: null })
+    start('/experiments/e1', {
+      'GET /experiments/e1': [
+        200,
+        experiment([going, job('r1', { status: 'queued', started_at: null, finished_at: null })]),
+      ],
+      'GET /jobs/r0': [
+        200,
+        {
+          ...going,
+          log: [],
+          options: null,
+          progress: { step: 'simulation', done: 25, total: 100, seconds_left: 180 },
+        },
+      ],
+    })
+    expect(await screen.findByText('Calculating the flow: 25%')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Progress of this run' })).toHaveValue(25)
+    // 60 s are behind it, so a whole run takes 4 minutes.
+    expect(screen.getByText(/Busy for 1 min 00 s/)).toHaveTextContent(
+      'About 3 min 00 s left. With the run that waits: about 7 min 00 s.',
+    )
+    vi.useRealTimers()
   })
 })
 
@@ -926,10 +1139,10 @@ describe('runs that are missing', () => {
       'POST /experiments/e1/analyses': made,
     })
     const user = userEvent.setup()
-    expect(await screen.findByText('Not finished: Both.')).toBeInTheDocument()
+    expect((await screen.findAllByText('Not finished: Both.')).length).toBe(2)
     await user.click(screen.getByRole('button', { name: 'Compare the runs' }))
     await waitFor(() => expect(made).toHaveBeenCalled())
-    expect(made.mock.calls[0]![0]).toMatchObject({ allow_missing: true })
+    expect(made.mock.calls[0]![0]).toMatchObject({ allow_missing: true, warmup_days: 365 })
   })
 })
 
