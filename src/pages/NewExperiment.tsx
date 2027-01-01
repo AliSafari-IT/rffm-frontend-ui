@@ -104,10 +104,14 @@ function Basin(props: { path: string; studyId: string; user: User; computers: Co
     makers.forEach(read)
   })
 
-  const start = (step: string, set: Choices = {}) =>
+  const start = (step: string, sets: Choices[] = [{}]) =>
     void action.run(async () => {
-      await api.startMapStep(path, step, set)
-      reload()
+      try {
+        for (const set of sets) await api.startMapStep(path, step, set)
+      } finally {
+        // Those before a refused one do run.
+        reload()
+      }
     })
   const active = jobs?.find(isActive)
   const newest = jobs?.[0]
@@ -151,7 +155,7 @@ function Basin(props: { path: string; studyId: string; user: User; computers: Co
           key={reader.id}
           {...{ path, studyId, places, shown, alternatives }}
           busy={action.busy || active !== undefined}
-          onMake={(set) => start(MAKE, set)}
+          onMake={(sets) => start(MAKE, sets)}
         />
       )}
     </>
@@ -170,7 +174,7 @@ function Choose(props: {
   shown: MapStepResult
   alternatives: Alternative[]
   busy: boolean
-  onMake: (set: Choices) => void
+  onMake: (sets: Choices[]) => void
 }) {
   const { path, studyId, places, shown, alternatives, busy, onMake } = props
   const navigate = useNavigate()

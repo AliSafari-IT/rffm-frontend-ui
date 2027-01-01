@@ -9,6 +9,23 @@ const TRANSLATIONS: Record<string, string> = {
   none: 'They are the classes of the model',
 }
 
+const OF: Record<string, string> = {
+  class: 'Of the cells that can change',
+  subbasins: 'Of the chosen subbasins',
+  basin: 'Of the whole basin',
+}
+const RULES: Record<string, string> = {
+  nearest: 'Nearest to the new land cover as it is now',
+  flattest: 'Flattest first',
+  random: 'Random cells',
+}
+const PERCENT = /^\d{1,3}(\.\d{1,6})?$/
+const SEED = /^\d{1,10}$/
+/** The largest seed that the map tool takes. */
+const LAST_SEED = 2 ** 31 - 1
+/** An experiment compares at most this many alternatives. */
+const MOST_DRAWS = 10
+
 /** The choices for one alternative. The computer makes its maps. */
 export function NewLandCover(props: {
   places: Places
@@ -16,13 +33,19 @@ export function NewLandCover(props: {
   files: string[]
   taken: string[]
   busy: boolean
-  onMake: (set: Choices) => void
+  /** One step for each: random draws of the same change are several alternatives. */
+  onMake: (sets: Choices[]) => void
 }) {
   const { places, sheds, files, taken, busy, onMake } = props
   const [name, setName] = useState('')
-  const [method, setMethod] = useState<'convert' | 'map'>('convert')
+  const [method, setMethod] = useState<'convert' | 'share' | 'map'>('convert')
   const [from, setFrom] = useState<number[]>([])
   const [to, setTo] = useState('')
+  const [percent, setPercent] = useState('')
+  const [of, setOf] = useState('class')
+  const [rule, setRule] = useState('nearest')
+  const [seed, setSeed] = useState('1')
+  const [draws, setDraws] = useState('5')
   const [map, setMap] = useState('')
   const [translate, setTranslate] = useState('project')
   const [everywhere, setEverywhere] = useState(false)
@@ -31,29 +54,55 @@ export function NewLandCover(props: {
 
   const folder = folderName(name)
   const chosen = subbasinsOf(subbasins)
+  const random = method === 'share' && rule === 'random'
+  const count = random ? Number(draws) : 1
+  const goodCount = Number.isInteger(count) && count >= 1 && count <= MOST_DRAWS
+  const names =
+    count > 1 && goodCount
+      ? Array.from({ length: count }, (_, i) => `${folder.slice(0, 37)}_${i + 1}`)
+      : [folder]
   const problem = !folder
     ? 'Give the alternative a name.'
-    : taken.includes(folder)
+    : names.some((each) => taken.includes(each))
       ? 'There is an alternative with this name already.'
-      : method === 'convert' && from.length === 0
+      : method !== 'map' && from.length === 0
         ? 'Choose which land cover changes.'
-        : !everywhere && !chosen?.length
-          ? 'Choose the subbasins, by number or on the map.'
-          : ''
+        : method === 'share' &&
+            !(PERCENT.test(percent.trim()) && Number(percent) > 0 && Number(percent) <= 100)
+          ? 'Give a percentage above 0 and up to 100.'
+          : !goodCount
+            ? `Make 1 to ${MOST_DRAWS} draws.`
+            : random && !(SEED.test(seed.trim()) && Number(seed) + count - 1 <= LAST_SEED)
+              ? `Give a whole number as the seed. The last draw can have ${LAST_SEED} at most.`
+              : !everywhere && !chosen?.length
+                ? 'Choose the subbasins, by number or on the map.'
+                : ''
   const make = (event: FormEvent) => {
     event.preventDefault()
     if (problem) return
     const change: Choices =
-      method === 'convert'
-        ? { 'landcover.from': from.join(), 'landcover.to': Number(to) }
-        : { 'landcover.map': map, 'landcover.translate': translate }
-    onMake({
-      'landcover.name': folder,
-      'landcover.method': method,
-      ...change,
-      'landcover.subbasins': everywhere ? 'all' : subbasins,
-      'landcover.upstream': !everywhere && upstream,
-    })
+      method === 'map'
+        ? { 'landcover.map': map, 'landcover.translate': translate }
+        : { 'landcover.from': from.join(), 'landcover.to': Number(to) }
+    const part: Choices =
+      method === 'share'
+        ? {
+            'landcover.percent': Number(percent),
+            'landcover.percent_of': of,
+            'landcover.rule': rule,
+          }
+        : {}
+    onMake(
+      names.map((each, i) => ({
+        'landcover.name': each,
+        'landcover.method': method,
+        ...change,
+        ...part,
+        ...(random && { 'landcover.seed': Number(seed) + i }),
+        'landcover.subbasins': everywhere ? 'all' : subbasins,
+        'landcover.upstream': !everywhere && upstream,
+      })),
+    )
   }
   return (
     <form className="start-form" onSubmit={make}>
@@ -69,7 +118,15 @@ export function NewLandCover(props: {
         />
         {folder && (
           <small className="muted">
-            Its maps go into <code>land-cover-alternatives/{folder}</code> on your computer.
+            {names.length > 1 ? 'Their' : 'Its'} maps go into{' '}
+            <code>land-cover-alternatives/{names[0]}</code>
+            {names.length > 1 && (
+              <>
+                {' '}
+                to <code>{names.at(-1)}</code>
+              </>
+            )}{' '}
+            on your computer.
           </small>
         )}
       </label>
@@ -87,6 +144,20 @@ export function NewLandCover(props: {
             <small>In every cell of the chosen subbasins that has it now.</small>
           </span>
         </label>
+        {places.methods?.includes('share') && (
+          <label className="option">
+            <input
+              type="radio"
+              name="method"
+              checked={method === 'share'}
+              onChange={() => setMethod('share')}
+            />
+            <span>
+              <strong>A part of it becomes another</strong>
+              <small>A percentage of the cells, and a rule for which ones.</small>
+            </span>
+          </label>
+        )}
         <label className="option">
           <input
             type="radio"
@@ -100,7 +171,7 @@ export function NewLandCover(props: {
           </span>
         </label>
       </fieldset>
-      {method === 'convert' ? (
+      {method !== 'map' ? (
         <>
           <fieldset className="class-choice">
             <legend>Land cover that changes</legend>
@@ -132,6 +203,75 @@ export function NewLandCover(props: {
               ))}
             </select>
           </label>
+          {method === 'share' && (
+            <>
+              <label>
+                Percentage that changes
+                <input
+                  className="app-auth-input"
+                  inputMode="decimal"
+                  value={percent}
+                  onChange={(event) => setPercent(event.target.value)}
+                  placeholder="25"
+                />
+              </label>
+              <label>
+                Of what
+                <select value={of} onChange={(event) => setOf(event.target.value)}>
+                  {Object.entries(OF).map(([key, text]) => (
+                    <option key={key} value={key}>
+                      {text}
+                    </option>
+                  ))}
+                </select>
+                <small className="muted">
+                  For all chosen subbasins together, not for each of them.
+                </small>
+              </label>
+              <label>
+                Which cells
+                <select value={rule} onChange={(event) => setRule(event.target.value)}>
+                  {Object.entries(RULES).map(([key, text]) => (
+                    <option key={key} value={key}>
+                      {text}
+                    </option>
+                  ))}
+                </select>
+                <small className="muted">
+                  A simple way to place the change. It does not predict where it will happen.
+                </small>
+              </label>
+              {random && (
+                <>
+                  <label>
+                    Draws
+                    <input
+                      className="app-auth-input"
+                      type="number"
+                      min={1}
+                      max={MOST_DRAWS}
+                      value={draws}
+                      onChange={(event) => setDraws(event.target.value)}
+                    />
+                    <small className="muted">
+                      Each draw is an alternative with other cells. Together they show how much the
+                      place matters.
+                    </small>
+                  </label>
+                  <label>
+                    Seed of the first draw
+                    <input
+                      className="app-auth-input"
+                      inputMode="numeric"
+                      value={seed}
+                      onChange={(event) => setSeed(event.target.value)}
+                    />
+                    <small className="muted">The same number gives the same cells again.</small>
+                  </label>
+                </>
+              )}
+            </>
+          )}
         </>
       ) : (
         <>
@@ -203,7 +343,7 @@ export function NewLandCover(props: {
       )}
       <div className="row-actions">
         <button className="button" disabled={busy || problem !== ''}>
-          Make this land cover
+          {names.length > 1 ? `Make these ${names.length} land covers` : 'Make this land cover'}
         </button>
         {problem && <span className="muted">{problem}</span>}
       </div>
