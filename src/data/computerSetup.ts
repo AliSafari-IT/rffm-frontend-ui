@@ -16,14 +16,33 @@ export const GITHUB = 'gh auth login --hostname github.com --git-protocol https 
  * Gets the model with the token of the computer, which curl reads from its input, so that other
  * users of the computer cannot see it in the list of processes. An older model is replaced.
  */
-export const INSTALL = `cd ~ &&
+const GET_MODEL = `cd ~ &&
 printf 'Authorization: Bearer %s' "$(cat ~/.config/rffm/token)" | curl -fL -H @- -o wetspa-program.tar.gz https://rffm.cloud/api/runner/programs/linux-x86_64 &&
 mkdir -p wetspa-program && rm -f wetspa-program/*.whl &&
-tar -xzf wetspa-program.tar.gz -C wetspa-program --strip-components 1 && rm wetspa-program.tar.gz &&
-{ [ -e rffm-simulation-engine ] || git clone https://github.com/AliSafari-IT/rffm-simulation-engine.git; } &&
+tar -xzf wetspa-program.tar.gz -C wetspa-program --strip-components 1 && rm wetspa-program.tar.gz &&`
+
+/** Pasted again, it also brings the runner up to date. */
+export const INSTALL = `${GET_MODEL}
+if [ -e rffm-simulation-engine ]; then git -C rffm-simulation-engine pull --ff-only; else git clone https://github.com/AliSafari-IT/rffm-simulation-engine.git; fi &&
 python3 -m venv ~/rffm &&
 ~/rffm/bin/pip install --force-reinstall ./wetspa-program/*.whl ./rffm-simulation-engine &&
 echo "Ready: the model and the runner are installed."`
+
+/** Everything on a computer that is set up already. Not everyone has the map tool. */
+export const UPDATE = `${GET_MODEL}
+git -C rffm-simulation-engine pull --ff-only &&
+if [ -e rffm-data-pipeline ]; then git -C rffm-data-pipeline pull --ff-only; fi &&
+~/rffm/bin/pip install --force-reinstall ./wetspa-program/*.whl ./rffm-simulation-engine $([ ! -e rffm-data-pipeline ] || echo ./rffm-data-pipeline) &&
+systemctl --user restart rffm-runner &&
+echo "Ready: everything is up to date."`
+
+/** The same without the model, for a computer that has no token to download it. */
+export const PULL = `git -C ~/rffm-simulation-engine pull --ff-only
+if [ -e ~/rffm-data-pipeline ]; then git -C ~/rffm-data-pipeline pull --ff-only; fi`
+
+/** The map tool of the guide runs in Docker, from an image that is built on the computer. */
+export const BUILD_MAP_TOOL =
+  'docker build -f ~/rffm-data-pipeline/docker/Dockerfile -t rffm-data-pipeline ~/rffm-data-pipeline'
 
 /** The service file names a model that people build themselves; without that line, the runner takes
  * the installed one. */

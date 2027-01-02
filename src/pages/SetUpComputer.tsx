@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { UpdateNotices } from '../components/UpdateNotice'
 import { ModelersOnly } from '../components/ModelersOnly'
 import { Licensed } from '../components/Licensed'
-import { api, programUrl, type Computer } from '../data/api'
+import { api, programUrl, type Computer, type Program } from '../data/api'
 import {
   CONFIGURE,
   INSTALL,
@@ -12,8 +13,10 @@ import {
   START,
   STAY_ON,
   TOOLS,
+  UPDATE,
+  BUILD_MAP_TOOL,
 } from '../data/computerSetup'
-import { agoText } from '../data/dates'
+import { agoText, dayText } from '../data/dates'
 import { megabytes } from '../data/programs'
 import { useAction } from '../data/useAction'
 import { isConnected, useLinked } from '../data/useBasins'
@@ -62,6 +65,10 @@ function Steps() {
         <a href="https://learn.microsoft.com/windows/wsl/install">WSL</a> on Windows. Open a
         terminal there, and paste each block of commands as a whole.
       </p>
+      <p>
+        Is the computer set up already? Then you only have to <a href="#update">update it</a> now
+        and then.
+      </p>
       {error && (
         <p role="alert" className="error">
           {error}
@@ -85,6 +92,7 @@ function Steps() {
           <FirstRun computer={computer} connected={connected} />
         </Step>
       </ol>
+      <Update computers={computers} />
     </>
   )
 }
@@ -147,6 +155,67 @@ function Install({ linked }: { linked: boolean }) {
         </>
       )}
     </Licensed>
+  )
+}
+
+function Update({ computers }: { computers: Computer[] | undefined }) {
+  const [programs, setPrograms] = useState<Program[]>()
+  // Only for the date. The section is complete without it.
+  useEffect(() => {
+    api.programs().then(setPrograms, () => {})
+  }, [])
+  const model = programs?.find((each) => each.platform === 'linux-x86_64')
+  return (
+    <section id="update" className="setup-update" aria-labelledby="update-title">
+      <h2 id="update-title">Update later</h2>
+      <p>
+        WetSpa and the other programs on your computer do not update by themselves. A new version on
+        this website changes nothing for you until you update. You do not have to set up the
+        computer again: the link, your settings and your basins stay, and so do the results that you
+        have.
+      </p>
+      <UpdateNotices computers={computers} />
+      {model && (
+        <p>
+          <strong>
+            The WetSpa on this website is from {dayText(model.uploaded_at.slice(0, 10))}
+          </strong>{' '}
+          (version {model.version}). Update if you installed it on or before that day, or when a
+          page asks for a newer runner.
+        </p>
+      )}
+      <p>
+        First wait until no run is active, because a run that is stopped begins again. Then paste
+        this on the computer. It updates WetSpa, the runner, and the map tool if you have it:
+      </p>
+      <Code name="Update everything">{UPDATE}</Code>
+      <ul>
+        <li>
+          It ends with a line that starts with “Ready”. If you do not see it, read the message above
+          it, solve that, and paste the block again.
+        </li>
+        <li>
+          “The requested URL returned error: 403” can mean that the licence changed. Read and accept
+          the new one in <a href="#wetspa">step 2</a>.
+        </li>
+        <li>
+          Do you start the runner by hand? Stop it with Ctrl+C first. Leave out the line with{' '}
+          <code>systemctl</code>, and start the runner again at the end.
+        </li>
+        <li>
+          Do you make maps with Docker? Then also build the map tool again:
+          <Code name="Map tool in Docker">{BUILD_MAP_TOOL}</Code>
+        </li>
+        <li>
+          For flood maps, the runner decides which SFINCS it uses. With Docker, a new version comes
+          by itself with the next flood run.
+        </li>
+        <li>
+          A new model can give slightly different results. Run a basin again before you compare it
+          with an older run.
+        </li>
+      </ul>
+    </section>
   )
 }
 

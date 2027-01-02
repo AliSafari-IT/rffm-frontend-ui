@@ -2664,10 +2664,14 @@ section + section > h3,
   counter-reset: step;
 }
 
+/* A link to one of these must not hide it behind the bar that stays on top. */
+.setup-steps > li,
+.setup-update {
+  scroll-margin-top: 8rem;
+}
+
 .setup-steps > li {
   position: relative;
-  /* A link to one step must not hide it behind the bar that stays on top. */
-  scroll-margin-top: 8rem;
   padding: 0 0 2rem 3.25rem;
   counter-increment: step;
 }

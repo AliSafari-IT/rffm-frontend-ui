@@ -5,6 +5,7 @@ import { AskForAccess } from '../components/AskForAccess'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { FirstSteps } from '../components/FirstSteps'
 import { SignedIn } from '../components/SignedIn'
+import { UpdateNotices } from '../components/UpdateNotice'
 import { AUTH_BASE_URL } from '../config'
 import { api, isAdmin, isModeler, type Computer } from '../data/api'
 import { useAction } from '../data/useAction'
@@ -66,6 +67,7 @@ function Computers() {
         </p>
       )}
       {computers?.length === 0 && <p className="muted">No computers yet.</p>}
+      <UpdateNotices computers={computers} />
       <ul className="rows">
         {computers?.map((computer) => (
           <ComputerRow key={computer.id} computer={computer} busy={busy} onUnlink={unlink} />
@@ -77,6 +79,10 @@ function Computers() {
       <Link className="button" to="/account/computer#wetspa">
         Get WetSpa
       </Link>
+      <p className="muted">
+        WetSpa does not update by itself. See{' '}
+        <Link to="/account/computer#update">how to update a computer</Link>.
+      </p>
     </section>
   )
 }

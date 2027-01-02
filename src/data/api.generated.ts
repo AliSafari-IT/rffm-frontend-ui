@@ -2172,7 +2172,7 @@ export interface components {
             status: "ok";
             /**
              * Version
-             * @default 0.9.0
+             * @default 0.10.0
              */
             version: string;
         };
@@ -3740,6 +3740,12 @@ export interface components {
              * @description Known: inspection, calibration_setup, map_steps, uploads, and model_ with the id of each model
              */
             features: string[];
+            /**
+             * Updates
+             * @description What is older on it than the newest, as far as its runner tells
+             * @default []
+             */
+            updates?: ("runner" | "wetspa")[];
             /** @description The settings files on it. Empty when its runner does not tell them */
             basins: components["schemas"]["BasinList-Output"] | null;
             /**
@@ -3781,6 +3787,12 @@ export interface components {
              * @description Known: inspection, calibration_setup, map_steps, uploads, and model_ with the id of each model
              */
             features: string[];
+            /**
+             * Updates
+             * @description What is older on it than the newest, as far as its runner tells
+             * @default []
+             */
+            updates?: ("runner" | "wetspa")[];
             /** @description The settings files on it. Empty when its runner does not tell them */
             basins: components["schemas"]["BasinList-Output"] | null;
             /**
@@ -4726,7 +4738,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "status": "ok",
-                     *       "version": "0.9.0"
+                     *       "version": "0.10.0"
                      *     }
                      */
                     "application/json": components["schemas"]["Health"];
@@ -11221,6 +11233,9 @@ export interface operations {
                      *           "model_wetspa",
                      *           "model_sfincs"
                      *         ],
+                     *         "updates": [
+                     *           "runner"
+                     *         ],
                      *         "basins": {
                      *           "settings": [
                      *             {
@@ -11353,6 +11368,7 @@ export interface operations {
                      *       "last_seen_at": null,
                      *       "version": null,
                      *       "features": [],
+                     *       "updates": [],
                      *       "basins": null,
                      *       "basins_at": null,
                      *       "projects": null,
