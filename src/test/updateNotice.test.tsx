@@ -47,8 +47,17 @@ describe('the notice of an update', () => {
     ])
     const notices = await screen.findAllByText(/An update is ready for/)
     expect(notices.map((notice) => notice.closest('p')!.textContent)).toEqual([
-      'An update is ready for Old. There is a newer WetSpa and a newer runner. See how to update',
-      'An update is ready for Half. There is a newer runner. See how to update',
+      'An update is ready for Old. There is a newer WetSpa and a newer runner. Update it on that computer itself. See how to update',
+      'An update is ready for Half. There is a newer runner. Update it on that computer itself. See how to update',
     ])
+  })
+
+  it('tells when the computer was last there, if that is long ago', async () => {
+    show('/account', [
+      { ...computer('Office', ['runner']), last_seen_at: '2026-12-24T12:00:00Z' },
+      computer('Laptop', []),
+    ])
+    const notice = (await screen.findByText('An update is ready for Office.')).closest('p')!
+    expect(notice).toHaveTextContent('It last had contact on 24 Dec 2026. If you no longer use it')
   })
 })
