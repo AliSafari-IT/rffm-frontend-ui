@@ -35,19 +35,32 @@ export function Experiments() {
           before the results.
         </li>
         <li>
-          Make an experiment. Let your computer read the present land cover, and choose what changes
-          and in which subbasins. All of a land cover can change, or a percentage of it. You can
-          also take the other land cover from a second map.
+          Press “New experiment”. The page asks four things, one after the other, and shows at every
+          step what your computer does and what comes next.
+          <ul>
+            <li>
+              <strong>The model</strong>: the basin, and the calibration that gives the parameters.
+            </li>
+            <li>
+              <strong>What changes</strong>: another land cover or another weather. One of them is
+              enough. With both you can also run the two together.
+            </li>
+            <li>
+              <strong>Where to compare</strong>: the outlet and your gauges are in already.
+            </li>
+            <li>
+              <strong>Check and start</strong>: one button saves the plan and starts all its runs.
+            </li>
+          </ul>
         </li>
         <li>
-          Or let it read the weather, and make another one. With a land cover and a weather you can
-          also run the two together.
+          On the page of the experiment, press “Compare the runs” when they are finished. The first
+          year is left out, because the first soil moisture is a guess. You can compare again with
+          other settings.
         </li>
-        <li>Choose the places inside the basin, and the calibration that gives the parameters.</li>
-        <li>Save the plan and start the runs. The plan cannot be changed after that.</li>
         <li>
-          Compare the runs. Leave out the first year or so, because the first soil moisture is a
-          guess.
+          To try something else, press “Make a changed copy”. A saved plan does not change, so its
+          results always belong to it.
         </li>
         <li>Write your interpretation, and download the report and the tables.</li>
       </ol>

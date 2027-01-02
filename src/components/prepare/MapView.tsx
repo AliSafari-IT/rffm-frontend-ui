@@ -12,14 +12,24 @@ import {
   type MapPreview,
 } from '../../data/mapSteps'
 
+/** How much of its colour an area keeps that is not chosen. */
+const FADED = 0.18
+
 /** The map as a picture of one pixel a cell. null: this browser cannot draw. */
-function picture(map: MapPreview): HTMLCanvasElement | null {
+function picture(map: MapPreview, chosen?: number[]): HTMLCanvasElement | null {
   const canvas = document.createElement('canvas')
   canvas.width = map.width
   canvas.height = map.height
   const pen = canvas.getContext('2d')
   if (!pen) return null
-  pen.putImageData(new ImageData(paint(map), map.width, map.height), 0, 0)
+  const colours = paint(map)
+  if (chosen) {
+    const strong = new Set(chosen)
+    map.numbers.forEach((n, i) => {
+      if (!strong.has(n)) colours[4 * i + 3]! *= FADED
+    })
+  }
+  pen.putImageData(new ImageData(colours, map.width, map.height), 0, 0)
   return canvas
 }
 
@@ -55,10 +65,14 @@ interface Props {
   marks?: Mark[]
   /** Lets somebody choose a place with a click. */
   onPick?: (place: [number, number]) => void
+  /** Areas that keep their colour. The others fade. */
+  chosen?: number[]
+  /** What a value means, such as the name of a land cover. */
+  nameOf?: (value: number) => string
 }
 
 /** One map to look at: zoom, move, and read the value under the pointer. */
-export function MapView({ map, marks = NO_MARKS, onPick }: Props) {
+export function MapView({ map, marks = NO_MARKS, onPick, chosen, nameOf }: Props) {
   const whole = { zoom: 1, column: map.width / 2, row: map.height / 2 }
   const [view, setView] = useState<View>(whole)
   const [width, setWidth] = useState(0)
@@ -66,7 +80,13 @@ export function MapView({ map, marks = NO_MARKS, onPick }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean }>(undefined)
-  const drawn = useMemo(() => picture(map), [map])
+  const strong = chosen?.join()
+  const drawn = useMemo(
+    () => picture(map, strong === undefined ? undefined : strong.split(',').map(Number)),
+    [map, strong],
+  )
+  const textOf = (value: number | null) =>
+    value !== null && nameOf ? nameOf(value) : valueText(map, value)
 
   const height = Math.max(280, Math.min(width * HEIGHT, 640))
   const size = Math.min(width / map.width, height / map.height) * view.zoom
@@ -228,7 +248,7 @@ export function MapView({ map, marks = NO_MARKS, onPick }: Props) {
         <output className="map-reading">
           {at && place ? (
             <>
-              <strong>{valueText(map, valueAt(map, ...at))}</strong> at x {place[0]}, y {place[1]}
+              <strong>{textOf(valueAt(map, ...at))}</strong> at x {place[0]}, y {place[1]}
             </>
           ) : (
             'Point at the map to read a value'
@@ -251,7 +271,7 @@ export function MapView({ map, marks = NO_MARKS, onPick }: Props) {
         />
       </div>
       <figcaption>
-        <MapLegend map={map} />
+        <MapLegend map={map} textOf={textOf} />
         {marks.length > 0 && (
           <p className="map-mark">
             <span aria-hidden="true" /> {marks.map((mark) => mark.name).join(', ')}
@@ -319,7 +339,7 @@ function arrows(
 
 const MANY = 12
 
-function MapLegend({ map }: { map: MapPreview }) {
+function MapLegend({ map, textOf }: { map: MapPreview; textOf: (value: number) => string }) {
   const classes = useMemo(() => classColours(map), [map])
   if (map.min === null || map.max === null) return <p>This map has no values.</p>
   if (map.kind === 'values') {
@@ -346,7 +366,7 @@ function MapLegend({ map }: { map: MapPreview }) {
       {classes.map(({ value, colour, cells }) => (
         <li key={value}>
           <span style={{ background: colour }} aria-hidden="true" />
-          {valueText(map, value)}
+          {textOf(value)}
           {classes.length > 1 && <small> {Math.round((100 * cells) / all)}%</small>}
         </li>
       ))}

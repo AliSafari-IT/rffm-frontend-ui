@@ -86,8 +86,8 @@ function StudyList({ project }: { project: Project }) {
     <section aria-labelledby="studies">
       <h3 id="studies">{archived ? 'Archived studies' : 'Studies'}</h3>
       <p>
-        A study answers a research question with controlled experiments, such as: what does another
-        land use do to floods?
+        What does another land cover or another weather do to the floods? Begin here to compare
+        that.
       </p>
       <ActionError error={error} />
       {!studies && !error && <p role="status">Loading…</p>}
@@ -107,7 +107,7 @@ function StudyList({ project }: { project: Project }) {
         ))}
       </ul>
       {!project.archived && (
-        <details>
+        <details open={studies?.length === 0 && !archived}>
           <summary>New study</summary>
           <form className="start-form" onSubmit={create}>
             <StudyFields {...{ title, setTitle, question, setQuestion }} />
@@ -134,6 +134,10 @@ function ScenarioList({ project }: { project: Project }) {
   return (
     <section aria-labelledby="scenarios">
       <h3 id="scenarios">{archived ? 'Archived scenarios' : 'Scenarios'}</h3>
+      <p>
+        One run that you save with its settings, to change and start again. An experiment makes its
+        own scenarios.
+      </p>
       <ActionError error={error} />
       {!scenarios && !error && <p role="status">Loading…</p>}
       {scenarios?.length === 0 && (

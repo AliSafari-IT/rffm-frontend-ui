@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { Link } from 'react-router'
 import { api } from '../../data/api'
 import { readCalibration, type CalibrationResults } from '../../data/calibration'
 import { numberText } from '../../data/studies'
@@ -68,6 +69,15 @@ export function BaselineChoice(props: {
           </span>
         </label>
       </fieldset>
+      {calibrations?.length === 0 && (
+        <p className="muted">
+          There is no calibration of this model yet. You can go on without one, or{' '}
+          <Link to={`/runs/new-calibration?settings=${encodeURIComponent(config)}`}>
+            calibrate it first
+          </Link>
+          .
+        </p>
+      )}
       {loaded && loaded.id === chosen.calibrationId && <Scores results={loaded.results} />}
       <ActionError error={error || action.error} />
     </>

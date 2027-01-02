@@ -3282,3 +3282,86 @@ section + section > h3,
   border-radius: 0;
   transform: rotate(45deg);
 }
+
+/* ---- design an experiment ---- */
+
+.setup [hidden] {
+  display: none;
+}
+
+.steps button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.start-form.guided {
+  max-width: 720px;
+}
+
+.question legend {
+  font-size: 1.15rem;
+}
+
+.question .option + .option {
+  margin-top: 0.5rem;
+}
+
+button.option {
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.choices {
+  margin: 1.5rem 0;
+}
+
+.choices strong {
+  color: var(--accent);
+  font-size: 1.15rem;
+}
+
+[aria-invalid='true'] {
+  border-color: #b3261e;
+}
+
+.setup-main > .actions {
+  margin-top: 2rem;
+}
+
+.at-work p {
+  max-width: 68ch;
+}
+
+.class-choice .absent {
+  flex-basis: 100%;
+  display: block;
+}
+
+.card.alternative .start-form {
+  margin-bottom: 0.9rem;
+}
+
+.run-progress {
+  margin-top: 0.6rem;
+  max-width: 34rem;
+}
+
+.run-progress progress {
+  width: 100%;
+}
+
+.run-progress p {
+  margin: 0;
+}
+
+.setup-main section > h2:first-child {
+  margin-top: 0;
+}
+
+@media (min-width: 700px) {
+  .at-work ol {
+    grid-template-columns: 1fr 2fr 1.5fr;
+  }
+}
