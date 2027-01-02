@@ -21,24 +21,25 @@ printf 'Authorization: Bearer %s' "$(cat ~/.config/rffm/token)" | curl -fL -H @-
 mkdir -p wetspa-program && rm -f wetspa-program/*.whl &&
 tar -xzf wetspa-program.tar.gz -C wetspa-program --strip-components 1 && rm wetspa-program.tar.gz &&`
 
-/** Pasted again, it also brings the runner up to date. */
+/** Pasted again, it also brings the runner up to date. A folder that was left on another commit first
+ * goes back to main, because git cannot pull there. */
 export const INSTALL = `${GET_MODEL}
-if [ -e rffm-simulation-engine ]; then git -C rffm-simulation-engine pull --ff-only; else git clone https://github.com/AliSafari-IT/rffm-simulation-engine.git; fi &&
+if [ -e rffm-simulation-engine ]; then git -C rffm-simulation-engine switch main && git -C rffm-simulation-engine pull --ff-only; else git clone https://github.com/AliSafari-IT/rffm-simulation-engine.git; fi &&
 python3 -m venv ~/rffm &&
 ~/rffm/bin/pip install --force-reinstall ./wetspa-program/*.whl ./rffm-simulation-engine &&
 echo "Ready: the model and the runner are installed."`
 
 /** Everything on a computer that is set up already. Not everyone has the map tool. */
 export const UPDATE = `${GET_MODEL}
-git -C rffm-simulation-engine pull --ff-only &&
-if [ -e rffm-data-pipeline ]; then git -C rffm-data-pipeline pull --ff-only; fi &&
+git -C rffm-simulation-engine switch main && git -C rffm-simulation-engine pull --ff-only &&
+if [ -e rffm-data-pipeline ]; then git -C rffm-data-pipeline switch main && git -C rffm-data-pipeline pull --ff-only; fi &&
 ~/rffm/bin/pip install --force-reinstall ./wetspa-program/*.whl ./rffm-simulation-engine $([ ! -e rffm-data-pipeline ] || echo ./rffm-data-pipeline) &&
 systemctl --user restart rffm-runner &&
 echo "Ready: everything is up to date."`
 
 /** The same without the model, for a computer that has no token to download it. */
-export const PULL = `git -C ~/rffm-simulation-engine pull --ff-only
-if [ -e ~/rffm-data-pipeline ]; then git -C ~/rffm-data-pipeline pull --ff-only; fi`
+export const PULL = `git -C ~/rffm-simulation-engine switch main && git -C ~/rffm-simulation-engine pull --ff-only
+if [ -e ~/rffm-data-pipeline ]; then git -C ~/rffm-data-pipeline switch main && git -C ~/rffm-data-pipeline pull --ff-only; fi`
 
 /** The map tool of the guide runs in Docker, from an image that is built on the computer. */
 export const BUILD_MAP_TOOL =
