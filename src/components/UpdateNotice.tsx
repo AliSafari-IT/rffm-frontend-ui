@@ -1,10 +1,13 @@
 import { Link, useLocation } from 'react-router'
 import { api, type Computer } from '../data/api'
-import { dayText } from '../data/dates'
 import { useNow } from '../data/useNow'
 import { once, usePolling } from '../data/usePolling'
 
 const DAY_MS = 24 * 60 * 60 * 1000
+
+/** In the time zone of the person, as the list of computers shows it. */
+const localDay = (moment: string) =>
+  new Date(moment).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
 const needsUpdate = (computer: Computer) => (computer.updates?.length ?? 0) > 0
 
@@ -28,7 +31,7 @@ export function UpdateNotice({ computer }: { computer: Computer }) {
       <strong>An update is ready for {computer.name}.</strong> There is {what}. Update it on that
       computer itself.{' '}
       {away &&
-        `It last had contact on ${dayText(last.slice(0, 10))}. If you no longer use it, unlink it on your account page. `}
+        `It last had contact on ${localDay(last)}. If you no longer use it, unlink it on your account page. `}
       {here ? (
         'This message goes away by itself after the update.'
       ) : (
